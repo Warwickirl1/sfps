@@ -1,6 +1,6 @@
 // Traçantes, impacts, douilles, fumée : tout est réutilisé pour éviter les à-coups.
 import * as THREE from 'three';
-import { tex } from './world.js'; import { casingGeo, gunMat } from './actors.js'; import { sfx } from './sfx.js';
+import { tex } from './world.js'; import { Sang } from './sang.js'; import { casingGeo, gunMat } from './actors.js'; import { sfx } from './sfx.js';
 import { MOBILE } from './ombres.js'; import { v3, rnd, lerp, R, COLORS } from './core.js';
 const Z = v3(0, 0, 1), HID = new THREE.Matrix4().makeScale(0, 0, 0);
 class Parts {
@@ -26,14 +26,14 @@ const CRIT = { c: [9, 6.4, 1.2, 1], s0: .27, s1: .04, life: .5, v0: 4, v1: 11, g
 export class Fx {
   constructor(scene) {
     this.s = scene; const sm = tex('smoke.png'); this.a = new Parts(scene, 500, sm, false); this.b = new Parts(scene, 700, tex('glow.png'), true);
-    this.dec = {}; for (const n of ['concrete', 'wood', 'metal']) { const m = new THREE.MeshStandardMaterial({ map: tex(`hole_${n}.png`, true), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, roughness: .9, envMapIntensity: .5 }), o = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), m, 48); o.receiveShadow = true; o.frustumCulled = false; for (let i = 0; i < 48; i++) o.setMatrixAt(i, HID); o.userData.i = 0; scene.add(o); this.dec[n] = o; }
+    this.sang = new Sang(scene); this.dec = {}; for (const n of ['concrete', 'wood', 'metal']) { const m = new THREE.MeshStandardMaterial({ map: tex(`hole_${n}.png`, true), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, roughness: .9, envMapIntensity: .5 }), o = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), m, 48); o.receiveShadow = true; o.frustumCulled = false; for (let i = 0; i < 48; i++) o.setMatrixAt(i, HID); o.userData.i = 0; scene.add(o); this.dec[n] = o; }
     const tm = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 3.6, 1.4), transparent: true, opacity: .7, fog: false, blending: THREE.AdditiveBlending, depthWrite: false }), tg = new THREE.BoxGeometry(.014, .014, 1); this.tr = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(tg, tm); m.visible = false; scene.add(m); return { m, t: -1 }; }); this.ti = 0;
     // anneaux de choc et traînées du fusil de précision
     const rg = new THREE.RingGeometry(.86, 1, 48), bg = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).rotateX(Math.PI / 2), mk = () => new THREE.MeshBasicMaterial({ transparent: true, fog: false, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     this.rings = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(rg, mk()); m.visible = false; scene.add(m); return { m, t: 9 }; }); this.beams = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(bg, mk()); m.visible = false; m.frustumCulled = false; scene.add(m); return { m, t: 9 }; }); this.ri = this.bi = 0;
     this.cs = new THREE.InstancedMesh(casingGeo(), gunMat(), 24); this.cs.castShadow = true; this.cs.frustumCulled = false; this.cl = Array.from({ length: 24 }, (_, i) => { this.cs.setMatrixAt(i, HID); return { on: false }; }); this.ci = 0; this.cs.layers.enable(MOBILE); scene.add(this.cs);
   }
-  clear() { for (const n in this.dec) { const o = this.dec[n]; for (let i = 0; i < 48; i++) o.setMatrixAt(i, HID); o.instanceMatrix.needsUpdate = true; } this.cl.forEach((c, i) => { c.on = false; this.cs.setMatrixAt(i, HID); }); this.cs.instanceMatrix.needsUpdate = true; }
+  clear() { this.sang.clear(); for (const n in this.dec) { const o = this.dec[n]; for (let i = 0; i < 48; i++) o.setMatrixAt(i, HID); o.instanceMatrix.needsUpdate = true; } this.cl.forEach((c, i) => { c.on = false; this.cs.setMatrixAt(i, HID); }); this.cs.instanceMatrix.needsUpdate = true; }
   impact(p, n, surf) {
     if (surf === 'none' || surf === 'flesh') return; const t = surf === 'metal' ? 'metal' : surf === 'wood' ? 'wood' : 'concrete', o = this.dec[t], s = t === 'metal' ? .09 : .15;
     o.setMatrixAt(o.userData.i, new THREE.Matrix4().compose(p.clone().addScaledVector(n, .004), new THREE.Quaternion().setFromUnitVectors(Z, n).multiply(new THREE.Quaternion().setFromAxisAngle(Z, rnd(6.28))), v3(s, s, s))); o.userData.i = (o.userData.i + 1) % 48; o.instanceMatrix.needsUpdate = true;
@@ -52,7 +52,7 @@ export class Fx {
   tick(dt, world, h, cam) {
     for (const r of this.rings) { if (!r.m.visible) continue; r.t += dt; const k = r.t / r.l; if (k >= 1) { r.m.visible = false; continue; } r.m.scale.setScalar(r.s * (.12 + .88 * (1 - (1 - k) ** 3))); r.m.material.color.copy(r.c); r.m.material.opacity = (1 - k) ** 1.5 * .8; if (r.f && cam) r.m.quaternion.copy(cam.quaternion); }
     for (const q of this.beams) { if (!q.m.visible) continue; q.t += dt; const k = q.t / .55; if (k >= 1) { q.m.visible = false; continue; } const w = .035 * (1 - k * .7); q.m.scale.set(w, w, q.d); q.m.material.color.copy(q.c); q.m.material.opacity = (1 - k) ** 2 * .7; }
-    this.a.m.uniforms.h.value = this.b.m.uniforms.h.value = h; this.a.tick(dt); this.b.tick(dt);
+    this.a.m.uniforms.h.value = this.b.m.uniforms.h.value = h; this.a.tick(dt); this.b.tick(dt); this.sang.tick(dt, world);
     for (const t of this.tr) { if (t.t < 0) continue; const k = t.t * 260; t.t += dt; if (k > t.d) { t.t = -1; t.m.visible = false; continue; } const l = Math.min(3.2, t.d - k); t.m.visible = true; t.m.scale.z = Math.max(l, .01); t.m.position.copy(t.a).addScaledVector(t.n, k + l / 2); }
     let any = false; this.cl.forEach((c, i) => { if (!c.on) return; any = true; c.v.y -= R.GRAVITY * dt; const s = c.v.length() * dt, r = world.ray(c.p, c.v.clone().normalize(), s + .01); if (r) { const k = c.v.dot(r.n); c.v.addScaledVector(r.n, -1.35 * k).multiplyScalar(.6); c.w.multiplyScalar(.5); c.p.copy(r.p).addScaledVector(r.n, .012); if (!c.n++) sfx.at('casing', c.p, -16, 2, .1); if (c.v.length() < .5 || c.n > 8) c.on = false; } else c.p.addScaledVector(c.v, dt); if (c.p.y < -30) c.on = false; const a = c.w.length() * dt; if (a > 1e-4) c.q.premultiply(new THREE.Quaternion().setFromAxisAngle(c.w.clone().normalize(), a)); this.cs.setMatrixAt(i, new THREE.Matrix4().compose(c.p, c.q, v3(1, 1, 1))); }); if (any) this.cs.instanceMatrix.needsUpdate = true;
   }

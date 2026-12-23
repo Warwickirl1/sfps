@@ -4,10 +4,11 @@ import { store, TEST } from './core.js';
 export const ACTIONS = [
   ['av', 'Avancer', 'KeyW', 'ArrowUp'], ['re', 'Reculer', 'KeyS', 'ArrowDown'], ['ga', 'Aller à gauche', 'KeyA', 'ArrowLeft'], ['dr', 'Aller à droite', 'KeyD', 'ArrowRight'],
   ['saut', 'Sauter', 'Space'], ['course', 'Courir', 'ShiftLeft', 'ShiftRight'], ['acc', 'S\'accroupir, glisser', 'KeyC', 'ControlLeft'], ['all', 'S\'allonger, plonger', 'KeyX'],
-  ['tir', 'Tirer', 'm0'], ['vise', 'Viser', 'm2'], ['rech', 'Recharger', 'KeyR'], ['a1', 'Arme 1', 'Digit1'], ['a2', 'Arme 2', 'Digit2'], ['prec', 'Arme précédente', 'KeyQ'], ['use', 'Poser, désamorcer', 'KeyE']
+  ['tir', 'Tirer', 'm0'], ['vise', 'Viser', 'm2'], ['rech', 'Recharger', 'KeyR'], ['a1', 'Arme 1', 'Digit1'], ['a2', 'Arme 2', 'Digit2'], ['prec', 'Arme précédente', 'KeyQ'], ['use', 'Poser, désamorcer', 'KeyE'], ['lampe', 'Lampe torche (mission d\'horreur)', 'KeyF']
 ];
 const def = () => Object.fromEntries(ACTIONS.map(a => [a[0], a[2]])), saved = TEST ? {} : store.get('touches', {}), seen = store.get('touchesNoms', {});
 let map = def(); for (const k in map) if (typeof saved?.[k] === 'string') map[k] = saved[k];
+if (saved && !('lampe' in saved) && Object.values(map).filter(c => c === map.lampe).length > 1) map.lampe = ['KeyL', 'KeyT', 'KeyG', 'KeyB'].find(c => !Object.values(map).includes(c));   // anciens réglages : la lampe prend une touche libre
 if (new Set(Object.values(map)).size < ACTIONS.length) map = def();   // réglage abîmé : retour à l'origine
 const back = a => a[3] && !Object.values(map).includes(a[3]) ? a[3] : null, by = Object.fromEntries(ACTIONS.map(a => [a[0], a]));
 export const held = (keys, id) => keys.has(map[id]) || !!back(by[id]) && keys.has(back(by[id]));
@@ -29,7 +30,7 @@ function set(code, key) {
 }
 function draw(focus) {
   if (box) { box.textContent = ''; for (const [id, n] of ACTIONS) { const r = document.createElement('div'), s = document.createElement('span'), b = document.createElement('button'); s.textContent = n; b.textContent = wait === id ? 'Appuie…' : touche(id); b.className = wait === id ? 'on' : ''; b.setAttribute('aria-label', `${n} : ${touche(id)}. Changer`); b.onclick = () => { wait = id; draw(id); say('Appuie sur une touche ou un bouton de la souris. Échap pour annuler.'); }; r.append(s, b); box.append(r); if (focus === id) b.focus(); } }
-  const h = document.querySelector('.keys'); if (h) { h.textContent = ''; const mv = ['av', 'ga', 're', 'dr'].map(touche); for (const [k, t] of [[mv.join(' '), 'bouger'], [touche('saut'), 'sauter, 2 fois en l\'air'], [touche('course'), 'courir'], [touche('acc'), 's\'accroupir, glisser à genoux en courant'], [touche('all'), 's\'allonger, plonger en courant'], [touche('vise'), 'viser'], [touche('rech'), 'recharger'], [touche('a1') + ' ' + touche('a2'), 'ou molette : arme']]) { const s = document.createElement('span'), b = document.createElement('kbd'); b.textContent = k; s.append(b, ' ' + t); h.append(s, ' '); } }
+  const h = document.querySelector('.keys'); if (h) { h.textContent = ''; const mv = ['av', 'ga', 're', 'dr'].map(touche); for (const [k, t] of [[mv.join(' '), 'bouger'], [touche('saut'), 'sauter, 2 fois en l\'air'], [touche('course'), 'courir'], [touche('acc'), 's\'accroupir, glisser à genoux en courant'], [touche('all'), 's\'allonger, plonger en courant'], [touche('vise'), 'viser'], [touche('rech'), 'recharger'], [touche('a1') + ' ' + touche('a2'), 'ou molette : arme'], [touche('lampe'), 'lampe torche']]) { const s = document.createElement('span'), b = document.createElement('kbd'); b.textContent = k; s.append(b, ' ' + t); h.append(s, ' '); } }
 }
 export function initTouches() {
   box = $('tlist'); info = $('tinfo'); $('treset').onclick = () => { wait = null; map = def(); store.set('touches', map); draw(); say('Touches d\'origine remises.'); };

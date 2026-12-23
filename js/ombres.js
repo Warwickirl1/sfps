@@ -8,13 +8,13 @@ export function ombres(r, scene, sun) {
   const copy = (from, to) => { const rt = r.getRenderTarget(); r.setRenderTarget(to); r.state.buffers.depth.setMask(true); r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, fb(from)); gl.blitFramebuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null); r.setRenderTarget(rt); };
   SM.render = function (lights, sc, cam) {
     if (sc !== scene || !lights.includes(sun)) return full.call(SM, lights, sc, cam);
-    const a = [lights, sc, cam];
+    const a = [[sun], sc, cam];
     if (dirty || !s.map || s.map !== last) {
       pass(FIXE, true, a); const w = s.map.width, h = s.map.height;
       if (!keep || keep.width !== w || keep.height !== h) { keep?.depthTexture.dispose(); keep?.dispose(); keep = new THREE.WebGLRenderTarget(w, h); keep.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); keep.depthTexture.format = THREE.DepthFormat; r.initRenderTarget(keep); }
       copy(s.map, keep); dirty = false; last = s.map;
     } else copy(keep, s.map);
-    pass(MOBILE, false, a);
+    pass(MOBILE, false, a); if (lights.length > 1) { SM.needsUpdate = true; full.call(SM, lights.filter(l => l !== sun), sc, cam); }
   };
   return () => { dirty = true; };
 }

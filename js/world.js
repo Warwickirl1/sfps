@@ -8,15 +8,17 @@ export const gltf = new GLTFLoader(), texl = new THREE.TextureLoader();
 export const tex = (n, srgb) => { const t = texl.load('assets/tex/' + n); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
 // Objets fixes : la lumière diffuse vient de la carte cuite ; l'environnement ne donne que les reflets, atténués à l'ombre.
+// 1 en plein jour, presque 0 dans la mission d'horreur : éteint toute la lumière précalculée d'un coup
+export const NOIR = { value: 1 };
 const maps = THREE.ShaderChunk.lights_fragment_maps;
 function baked(m) {
   m.onBeforeCompile = s => {
     let c = maps.replace(/irradiance \+= getIBLIrradiance\([^;]*;/, '');
     // plancher de lumière : l'intérieur des tunnels reste lisible sans éclaircir le reste
-    c = c.replace(/irradiance \+= lightMapIrradiance;/, 'irradiance += sqrt( lightMapIrradiance * lightMapIrradiance + vec3( .30, .27, .24 ) );');
-    c += '\n#if defined(USE_LIGHTMAP) && defined(RE_IndirectSpecular)\n radiance *= clamp(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * uSpec, mix(.06, .5, metalnessFactor), 1.);\n#endif\n';
-    s.uniforms.uSpec = { value: .9 };
-    s.fragmentShader = 'uniform float uSpec;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', c);
+    c = c.replace(/irradiance \+= lightMapIrradiance;/, 'irradiance += sqrt( lightMapIrradiance * lightMapIrradiance + vec3( .30, .27, .24 ) ) * uNoir;');
+    c += '\n#if defined(USE_LIGHTMAP) && defined(RE_IndirectSpecular)\n radiance *= clamp(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * uSpec * uNoir, mix(.06, .5, metalnessFactor) * uNoir, 1.);\n#endif\n';
+    s.uniforms.uSpec = { value: .9 }; s.uniforms.uNoir = NOIR;
+    s.fragmentShader = 'uniform float uSpec, uNoir;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', c);
   };
   m.customProgramCacheKey = () => 'baked';
 }
@@ -56,7 +58,7 @@ export class World {
     (this.sm ||= new Map()).set(m.name, m); this.mats.add(m); for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;
     const g = o.geometry, u = g.attributes._lum, n = g.attributes.normal, C = new Float32Array(u.count * 3), k = c.lm * this.L.lm, s = v3(...c.sun_dir).normalize().negate(), e = c.sun / Math.PI * .6;
     for (let j = 0; j < u.count; j++) { const d = Math.max(0, n.getX(j) * s.x + n.getY(j) * s.y + n.getZ(j) * s.z) * e; for (let q = 0; q < 3; q++) C[j * 3 + q] = u.getComponent(j, q) ** 2.2 * k + c.sun_color[q] * d; }
-    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.deleteAttribute('_lum'); const q = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: m.map, color: m.color, vertexColors: true })); q.matrixAutoUpdate = false; S[i].far.push(q); this.group.add(q);
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.deleteAttribute('_lum'); const lo = new THREE.MeshBasicMaterial({ map: m.map, color: m.color, vertexColors: true }), q = new THREE.Mesh(g, lo); lo.onBeforeCompile = s => { s.uniforms.uNoir = NOIR; s.fragmentShader = 'uniform float uNoir;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= uNoir;\n#include <opaque_fragment>'); }; lo.customProgramCacheKey = () => 'loin'; q.matrixAutoUpdate = false; S[i].far.push(q); this.group.add(q);
   }
   suivre(x, first) {
     const a = []; for (const s of this.sect) { const d = Math.max(s.x0 - x, x - s.x1, 0); if (d < 38 && !s.g && !s.w) a.push(s.w = this.detail(s).finally(() => { s.w = null; })); else if (d > 72 && s.g && !first) this.vide(s); } return Promise.all(a);
