@@ -1,38 +1,9 @@
-// Entrée en scène (les géants rétrécissent) et mode Recherche et destruction.
+// Mode Recherche et destruction.
 import * as THREE from 'three';
 import { R, TEST, COLORS, v3, lerp, clamp, damp, smooth, rnd, pick, fwd, tlog } from './core.js';
 import { bx, cy, tor, fuse, PLAST } from './classes.js'; import { sfx } from './sfx.js';
 const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const vec = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? v3(...a) : null, arr = v => [v.x, v.y, v.z].map(x => Math.round(x * 100) / 100);
-
-// ---------- entrée : chacun est un géant debout près de la map, saute dedans et rétrécit en vol ----------
-export const INTRO = 3.6, BIGK = 21;
-export class Intro {
-  constructor(g) {
-    this.g = g; this.t = 0; const W = g.world, b = W.b, X = b.r || Math.max(Math.abs(b.x0), b.x1), Z = b.r || Math.max(Math.abs(b.z0), b.z1), my = g.my; this.L = []; this.lab = [];
-    const m = my.p, l = Math.hypot(m.x, m.z) || 1, ex = Math.min(X / Math.max(Math.abs(m.x / l), .01), Z / Math.max(Math.abs(m.z / l), .01)); this.out = v3(m.x / l, 0, m.z / l); this.edge = Math.min(ex, l + 26); const side = v3(-this.out.z, 0, this.out.x);
-    // rangés devant la caméra, moi au milieu
-    const F = [...g.fighters.values()].filter(f => f.model).sort((a, c) => (c === my) - (a === my)); F.forEach((f, i) => { const k = i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) : 0; this.L.push({ f, a: this.out.clone().multiplyScalar(this.edge + 13 + Math.abs(k) * 3).addScaledVector(side, k * 17).setY(-17), d: i * .1, b: f.p.clone(), s: f.model.s, land: false }); const n = el('div', '', f.name); n.style.color = COLORS[f.slot]; $('intro').append(n); this.lab.push(n); });
-    if (my.model) my.model.ghost(false); $('hud').classList.add('ent'); this.yaw = my.yaw; this.side = side;
-  }
-  tick(dt) {
-    this.t += dt; const g = this.g, back = v3(-this.out.x, 0, -this.out.z), face = Math.atan2(-back.x, -back.z);
-    this.L.forEach((o, i) => {
-      const f = o.f, m = f.model; if (!m) return; const t = this.t - o.d, k = clamp((t - 1.05) / 1.25, 0, 1), q = smooth(0, 1, k), cr = t < 1.05 ? smooth(.45, 1, t) : 0, big = o.s * BIGK ** (1 - Math.pow(k, .8));
-      f.crouch = cr * .9; f.grounded = k <= 0 || k >= 1; f.eye = lerp(R.EYE, R.EYE_C, f.crouch) * o.s; const p = o.a.clone().lerp(o.b, q); p.y = lerp(o.a.y, o.b.y, k) + Math.sin(k * Math.PI) * 24; f.vis.copy(p); const y0 = f.yaw; f.yaw = k < 1 ? face : y0; m.pose(dt); m.g.scale.setScalar(big * (1 + (k > 0 && k < 1 ? .1 * Math.sin(t * 42) * (1 - k) : 0))); if (k > 0 && k < 1) { m.g.rotation.x = -k * Math.PI * 2; m.g.position.y += Math.sin(k * Math.PI) * big * .9; } f.yaw = y0; m.g.updateMatrixWorld(true);
-      if (k > .02 && k < .98) g.fx.b.emit(2, p.clone().add(v3(rnd(-1, 1) * big * .3, rnd(0, 1.6) * big, rnd(-1, 1) * big * .3)), v3(0, .2, 0), { c: [.6, 1.5, 2.6, .8], s0: .1 * big, s1: .02 * big, life: .5, v0: .2, v1: 1, g: 0, sp: 2 });
-      if (k > 0 && !o.up) { o.up = true; if (!i) sfx.play('jump2', -8); } if (k >= 1 && !o.land) { o.land = true; f.crouch = 0; f.vis.copy(o.b); g.fx.ring(o.b, 2.6, f.slot, false, .5); g.fx.boom(o.b, f.slot, false); if (!i) sfx.play('land', -8); }
-      const n = this.lab[i], v = p.clone().add(v3(0, 2.15 * big, 0)).project(g.cam), on = v.z < 1 && k < .55; n.style.opacity = on ? 1 - k / .55 : 0; n.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
-    });
-    if (this.t >= INTRO) this.end();
-  }
-  cam(c, dt) {
-    const o = this.L[0], my = this.g.my, k = clamp((this.t - 1.05) / 1.25, 0, 1), h = smooth(2.35, INTRO - .1, this.t), eye = v3(o.b.x, o.b.y + my.C.s * R.EYE, o.b.z), W = this.g.world;
-    const A = this.out.clone().multiplyScalar(this.edge - 17).setY(17).addScaledVector(this.side, 5), tg = o.f.vis.clone(); { const g = BIGK ** (1 - Math.pow(k, .8)); tg.y += g * (1.35 - .5 * k) + Math.sin(k * Math.PI) * g * .2; } const B = o.b.clone().addScaledVector(this.out, -4.5).add(v3(0, 3.2, 0)); if (!W.see(eye, B)) B.copy(o.b).add(v3(0, 5, 0)).addScaledVector(this.out, -.8);
-    const P = A.lerp(B, smooth(.3, 1, k)); P.lerp(eye, h); c.position.copy(P); if (h > .55 && !this.gh) { this.gh = true; my.model?.ghost(true); } const m = new THREE.Matrix4().lookAt(P, tg, v3(0, 1, 0)), q = new THREE.Quaternion().setFromRotationMatrix(m); q.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, this.yaw, 0, 'YXZ')), smooth(.15, .9, h)); c.quaternion.copy(q); const fv = lerp(58, this.g.fov0(), h); if (Math.abs(c.fov - fv) > .01) { c.fov = fv; c.updateProjectionMatrix(); } c.updateMatrixWorld();
-  }
-  end() { const g = this.g; for (const o of this.L) { const f = o.f; f.crouch = 0; f.grounded = true; f.eye = R.EYE * o.s; if (f.alive) f.vis.copy(f.p); if (f.model) { f.model.g.scale.setScalar(o.s); f.model.g.rotation.x = 0; if (f === g.my) f.model.ghost(true); } } $('intro').textContent = ''; $('hud').classList.remove('ent'); g.intro = null; }
-}
 
 // ---------- Recherche et destruction : un pétard à poser sur A ou B ----------
 const RT = { freeze: 4, time: 110, fuse: 38, plant: 3, defuse: 4.5, win: 4, half: 3, post: 5, rad: 3.4 };
