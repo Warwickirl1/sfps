@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { R, WEAPONS, LADDER, GG_K, GG_END, ggGun, Q, TEST, COLORS, ARENAS, damage, clamp, lerp, damp, v3, rnd, pick, rad, fwd, wrap, store, tlog } from './core.js';
 import { World } from './world.js'; import { ombres } from './ombres.js'; import { held, action, touche, initTouches, cancelTouches } from './touches.js'; import { loadActors, ViewModel } from './actors.js'; import { Fighter, Bot } from './fighter.js'; import { Fx } from './fx.js'; import { sfx } from './sfx.js'; import { Net, cleanCode } from './net.js'; import { okKit, myKit, botKit } from './skins.js'; import { Mission, MISSIONS, LEVELS, loadBugs } from './mission.js'; import { initKits, showKits, drawPreview } from './kits.js'; import { Intro, INTRO, RD } from './modes.js'; import { CLASSES, FIGS, okClass } from './classes.js'; import { portraits } from './persos.js';
 const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-const LOOK = { bureau: { bg: 2.6, ex: .95, env: .9, lm: 1.9 }, assiette: { ex: .95, env: .8, lm: 1.35 }, pot: { ex: .85, env: .8, lm: 1.1 }, cuisine: { bg: .8, ex: .98, env: .55, lm: .52 } };
+const LOOK = { bureau: { bg: 2.6, ex: .95, env: .9, lm: 1.9 }, assiette: { ex: .95, env: .8, lm: 1.35 }, pot: { ex: .85, env: .8, lm: 1.1 }, cuisine: { bg: .8, ex: .98, env: .55, lm: .52 }, jouets: { bg: .8, ex: .98, env: .55, lm: .52 } };
 const set = { sens: store.get('sens', 1), fov: store.get('fov', 65), vol: store.get('vol', .6), qual: store.get('qual', 1) };
 if (Q.has('q')) set.qual = +Q.get('q');
 const okName = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 14) || 'Joueur';
@@ -26,8 +26,8 @@ class Game {
   shadowSize() { const s = this.sun.shadow, k = s.camera, w = k.right - k.left, h = k.top - k.bottom, m = (+Q.get('om') || [1280, 2048, 3584][set.qual]) * (w * h > 9000 ? 1.4 : 1), a = Math.sqrt(w / h), x = Math.round(m * a / 8) * 8, y = Math.round(m / a / 8) * 8; if (s.mapSize.x !== x || s.mapSize.y !== y) { s.mapSize.set(x, y); s.map?.depthTexture?.dispose(); s.map?.dispose(); s.map = null; } }
   // cadre du soleil : ajusté au plateau pour la table, large marge pour les autres
   sunBox(n) {
-    const s = this.sun, k = s.shadow.camera, D = n === 'cuisine' ? 130 : 90; s.position.copy(this.sd).multiplyScalar(-D); s.target.position.set(0, 0, 0); let e = n === 'bureau' ? 44 : 36, b = [-e, e, -e, e]; k.near = 5; k.far = D + 100;
-    if (n === 'cuisine') { const m = new THREE.Matrix4().lookAt(s.position, s.target.position, v3(0, 1, 0)).transpose(), p = v3(); b = [1e9, -1e9, 1e9, -1e9]; for (const x of [-79, 79]) for (const y of [-3, 16]) for (const z of [-54, 54]) { p.set(x, y, z).applyMatrix4(m); b = [Math.min(b[0], p.x), Math.max(b[1], p.x), Math.min(b[2], p.y), Math.max(b[3], p.y)]; } }
+    const s = this.sun, k = s.shadow.camera, G = BIG.includes(n), D = G ? 140 : 90; s.position.copy(this.sd).multiplyScalar(-D); s.target.position.set(0, 0, 0); let e = n === 'bureau' ? 44 : 36, b = [-e, e, -e, e]; k.near = 5; k.far = D + 100;
+    if (G) { const X = n === 'jouets' ? 85 : 79, Y = n === 'jouets' ? 20 : 16, Z = n === 'jouets' ? 61 : 54, m = new THREE.Matrix4().lookAt(s.position, s.target.position, v3(0, 1, 0)).transpose(), p = v3(); b = [1e9, -1e9, 1e9, -1e9]; for (const x of [-X, X]) for (const y of [-3, Y]) for (const z of [-Z, Z]) { p.set(x, y, z).applyMatrix4(m); b = [Math.min(b[0], p.x), Math.max(b[1], p.x), Math.min(b[2], p.y), Math.max(b[3], p.y)]; } }
     [k.left, k.right, k.bottom, k.top] = b; k.updateProjectionMatrix(); s.shadow.bias = -.074 / (k.far - k.near); this.shadowSize(); this.refait();
   }
   size() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); for (const c of [this.cam, this.vcam]) { c.aspect = w / h; c.updateProjectionMatrix(); } }

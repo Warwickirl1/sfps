@@ -15,7 +15,7 @@ export const R = {
 };
 // huit joueurs ; la dernière couleur est celle des insectes
 export const COLORS = ['#3d8bff', '#ff5638', '#37c871', '#f5b921', '#b06bff', '#ff7fc4', '#2fd3d8', '#eef0f4', '#a9d12c'], BUG = 8;
-export const ARENAS = { bureau: 'Bureau de collégien', assiette: 'Assiette pleine', pot: 'Pot de fleurs', cuisine: 'Table de cuisine' };
+export const ARENAS = { bureau: 'Bureau de collégien', assiette: 'Assiette pleine', pot: 'Pot de fleurs', cuisine: 'Table de cuisine', jouets: 'Aire de jeu' };
 // rl : recharge (s), ads : temps de visée, hip/aim : dispersion (deg), cone : gerbe, fall : [début, fin, dégâts restants], kick : recul visuel, rk : recul de visée, mv : vitesse, zoom : champ de vision en visée
 export const WEAPONS = [
   { n: 'Fusil', rpm: 700, mag: 30, rl: 2.15, ads: .17, dmg: { head: 112, torso: 29, arm: 24, leg: 22 }, fall: [22, 45, .78], hip: .75, aim: .03, kick: 1, rk: 1, mv: 1, zoom: .72, snd: 'shot', sh: .35 },
