@@ -3,11 +3,12 @@ import * as THREE from 'three';
 export const Q = new URLSearchParams(location.search);
 export const TEST = Q.has('test');
 export const R = {
-  MAX: 8, SCORE: 10, RESPAWN: 2.6, PROTECT: 1.0, COUNTDOWN: 3, END: 9,
+  MAX: 8, SCORE: 10, RESPAWN: 2.6, PROTECT: 1.0, COUNTDOWN: 3, END: 9, WAIT: 25,
   RUN: 6.0, SPRINT: 8.8, SLIDE: 12.6, WALK: 2.7, CROUCH: 2.5, ADS_K: .68, ACCEL: 9.5, FRICTION: 8, STOP: 2.4, AIR_ACCEL: 14, AIR_CAP: 1.5, GRAVITY: 19, JUMP: 6.5, JUMP2: 6.2,
   EYE: 1.64, EYE_C: 1.12, EYE_S: 1.0, EYE_P: .42, PRONE: 1.5, H_P: .68, STEP_P: .2, RADIUS: .34, STEP: .42,
   SWAP: .36,
   CLIMB: 2.0, CLIMB0: .55,   // rebord escaladé : jusqu'à 2 m à notre échelle
+  HEAD: .95,                  // tirs à la tête : 5 % de dégâts en moins
   STEAL: .2, STEAL_K: 25,     // vol de vie en duel : part des dégâts, puis bonus par élimination
   FALL: 1.7,                  // vitesse de chute sous le parachute
   // recul en degrés par balle (vertical, horizontal) : motif fixe, donc apprenable
@@ -30,7 +31,7 @@ export const WEAPONS = [
 // Gun Game : deux éliminations par arme, puis une seule au cure-dent
 export const LADDER = [1, 0, 2, 5, 6, 3, 4, 7], GG_K = 2, GG_END = (LADDER.length - 1) * GG_K + 1;
 export const ggGun = k => LADDER[Math.min(Math.floor(Math.max(k, 0) / GG_K), LADDER.length - 1)];
-export const damage = (w, part, d) => { const W = WEAPONS[w]; return (W.dmg[part] || 0) * lerp(1, W.fall[2], clamp((d - W.fall[0]) / (W.fall[1] - W.fall[0]), 0, 1)); };
+export const damage = (w, part, d) => { const W = WEAPONS[w]; return (W.dmg[part] || 0) * (part === 'head' ? R.HEAD : 1) * lerp(1, W.fall[2], clamp((d - W.fall[0]) / (W.fall[1] - W.fall[0]), 0, 1)); };
 export const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 export const lerp = (a, b, k) => a + (b - a) * k;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };

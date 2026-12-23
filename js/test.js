@@ -26,6 +26,9 @@ export async function run(G, ui) {
     const st = document.createElement('style'); st.textContent = '#hud{display:none}'; document.head.append(st);
     M.hostTick = dt => { for (const b of M.bugs.values()) M.pose(b, dt); }; for (let i = 0; i < 4; i++) { await wait(1200); await shot(G, 'aff_' + Q.get('mi') + i); } tlog('FINI'); return;
   }
+  // retour au lobby : au clic de l'hôte, pendant la partie (retour=s) ou sur l'écran de fin
+  if (Q.has('retour')) setTimeout(() => { tlog('RETOUR'); document.getElementById('pback').click(); }, +Q.get('retour') * 1000);
+  if (Q.has('refin')) { const k = setInterval(() => { const b = document.getElementById(Q.get('refin')); if (!document.getElementById('fin').hidden && !b.hidden) { clearInterval(k); setTimeout(() => { tlog('CLIC', b.textContent); b.click(); }, 2500); } }, 200); }
   if (Q.has('leave')) setTimeout(() => { tlog('JE PARS'); G.net.close(); }, +Q.get('leave') * 1000);
   // banc d'essai : durée réelle d'une image, carte graphique comprise, sans la limite de l'écran
   if (Q.has('banc')) { while (G.phase !== 'play') await wait(100); await wait(1500); const gl = G.r.getContext(), px = new Uint8Array(4), raf = window.requestAnimationFrame, f = G.my, T = [], C = []; window.requestAnimationFrame = () => 0; let tri = 0, dc = 0; const ren = G.r.render; G.r.render = function (s, c) { ren.call(G.r, s, c); tri += G.r.info.render.triangles; dc += G.r.info.render.calls; }; f.hp = 1e6; G.adapt = () => {}; G.pr = G.maxPr; G.size(); { const t = {}; for (const o of G.scene.children) { let k = 0; o.traverseVisible(m => { if (m.isMesh) k += (m.geometry.index?.count || m.geometry.attributes.position.count) / 3 * (m.count || 1); }); if (k > 500) t[o.type + (o.children.length || '')] = (t[o.type + (o.children.length || '')] || 0) + k; } tlog('POIDS', JSON.stringify(t)); }
