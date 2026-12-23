@@ -1,7 +1,7 @@
 // Les personnages : trois figurines. Toutes les formes sont fabriquées ici, à partir de blocs simples.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { R, COLORS, v3, rnd, lerp, clamp } from './core.js';
+import { abs } from './plastique.js'; import { R, COLORS, v3, rnd, lerp, clamp } from './core.js';
 // hp : vie, mv : vitesse, s : taille, jp : saut
 export const CLASSES = {
   soldat: { n: 'Soldat vert', d: 'Le classique, moulé d\'un bloc. Maintiens la touche de saut en l\'air : son parachute s\'ouvre et il plane.', hp: 120, mv: 1, s: 1, jp: 1, glide: true },
@@ -18,20 +18,32 @@ export const cy = (r1, r2, h, x, y, z, col, ax = 'y', n = 18) => { const g = new
 export const bl = (r, x, y, z, col, sx = 1, sy = 1, sz = 1, n = 18) => { const g = new THREE.SphereGeometry(r, n, Math.round(n * .66)); g.scale(sx, sy, sz); g.computeVertexNormals(); g.translate(x, y, z); return paint(g, col); };
 export const cap = (r, l, x, y, z, col, n = 14) => { const g = new THREE.CapsuleGeometry(r, Math.max(l - 2 * r, .001), 5, n); g.translate(x, y, z); return paint(g, col); };
 export const tor = (r, t, x, y, z, col, ax = 'y') => { const g = new THREE.TorusGeometry(r, t, 8, 22); if (ax === 'y') g.rotateX(Math.PI / 2); if (ax === 'x') g.rotateY(Math.PI / 2); g.translate(x, y, z); return paint(g, col); };
-export const fuse = l => { const g = mergeGeometries(l); g.computeBoundingSphere(); return g; };
-export const PLAST = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: 0, envMapIntensity: 1.1 });
-const peg = (x, y, z, c, w = .07) => bx(w, .035, w, x, y, z, c, .008);
+// pavé aux arêtes arrondies et lisses ; ev : évasement vers le bas (largeur, profondeur)
+export function rb(w, h, d, x, y, z, col, r = .02, ev = 0, n = 8) {
+  const g = new THREE.BoxGeometry(2, 2, 2, n, n, n), p = g.attributes.position, m = g.attributes.normal, H = [w / 2, h / 2, d / 2]; r = Math.min(r, ...H.map(v => v * .98)); const K = n / 4;
+  const f = (c, a) => { const t = Math.abs(c), i = a - r, v = t <= .5 ? t * 2 * i : i + (t - .5) * 2 * r; return Math.sign(c) * v; };
+  for (let i = 0; i < p.count; i++) { const a = [p.getX(i), p.getY(i), p.getZ(i)].map((c, k) => f(c, H[k])), q = a.map((v, k) => clamp(v, r - H[k], H[k] - r)), e = a.map((v, k) => v - q[k]), l = Math.hypot(...e) || 1, o = q.map((v, k) => v + e[k] / l * r), t = 1 + ev * (.5 - o[1] / h); p.setXYZ(i, o[0] * t, o[1], o[2] * (1 + (t - 1) * .5)); m.setXYZ(i, e[0] / l, e[1] / l, e[2] / l); }
+  g.translate(x, y, z); return paint(g, col);
+}
+// repère de matière d'une pièce (voir plastique.js)
+const pt = (k, g) => { g.setAttribute('aPt', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(k), 1)); return g; };
+export const fuse = l => { if (l.some(g => g.attributes.aPt)) for (const g of l) if (!g.attributes.aPt) pt(0, g); const g = mergeGeometries(l); g.computeBoundingSphere(); return g; };
+export const PLAST = abs();
 
 // ---------- figurines : mêmes repères que le soldat, donc mêmes animations ----------
 const DARK = '#23262d', CREAM = '#efe6d2';
 const FIG = {
-  // Briko : un robot en petites briques à plots carrés
-  briko: T => { const A = '#ff9d2e', B = '#2fa8a0', C = '#7a4fd0'; return {
-    Pelvis: [bx(.36, .15, .25, 0, 0, 0, DARK), bx(.38, .05, .27, 0, .06, 0, A)],
-    Torso: [bx(.40, .13, .26, 0, .04, 0, T), bx(.45, .14, .28, 0, .18, 0, CREAM), bx(.50, .14, .30, 0, .325, 0, T), bx(.17, .10, .03, 0, .19, -.15, DARK), bx(.035, .035, .02, -.04, .19, -.17, A, .005), bx(.035, .035, .02, .04, .19, -.17, B, .005), peg(-.19, .41, .06, T), peg(.19, .41, .06, T), peg(-.19, .41, -.06, T), peg(.19, .41, -.06, T), bx(.24, .22, .08, 0, .25, .18, C)],
-    Head: [bx(.12, .05, .12, 0, .015, 0, DARK), bx(.29, .26, .28, 0, .165, 0, CREAM), bx(.06, .075, .02, -.07, .18, -.145, DARK, .004), bx(.06, .075, .02, .07, .18, -.145, DARK, .004), bx(.02, .02, .022, -.055, .20, -.15, '#ffffff', .003), bx(.02, .02, .022, .085, .20, -.15, '#ffffff', .003), bx(.13, .025, .02, .0, .095, -.145, '#c4473a', .004), bx(.30, .07, .29, 0, .30, 0, T), peg(-.075, .35, -.07, T), peg(.075, .35, -.07, T), peg(-.075, .35, .07, T), peg(.075, .35, .07, T)],
-    UpperArm: [bx(.135, .13, .145, 0, -.05, 0, B), bx(.115, .15, .12, 0, -.19, 0, CREAM)], ForeArm: [bx(.12, .12, .125, 0, -.05, 0, A), bx(.105, .13, .11, 0, -.18, 0, DARK)],
-    Thigh: [bx(.165, .18, .18, 0, -.09, 0, T), bx(.15, .17, .165, 0, -.29, 0, DARK)], Shin: [bx(.155, .16, .17, 0, -.08, 0, A), bx(.145, .16, .16, 0, -.27, 0, CREAM)], Foot: [bx(.175, .11, .32, 0, -.022, -.055, C), peg(0, .035, -.14, C)]
+  // Briko : un petit bonhomme en briques, tête carrée aux coins ronds, plots carrés creux, sac et casquette
+  briko: T => { const A = '#ff9d2e', B = '#2fa8a0', C = '#7a4fd0', INK = '#08080a', PO = '#8d8576';
+    // tenon creux : quatre parois fines autour d'un fond où la poussière s'est déposée
+    const ten = (x, y, z, c, w = .085, h = .04) => { const t = .014, k = w / 2 - t / 2; return [rb(w, h, t, x, y, z - k, c, .005, 0, 4), rb(w, h, t, x, y, z + k, c, .005, 0, 4), rb(t, h, w - t, x - k, y, z, c, .005, 0, 4), rb(t, h, w - t, x + k, y, z, c, .005, 0, 4), pt(3, bx(w - t, .008, w - t, x, y - h / 2 + .006, z, PO, .001))]; };
+    const oeil = x => pt(5, cy(.0175, .0175, .006, x, .188, -.1395, INK, 'z', 24)), sourire = (() => { const g = new THREE.TorusGeometry(.078, .0062, 6, 26, 1.75); g.rotateZ(-Math.PI / 2 - .875); g.scale(1, 1, .5); g.translate(0, .160, -.1375); return pt(5, paint(g, INK)); })();
+    return {
+    Pelvis: [rb(.37, .13, .245, 0, -.012, 0, DARK, .016), rb(.40, .045, .27, 0, .067, 0, A, .012)],
+    Torso: [rb(.43, .215, .275, 0, .085, 0, T, .018, .10), rb(.405, .20, .262, 0, .300, 0, T, .024, .06), rb(.13, .022, .13, 0, .412, 0, INK, .006, 0, 4), pt(5, bx(.15, .085, .006, 0, .285, -.1335, CREAM, .002)), pt(5, bx(.032, .032, .006, -.036, .285, -.1365, A, .002)), pt(5, bx(.032, .032, .006, .036, .285, -.1365, B, .002)), rb(.25, .23, .085, 0, .235, .178, C, .018), ...ten(-.06, .372, .178, C, .066, .034), ...ten(.06, .372, .178, C, .066, .034)],
+    Head: [rb(.145, .10, .145, 0, -.012, 0, DARK, .012), rb(.285, .255, .275, 0, .160, 0, CREAM, .062, 0, 12), oeil(-.062), oeil(.062), sourire, rb(.298, .062, .288, 0, .302, 0, T, .022), rb(.20, .020, .085, 0, .283, -.165, T, .009), ...ten(0, .352, 0, T, .12, .044)],
+    UpperArm: [rb(.135, .135, .15, 0, -.045, 0, B, .045, 0, 12), rb(.108, .17, .115, 0, -.185, 0, B, .022)], ForeArm: [cy(.056, .056, .122, 0, -.005, 0, DARK, 'x', 28), rb(.112, .15, .118, 0, -.085, 0, B, .022), rb(.088, .055, .092, 0, -.188, 0, DARK, .012)],
+    ThighL: [rb(.168, .36, .185, 0, -.185, 0, T, .014)], ThighR: [pt(2, rb(.168, .36, .185, 0, -.185, 0, T, .014))], Shin: [cy(.062, .062, .160, 0, -.0, 0, DARK, 'x', 28), rb(.160, .33, .175, 0, -.185, 0, A, .014)], Foot: [pt(1, rb(.176, .105, .325, 0, -.022, -.055, C, .016)), ...ten(0, .040, -.150, C, .06, .026)]
   }; },
   // Kosmo : une grande figurine d'explorateur, rotules apparentes et casque à visière
   kosmo: T => { const W = '#f4f1ea', G = '#8b93a3', A = '#ffb21a', N = '#28324a'; return {
@@ -45,6 +57,7 @@ const FIG = {
 const cache = new Map();
 export function figGeo(cl, slot) { const k = cl + slot; let g = cache.get(k); if (!g) { g = {}; const p = FIG[cl](COLORS[slot]); for (const n in p) g[n] = fuse(p[n]); cache.set(k, g); } return g; }
 // main simple tenant l'arme, pour les personnages en blocs
+export const pince = (x, y, z) => { const c = '#ffb04a', L = [rb(.095, .085, .030, 0, 0, .048, c, .013, 0, 6), rb(.030, .085, .085, -.036, 0, .006, c, .013, 0, 6), rb(.030, .085, .085, .036, 0, .006, c, .013, 0, 6), rb(.020, .085, .026, -.026, 0, -.036, c, .009, 0, 4), rb(.020, .085, .026, .026, 0, -.036, c, .009, 0, 4)].map(g => pt(4, g)); return fuse(L).translate(x, y, z); };
 export const handCol = { briko: '#ff9d2e', kosmo: '#28324a' };
 
 // ---------- destruction en morceaux ----------
@@ -60,4 +73,4 @@ export class Shatter {
 }
 // un objet composé est séparé en blocs : chaque bloc détaché part de son côté
 export function pieces(geo, max = 5) { if (geo.userData.pcs) return geo.userData.pcs; const p = geo.attributes.position, n = p.count, b = geo.boundingBox || (geo.computeBoundingBox(), geo.boundingBox), S = b.getSize(v3()), ax = S.x > S.y && S.x > S.z ? 'x' : S.y > S.z ? 'y' : 'z', k = Math.max(1, Math.min(max, Math.round(S[ax] / .16))), L = Array.from({ length: k }, () => []), c = v3(); for (let i = 0; i < n; i += 3) { c.set(0, 0, 0); for (let j = 0; j < 3; j++) c.add(v3().fromBufferAttribute(p, i + j)); c.divideScalar(3); L[clamp(Math.floor((c[ax] - b.min[ax]) / S[ax] * k), 0, k - 1)].push(i); }
-  return geo.userData.pcs = L.filter(l => l.length > 3).map(l => { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color']) { const s = geo.attributes[a].array, o = new Float32Array(l.length * 9); l.forEach((i, j) => o.set(s.subarray(i * 3, i * 3 + 9), j * 9)); g.setAttribute(a, new THREE.BufferAttribute(o, 3)); } g.computeBoundingBox(); const o = g.boundingBox.getCenter(v3()); g.translate(-o.x, -o.y, -o.z); g.computeBoundingSphere(); return { g, o, r: Math.min(g.boundingSphere.radius * .6, .2) }; }); }
+  return geo.userData.pcs = L.filter(l => l.length > 3).map(l => { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color']) { if (!geo.attributes[a]) continue; const s = geo.attributes[a].array, o = new Float32Array(l.length * 9); l.forEach((i, j) => o.set(s.subarray(i * 3, i * 3 + 9), j * 9)); g.setAttribute(a, new THREE.BufferAttribute(o, 3)); } g.computeBoundingBox(); const o = g.boundingBox.getCenter(v3()); g.translate(-o.x, -o.y, -o.z); g.computeBoundingSphere(); return { g, o, r: Math.min(g.boundingSphere.radius * .6, .2) }; }); }

@@ -2,17 +2,17 @@
 import * as THREE from 'three';
 import { colis, tex } from './world.js';
 import { R, WEAPONS, v3, lerp, clamp, smooth, toward, wrap, rnd, damp, key, rad, COLORS } from './core.js';
-import { bake, skinMat } from './skins.js'; import { mobile, MOBILE } from './ombres.js'; import { Q } from './core.js'; import { CLASSES, figGeo, handCol, bx, bl, fuse, PLAST, Shatter, pieces } from './classes.js'; import { toySets } from './guns.js';
+import { bake, skinMat } from './skins.js'; import { mobile, MOBILE } from './ombres.js'; import { Q } from './core.js'; import { CLASSES, figGeo, handCol, pince, cy, tor, cap as cyl, bx, bl, fuse, PLAST, Shatter, pieces } from './classes.js'; import { cire, socle } from './plastique.js'; import { toySets } from './guns.js';
 const E = (x, y, z) => new THREE.Euler(x, y, z, 'YXZ'), qE = (x, y, z) => new THREE.Quaternion().setFromEuler(E(x, y, z));
 const X = v3(1, 0, 0), Y = v3(0, 1, 0), BACK = v3(0, 0, 1);
 let G = {}, M = {};
-const GH = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+const RIEN = new THREE.MeshBasicMaterial({ visible: false }), GH = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export async function loadActors() {
   const [s, r, l, a, b, a2, b2] = await Promise.all(['soldier', 'rifle', 'rifle_lo', 'arms', 'arms_lo', 'arms2', 'arms2_lo'].map(n => colis(`assets/models/${n}.bin`)));
   G = { soldier: s.scene, rifle: r.scene, lo: l.scene, arms: a.scene, armslo: b.scene, arms2: a2.scene, arms2lo: b2.scene }; for (const k of ['rifle', 'lo', 'arms', 'armslo', 'arms2', 'arms2lo']) bake(G[k]);
-  for (const t of ['gun', 'soldier', 'arms', 'arms2']) { const orm = tex(t + '_orm.webp'); M[t] = new THREE.MeshStandardMaterial({ map: tex(t + '_albedo.webp', true), normalMap: tex(t + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1 }); }
+  for (const t of ['gun', 'arms', 'arms2']) { const orm = tex(t + '_orm.webp'); M[t] = new THREE.MeshStandardMaterial({ map: tex(t + '_albedo.webp', true), normalMap: tex(t + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1 }); }
   // plastique vert d'un seul bloc : le relief du modèle reste, les couleurs disparaissent
-  const VERT = 0x3f7d2c; M.vert = new THREE.MeshStandardMaterial({ color: VERT, normalMap: M.soldier.normalMap, roughness: .42, metalness: 0 }); M.vertM = new THREE.MeshStandardMaterial({ color: VERT, normalMap: M.gun.normalMap, roughness: .42, metalness: 0 }); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
+  M.vert = cire(); M.vertM = cire({ normalMap: M.gun.normalMap }, false); M.vertP = cire({}, false); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
   M.lens = new THREE.MeshStandardMaterial({ color: 0x030405, roughness: .06 });
   M.flash = new THREE.SpriteMaterial({ map: tex('flash.png', true), fog: false, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(5, 3.4, 1.7), transparent: true });
   // point rouge collimaté : il reste sur l'axe du canon quelle que soit la position de l'œil
@@ -46,8 +46,8 @@ export class GunRig extends THREE.Group {
     if (this.hc === c) return; this.hc = c; this.updateMatrixWorld(true); const col = handCol[c];
     for (const [h, w] of [[this.hl, this.wl0], [this.hr, this.wr]]) {
       let b = h.userData.b; if (!b) { b = new THREE.Box3(); const inv = h.matrixWorld.clone().invert(); for (const m of meshes(h)) { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).applyMatrix4(inv)); } h.userData.b = b; }
-      if (h.userData.x) { h.userData.x.removeFromParent(); h.userData.x = null; } for (const m of meshes(h)) { if (!m.userData.hand) continue; m.visible = !col; if (m.material !== GH) m.material = M.vertM; if (m.userData.m) m.userData.m = M.vertM; }
-      if (col) { const s = b.getSize(v3()), o = b.getCenter(v3()), k = Math.min(s.x, s.y, s.z), g = c === 'briko' ? bx(.085, .085, .095, o.x, o.y, o.z, col, .012) : bl(.06, o.x, o.y, o.z, col, 1, .9, 1.15), x = new THREE.Mesh(g, PLAST); x.castShadow = !this.fp; x.frustumCulled = !this.fp; h.add(x); h.userData.x = x; }
+      if (h.userData.x) { h.userData.x.removeFromParent(); h.userData.x = null; } for (const m of meshes(h)) { if (!m.userData.hand) continue; { const x = col ? RIEN : M.vertM; if (m.material !== GH) m.material = x; if (m.userData.m) m.userData.m = x; } }
+      if (col) { const s = b.getSize(v3()), o = b.getCenter(v3()), k = Math.min(s.x, s.y, s.z), g = c === 'briko' ? pince(o.x, o.y, o.z) : bl(.06, o.x, o.y, o.z, col, 1, .9, 1.15), x = new THREE.Mesh(g, PLAST); x.castShadow = !this.fp; x.frustumCulled = !this.fp; h.add(x); h.userData.x = x; const u = w.clone().sub(h.position).sub(o), n = u.length(); if (n > .03 && n < .3) { const z = new THREE.Mesh(cy(.030, .034, n, 0, 0, 0, '#23262d', 'y', 16), PLAST); z.position.copy(o).addScaledVector(u, .5); z.quaternion.setFromUnitVectors(Y, u.divideScalar(n)); z.castShadow = !this.fp; z.frustumCulled = !this.fp; x.add(z); } }
     }
   }
   // la cartouche du fusil à pompe et les verres gardent leur matière
@@ -109,6 +109,20 @@ export class ViewModel {
   arm(i, w, e) { const o = this.arms[i], y = e.sub(w).normalize(), x = y.clone().cross(BACK).normalize(); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))); o.position.copy(w).addScaledVector(y, .235); }
 }
 
+// ce que tient le soldat quand il se fige : combiné radio, jumelles, grenade ou bazooka
+let _pr = null; const accessoires = () => _pr ||= (() => { const c = '#fff', L = [
+  [cyl(.021, .17, 0, 0, 0, c), bl(.034, 0, .085, -.012, c, 1, .7, 1), bl(.034, 0, -.085, -.012, c, 1, .7, 1)],
+  [cy(.034, .038, .12, -.040, 0, 0, c, 'z'), cy(.034, .038, .12, .040, 0, 0, c, 'z'), cy(.026, .026, .06, -.036, 0, .08, c, 'z'), cy(.026, .026, .06, .036, 0, .08, c, 'z'), bx(.05, .03, .06, 0, .006, 0, c, .008)],
+  [bl(.050, 0, .01, 0, c, .9, 1.15, .9), cy(.018, .022, .04, 0, .075, 0, c), bx(.014, .085, .012, .028, .05, 0, c, .004)],
+  [cy(.050, .050, 1.05, 0, 0, 0, c, 'z', 22), cy(.075, .052, .10, 0, 0, .56, c, 'z', 22), tor(.052, .010, 0, 0, -.52, c, 'z'), tor(.052, .008, 0, 0, .10, c, 'z'), bx(.024, .13, .04, 0, -.10, -.10, c, .008), bx(.024, .11, .035, 0, -.09, -.34, c, .008), bx(.012, .07, .05, -.055, .055, -.22, c, .005)]
+].map(fuse); return { L, ant: fuse([cy(.004, .009, .62, 0, .31, 0, c), bl(.012, 0, .62, 0, c)]), poing: fuse([bl(.047, 0, 0, 0, c, .85, 1.05, 1), bl(.020, -.034, .015, -.020, c, .8, 1.3, 1)]), soc: socle(.33, .38, .024, 1.3, .010), pied: [socle(.115, .215, .020, 2.1), socle(.115, .215, .020, 4.4)] }; })();
+// poignets (droit, gauche) par rapport au cou, et place de l'objet
+const FIGE = [
+  { r: [.150, .110, -.075], l: [-.225, -.40, -.17], o: 'r', q: [0, 0, .15], y: .6, tete: -.10 },
+  { r: [.095, .085, -.200], l: [-.095, .085, -.200], p: [0, .150, -.215], q: [0, 0, 0], y: .05, tete: 0 },
+  { r: [.330, .120, .300], l: [-.20, .02, -.42], o: 'r', q: [.4, 0, 0], y: -.35, tete: 0, dos: -.20 },
+  { r: [.150, -.045, -.170], l: [.070, -.035, -.40], p: [.165, .075, -.04], q: [0, 0, 0], y: -.25, tete: -.05 }
+];
 const UA = .29, FA = .25, TH = .43, SH = .415, m4 = new THREE.Matrix4();
 const HB = [['Head', 'head', 's', .13, 0, .145, -.005], ['Torso', 'torso', 'b', .185, .22, .15, .20], ['Pelvis', 'torso', 'b', .175, .13, .135, 0], ...['L', 'R'].flatMap(s => [['UpperArm' + s, 'arm', 'c', .07, .02, -.29], ['ForeArm' + s, 'arm', 'c', .055, .02, -.26], ['Thigh' + s, 'leg', 'c', .095, 0, -.42], ['Shin' + s, 'leg', 'c', .072, 0, -.42]])];
 export class Soldier {
@@ -121,30 +135,37 @@ export class Soldier {
     for (const c of ['L', 'R']) { const t = this.p['Team' + c]; t.position.set(0, 0, 0); t.quaternion.identity(); this.p['UpperArm' + c].add(t); delete this.p['Team' + c]; } }
     for (const n in this.p) this.g.add(this.p[n]);
     this.rig = new GunRig(false, f.w, f.kit); this.sl = 0; this.g.add(this.rig); this.ph = 0; this.mx = this.mz = 0; this.hy = 0; this.air = 0; this.fl = 0; this.rc = 0; this.dead = false; this.life = 9; this.pole = {};
+    if (this.c === 'soldat') {
+      for (const c of ['L', 'R']) this.p['UpperArm' + c].children.forEach(t => { if (t.name === 'Team' + c) t.visible = f.team >= 0; });
+      const A = accessoires(), k = this.fi = f.fige ?? (f.slot + (f.deaths || 0)) % 4, me = (g, o) => { const m = new THREE.Mesh(g, g.attributes._lum ? M.vert : M.vertP); m.castShadow = m.receiveShadow = true; o.add(m); return m; };
+      ['L', 'R'].forEach((c, i) => me(A.pied[i], this.p['Foot' + c]).position.set(0, -.080, -.045)); this.base = me(A.soc, this.g); this.objet = me(A.L[k], this.g); this.poings = [me(A.poing, this.g), me(A.poing, this.g)]; if (!k) { this.ant = me(A.ant, this.p.Torso); this.ant.position.set(.09, .40, .19); this.ant.rotation.set(.16, 0, -.06); } this.fz = this.idT = this.bk = 0; for (const m of [this.base, this.objet, ...this.poings]) m.visible = false;
+    }
     this.ghost(f.kind === 'local'); mobile(this.g);
     if (K.glide) { const c = this.toile = new THREE.Mesh(canopy(), [M.toile, this.team]); c.visible = false; c.castShadow = true; mobile(c); scene.add(c); this.tk = 0; }
   }
   // corps du joueur local : invisible, mais il garde son ombre
   ghost(on) { this.isGhost = on; this.g.traverse(o => { if (o.isMesh) { o.userData.m ??= o.material; o.material = on ? GH : o.userData.m; if (!Q.has('vieux')) o.layers.mask = on ? 1 << MOBILE : 1 | 1 << MOBILE; } }); this.rig.glass.traverse(o => { o.visible = !on; }); }
-  shot() { this.rc = 1; if (!this.isGhost) this.rig.fire(); }
+  shot() { this.rc = 1; this.idT = 0; if (!this.isGhost) this.rig.fire(); }
   pose(dt) {
     if (this.dead) return; const f = this.f, S = this.s; dt = Math.min(dt, .05); this.g.position.copy(f.vis); const yaw = f.aimYaw(), pit = f.aimPitch(); this.g.rotation.set(0, yaw, 0);
     const lv = f.v.clone().applyAxisAngle(Y, -yaw), k = damp(14, dt); this.mx = lerp(this.mx, lv.x, k); this.mz = lerp(this.mz, lv.z, k); const sp = Math.hypot(this.mx, this.mz) / S, run = clamp(sp / R.RUN, 0, 1);
     if (this.toile) { this.tk = toward(this.tk, f.glide ? 1 : 0, dt * 5); this.toile.visible = this.tk > .01; if (this.toile.visible) { const k = this.tk, w = Math.sin(performance.now() * .004) * .06; this.toile.position.set(f.vis.x, f.vis.y + 1.15, f.vis.z); this.toile.rotation.set(-lv.z * .02 + w, yaw, -lv.x * .02 + w * .7); this.toile.scale.set(k * k, .35 + .65 * k, k * k); } }
     this.air = toward(this.air, f.grounded ? 0 : 1, dt * 7); this.fl = toward(this.fl, 0, dt * 5); this.rc = toward(this.rc, 0, dt * 12);
     const slk = this.sl = lerp(this.sl, f.slide > 0 ? 1 : 0, damp(13, dt)); const st = lerp(.55, 1.02, run) * (1 + clamp(sp - R.RUN, 0, 3) * .1); this.ph = (this.ph + dt * sp / (2 * st)) % 1; const cr = smooth(0, 1, f.crouch), pr = smooth(0, 1, f.prone), T = Math.PI * 2, bob = Math.abs(Math.sin(this.ph * T)) * .035 * run;
+    // soldat immobile : le socle se referme sous ses bottes, puis il se fige dans sa pose
+    let fz = 0; const F = this.objet && FIGE[this.fi]; if (F) { const calme = sp < .2 && f.grounded && !f.glide && cr < .05 && pr < .02 && slk < .05, st = calme && f.ads < .05 && f.reload < 0 && !f.ifire && !f.sw && Math.abs(wrap(yaw - (this.y0 ??= yaw))) < .3; this.idT = st ? this.idT + dt : 0; if (!st) this.y0 = yaw; this.fz = toward(this.fz, this.idT > 3.5 ? 1 : 0, dt * (st ? 2.2 : 8)); fz = smooth(0, 1, this.fz); this.bk = toward(this.bk, calme ? 1 : 0, dt * 5); const b = smooth(0, 1, this.bk); this.base.visible = b > .02; this.base.scale.set(.6 + .4 * b, 1, .5 + .5 * b); }
     // allongé : le corps suit la pente du sol derrière, et replie les jambes contre un mur
     let gh = 0, gf = 0, room = 2; if (pr > .01) { const b = v3(Math.sin(yaw), 0, Math.cos(yaw)), W = f.g.world, at = d => { const h = W.ray(f.vis.clone().addScaledVector(b, d).add(v3(0, .8, 0)), v3(0, -1, 0), 1.6); return h ? clamp(h.p.y - f.vis.y, -.45, .45) : 0; }; gh = at(.6); gf = at(1.35); const h = W.ray(f.vis.clone().add(v3(0, .3 + gh * .5, 0)), b, 1.6); if (h) room = h.d; }
     this.gh = lerp(this.gh || 0, gh, k); this.gf = lerp(this.gf || 0, gf, k); this.room = lerp(this.room ?? 2, room, k);
-    let lean = lerp(lerp(.1, .42, cr) + clamp(-this.mz / R.RUN, -.5, 1) * .1 + f.sprint * .22 - pit * .12, -.36, slk); lean = lerp(lean, Math.acos(clamp((.085 - this.gh * .85) / .48, -.7, .7)), pr); const neck = v3(0, f.eye / S - .115 - (.02 * run - bob) * (1 - pr), lerp(-.05 - .1 * cr, .02, pr)), tor = neck.clone().addScaledVector(v3(0, Math.cos(lean), -Math.sin(lean)), -.48), pl = -lean * lerp(.3, 1, pr), pel = tor.clone().add(v3(0, -.09, .015).applyAxisAngle(X, pl * pr));
+    let lean = lerp(lerp(.1, .42, cr) + clamp(-this.mz / R.RUN, -.5, 1) * .1 + f.sprint * .22 - pit * .12, -.36, slk); lean = lerp(lean, Math.acos(clamp((.085 - this.gh * .85) / .48, -.7, .7)), pr); if (F?.dos) lean += F.dos * fz; const neck = v3(0, f.eye / S - .115 - (.02 * run - bob) * (1 - pr), lerp(-.05 - .1 * cr, .02, pr)), tor = neck.clone().addScaledVector(v3(0, Math.cos(lean), -Math.sin(lean)), -.48), pl = -lean * lerp(.3, 1, pr), pel = tor.clone().add(v3(0, -.09, .015).applyAxisAngle(X, pl * pr));
     let hy = -.3; if (sp > .5) { let a = Math.atan2(-this.mx, -this.mz); if (Math.abs(a) > Math.PI / 2) a = wrap(a + Math.PI); hy = clamp(a, -.9, .9) * .75; } hy *= 1 - pr; this.hy += wrap(hy - this.hy) * damp(10, dt);
     this.put('Pelvis', pel, qE(pl, this.hy, Math.sin(this.ph * T) * lerp(.04 * run, .10 * Math.min(sp, 1), pr)));
-    const tq = new THREE.Quaternion().setFromAxisAngle(X, -lean).multiply(new THREE.Quaternion().setFromAxisAngle(Y, -.6 * (1 - .75 * pr))); this.put('Torso', tor, tq); this.put('Head', neck, qE(pit * .75 + this.fl * .25, 0, -.1 - this.fl * .15));
+    const tq = new THREE.Quaternion().setFromAxisAngle(X, -lean).multiply(new THREE.Quaternion().setFromAxisAngle(Y, lerp(-.6 * (1 - .75 * pr), F ? F.y : 0, fz))); this.put('Torso', tor, tq); this.put('Head', neck, qE(pit * .75 + this.fl * .25, 0, lerp(-.1, F ? F.tete : 0, fz) - this.fl * .15));
     const rt = f.reload < 0 ? -1 : f.reload * 2.15 / f.W.rl, low = rt >= 0 ? key(rt, [[0, 0], [.25, 1], [1.7, 1], [2.1, 0]]) : 0, rq = new THREE.Quaternion().setFromAxisAngle(X, pit + this.rc * .02), g = this.rig;
-    g.position.copy(neck).add(v3(0, -.05, .02)).add(v3(.075, .015, -.27 + .11 * pr + this.rc * .025).applyQuaternion(rq)); g.quaternion.copy(rq).multiply(qE(.25 * low - .25 * f.sprint, .5 * f.sprint, -.35 * low)); g.reload(rt); g.tick(dt); g.updateMatrix();
+    g.position.copy(neck).add(v3(0, -.05, .02)).add(v3(.075, .015, -.27 + .11 * pr + this.rc * .025).applyQuaternion(rq)); g.quaternion.copy(rq).multiply(qE(.25 * low - .25 * f.sprint, .5 * f.sprint, -.35 * low)); if (fz > 0) { g.position.lerp(v3(-.03, .20, .27).applyQuaternion(tq).add(tor), fz); g.quaternion.slerp(tq.clone().multiply(qE(1.25, .35, .3)), fz); } g.reload(rt); g.tick(dt); g.updateMatrix(); if (F && !this.isGhost) { const h = fz > .5; g.hl.visible = g.hr.visible = !h; }
     const hq = new THREE.Quaternion().setFromAxisAngle(Y, this.hy);
     for (const s of [1, -1]) {
-      const n = s > 0 ? 'R' : 'L', sh = v3(s * (.205 - .02 * pr), .355 + .05 * pr, 0).applyQuaternion(tq).add(tor), w = (s > 0 ? g.wr.clone() : g.wl(v3())).applyMatrix4(g.matrix); this.ik('UpperArm' + n, 'ForeArm' + n, sh, w, UA, FA, v3(s * lerp(.8, 1.5, pr), lerp(-1, -.35, pr), lerp(.35, .1, pr)), true);
+      const n = s > 0 ? 'R' : 'L', sh = v3(s * (.205 - .02 * pr), .355 + .05 * pr, 0).applyQuaternion(tq).add(tor), w = (s > 0 ? g.wr.clone() : g.wl(v3())).applyMatrix4(g.matrix); if (fz > 0) w.lerp(v3(...(s > 0 ? F.r : F.l)).add(neck), fz); this.ik('UpperArm' + n, 'ForeArm' + n, sh, w, UA, FA, v3(s * lerp(.8, 1.5, pr), lerp(-1, -.35, pr), lerp(.35, .1, pr)), true);
       const hip = v3(s * .098, -.05, 0).applyAxisAngle(X, pl * pr).applyQuaternion(hq).add(pel), ph = (this.ph + (s > 0 ? 0 : .5)) % 1, S = .56; let k, lift = 0; if (ph < S) k = lerp(1, -1, ph / S); else { const u = (ph - S) / (1 - S); k = lerp(-1, 1, smooth(0, 1, u)); lift = Math.sin(u * Math.PI); }
       const mv = clamp(sp / 1.2, 0, 1), idle = 1 - mv, amp = st * .5 * mv * lerp(1, .7, cr), dx = sp > .3 ? this.mx / sp : 0, dz = sp > .3 ? this.mz / sp : 0;
       const ft = v3(s * lerp(.105, .15, idle), 0, (s < 0 ? -.13 : .15) * idle * (1 + .6 * cr)).applyQuaternion(hq); ft.x += dx * k * amp; ft.z += dz * k * amp + pel.z * .3; ft.y = .078 + lift * lerp(.1, .26, run) * mv;
@@ -155,7 +176,36 @@ export class Soldier {
       this.ik('Thigh' + n, 'Shin' + n, hip, ft, TH, SH, v3(s * lerp(lerp(.18, .10, slk), 1.4, pr), -.15 * pr, lerp(-1, -.25, pr)).applyQuaternion(hq), false); const c = this.p['Shin' + n], an = v3(0, -SH, 0).applyQuaternion(c.quaternion).add(c.position);
       this.put('Foot' + n, an, new THREE.Quaternion().setFromAxisAngle(Y, this.hy - s * .12).multiply(new THREE.Quaternion().setFromAxisAngle(X, lerp(lerp(-toe - .4 * this.air * (1 - pr), -2.35, slk), -2.2, pr))));
     }
+    if (F) {
+      this.poings.forEach((m, i) => { const c = this.p['ForeArm' + 'RL'[i]]; m.visible = fz > .5; m.quaternion.copy(c.quaternion); m.position.set(0, -.285, 0).applyQuaternion(c.quaternion).add(c.position); });
+      const o = this.objet; o.visible = fz > .25; if (o.visible) { o.scale.setScalar(smooth(.25, .8, fz)); o.quaternion.copy(qE(...F.q)); if (F.o) { o.position.copy(this.poings[0].position); if (this.fi === 2) o.position.y += .03; } else o.position.set(...F.p).add(neck); }
+    }
     this.g.updateMatrixWorld(true);
+  }
+  // figurine moulée d'un bloc : touchée, elle bascule raide sur le bord de son socle
+  tombe(dir, vel) {
+    this.life = 7; this.rig.fl.forEach(q => q.visible = false); const f = this.f, h = dir.clone().setY(0); if (h.lengthSq() < .02) h.set(Math.sin(this.g.rotation.y), 0, Math.cos(this.g.rotation.y)); h.normalize(); const q = this.g.quaternion.clone(); this.g.rotation.order = 'XYZ'; this.g.quaternion.copy(q);
+    const t = this.tp = { h, v: vel.clone().multiplyScalar(.75).addScaledVector(h, 1.1), m: 'air', a: v3(0, 1, 0).cross(h), s: 3.2, acc: 0, pr: f.prone > .5 }; if (this.base) { this.base.visible = !t.pr; this.base.scale.set(1, 1, 1); } if (f.grounded && !t.pr) this.pose1(); else { t.v.y = Math.max(t.v.y, 1.6); }
+  }
+  pose1() { const t = this.tp; t.m = 'bord'; t.q0 = this.g.quaternion.clone(); t.o = this.g.position.clone(); t.w = 3.1 + rnd(.8); t.th = 0; t.v.y = 0; }
+  bascule(dt) {
+    const t = this.tp, g = this.g, W = this.w, S = this.s, up = v3(), h = 1 / 120, Q = new THREE.Quaternion(); this.life -= dt; t.acc = Math.min(t.acc + dt, .05);
+    while (t.acc >= h && t.m) {
+      t.acc -= h; up.set(0, 1, 0).applyQuaternion(g.quaternion);
+      if (t.m === 'bord') {
+        const l = Math.hypot(t.v.x, t.v.z), d = v3(t.v.x, 0, t.v.z); if (l > .05) { d.divideScalar(l); if (!W.ray(t.o.clone().add(v3(0, .4, 0)), d, l * h + .35)) t.o.addScaledVector(d, l * h); t.v.multiplyScalar(1 - 5 * h); }
+        const pv = t.o.clone().addScaledVector(t.h, .32 * S), so = W.ray(pv.clone().add(v3(0, .4, 0)), v3(0, -1, 0), .9), th = t.th; if (!so) { t.m = 'air'; t.v.addScaledVector(t.h, 1.2); t.s = Math.max(t.w, 2); continue; }
+        t.o.y = lerp(t.o.y, so.p.y, .2); pv.y = t.o.y; t.w += 16 / S * Math.sin(t.th - .4) * h; t.th += t.w * h; if (t.th < 0) { t.th = 0; t.w = Math.max(-t.w * .6, 1.75); }
+        const set = a => { Q.setFromAxisAngle(t.a, a); g.quaternion.copy(Q).multiply(t.q0); g.position.copy(pv).add(t.h.clone().multiplyScalar(-.32 * S).applyQuaternion(Q)); }; set(t.th);
+        const T = v3(0, 1.72 * S, 0).applyQuaternion(g.quaternion).add(g.position).add(t.h.clone().multiplyScalar(.15 * S).applyQuaternion(Q)), o = pv.clone().add(v3(0, .06, 0)), r = T.sub(o), L = r.length(); if (t.th > .5 && W.ray(o, r.divideScalar(L), L)) { t.th = th; set(th); t.w = -Math.abs(t.w) * .30; if (Math.abs(t.w) < .55) t.m = null; }
+      } else {
+        const c = g.position.clone().addScaledVector(up, .85 * S); t.v.y -= R.GRAVITY * h; const l = t.v.length(), d = t.v.clone().divideScalar(l || 1), k = l > .1 && W.ray(c, d, l * h + .16); if (k) { t.v.addScaledVector(k.n, -1.3 * t.v.dot(k.n)).multiplyScalar(.75); t.s *= .6; } else c.addScaledVector(t.v, h);
+        const y = Math.abs(up.y), e = (y * .85 + (1 - y) * .17) * S, gr = W.ray(c, v3(0, -1, 0), e + .02); if (t.s) { Q.setFromAxisAngle(t.a, t.s * h); g.quaternion.premultiply(Q); }
+        if (gr && t.v.y <= .5) { c.y = gr.p.y + e; if (up.y > .8 && !t.pr) { g.position.copy(c).addScaledVector(up, -.85 * S); this.pose1(); continue; } const u = up.clone().addScaledVector(gr.n, -up.dot(gr.n)); if (u.lengthSq() > .01) { Q.setFromUnitVectors(up, u.normalize()); g.quaternion.premultiply(new THREE.Quaternion().slerp(Q, .14)); } t.s = 0; t.v.y = Math.max(t.v.y, 0); t.v.multiplyScalar(1 - 6 * h); if (y < .05 && t.v.length() < .15) t.m = null; }
+        up.set(0, 1, 0).applyQuaternion(g.quaternion); g.position.copy(c).addScaledVector(up, -.85 * S); if (c.y < -40) t.m = null;
+      }
+    }
+    if (this.life < .25) g.scale.setScalar(Math.max(this.life / .25, .01) * S); return this.life > 0;
   }
   put(n, p, q) { const o = this.p[n]; o.position.copy(p); o.quaternion.copy(q); }
   ik(u, l, a, c, l1, l2, pole, arm) { const d = c.clone().sub(a), len = clamp(d.length(), .08, l1 + l2 - .004), n = d.normalize(), pr = pole.addScaledVector(n, -pole.dot(n)).normalize(), x = (l1 * l1 - l2 * l2 + len * len) / (2 * len), h = Math.sqrt(Math.max(l1 * l1 - x * x, 0)), e = a.clone().addScaledVector(n, x).addScaledVector(pr, h), z = a.clone().addScaledVector(n, len); this.limb(u, a, e, pr, arm); this.limb(l, e, z, pr, arm); }
@@ -169,7 +219,7 @@ export class Soldier {
   }
   // chute : points reliés par des distances fixes, posés sur le décor
   ragdoll(dir, part, vel, world) {
-    this.dead = true; this.ghost(false); this.w = world; this.toile?.removeFromParent(); if (this.K.eclats) return this.burst(dir, part, vel, world); this.rig.fl.forEach(q => q.visible = false); this.g.updateMatrixWorld(true); const W = (n, p) => p.applyMatrix4(this.p[n].matrixWorld), P = this.pt = {}, add = (n, p, r) => P[n] = { p, o: p.clone(), r };
+    this.dead = true; this.ghost(false); this.w = world; this.toile?.removeFromParent(); if (this.K.eclats) return this.burst(dir, part, vel, world); if (this.c === 'soldat') return this.tombe(dir, vel); this.rig.fl.forEach(q => q.visible = false); this.g.updateMatrixWorld(true); const W = (n, p) => p.applyMatrix4(this.p[n].matrixWorld), P = this.pt = {}, add = (n, p, r) => P[n] = { p, o: p.clone(), r };
     add('neck', W('Head', v3(0, 0, 0)), .1); add('head', W('Head', v3(0, .17, 0)), .13); add('pel', W('Pelvis', v3(0, 0, 0)), .13);
     for (const s of ['L', 'R']) { const k = s === 'L' ? -1 : 1; add('sh' + s, W('UpperArm' + s, v3()), .08); add('el' + s, W('ForeArm' + s, v3()), .06); add('wr' + s, W('ForeArm' + s, v3(0, -FA, 0)), .05); add('hi' + s, W('Thigh' + s, v3()), .1); add('kn' + s, W('Shin' + s, v3()), .08); add('an' + s, W('Shin' + s, v3(0, -SH, 0)), .07); }
     this.st = []; const L = (a, b, k = 1) => this.st.push([P[a], P[b], P[a].p.distanceTo(P[b].p), k]), body = ['neck', 'pel', 'shL', 'shR', 'hiL', 'hiR']; for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) L(body[i], body[j]);
@@ -187,7 +237,7 @@ export class Soldier {
   }
   rag(dt) {
     if (this.sh) { this.life -= dt; this.sh.tick(Math.min(dt, .033), clamp(this.life / .6, 0, 1)); return this.life > 0; }
-    const P = this.pt, h = 1 / 60; this.life -= dt; this.acc = Math.min(this.acc + dt, .05); const o = v3(), d = v3();
+    if (this.tp) return this.bascule(dt); const P = this.pt, h = 1 / 60; this.life -= dt; this.acc = Math.min(this.acc + dt, .05); const o = v3(), d = v3();
     while (this.acc >= h && this.still < 40) {
       this.acc -= h; let mv = 0;
       for (const n in P) { const q = P[n], v = q.p.clone().sub(q.o).multiplyScalar(.985); q.o.copy(q.p); v.y -= R.GRAVITY * h * h; q.p.add(v); mv = Math.max(mv, v.length()); }
