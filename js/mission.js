@@ -110,8 +110,8 @@ export class Mission {
 
   // ---------- hôte : déroulement ----------
   begin() {}
-  // nombre de joueurs qui compte pour la difficulté : un bot vaut un demi-joueur
-  nj() { const L = this.players(true), h = L.filter(f => f.id < 100).length; return Math.max(1, h + (L.length - h) * .5); }
+  // nombre de joueurs qui compte pour la difficulté : un bot compte pour un tiers
+  nj() { const L = this.players(true), h = L.filter(f => f.id < 100).length; return Math.max(1, h + (L.length - h) * .35); }
   send(m, fast) { this.g.send(m, fast); }
   // apparition d'un joueur : près des autres, loin des insectes
   place() {

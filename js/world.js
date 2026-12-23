@@ -25,7 +25,7 @@ export class World {
   async load(name, renderer, onp) {
     const base = 'assets/arenas/' + name; this.name = name;
     const cfg = this.cfg = await (await fetch(base + '.json')).json();
-    const [g, lm, hdr] = await Promise.all([gltf.loadAsync(base + '.glb', e => onp?.(e.total ? e.loaded / e.total : .5)), texl.loadAsync(base + '_light.webp'), new HDRLoader().loadAsync('assets/' + cfg.hdri + '.hdr')]);
+    const [g, lm, hdr] = await Promise.all([colis(base + '.bin', onp), texl.loadAsync(base + '_light.webp'), new HDRLoader().loadAsync('assets/' + cfg.hdri + '.hdr')]);
     lm.flipY = false; lm.channel = 1; lm.colorSpace = THREE.SRGBColorSpace; lm.anisotropy = 4;
     hdr.mapping = THREE.EquirectangularReflectionMapping; this.hdr = hdr; this.lm = lm;
     this.group = new THREE.Group(); this.mats = new Set(); const cols = [], walk = [];
@@ -46,7 +46,7 @@ export class World {
     // deux collisions : les balles touchent la vraie forme (C), les joueurs marchent sur des murs verticaux et des sols plats (W)
     this.C = merge(cols); this.W = walk.length ? merge(walk) : this.C; this.bvh = this.C.bvh; this.cg = this.C.g; this.surf = this.C.surf;
     const b = cfg.bounds; this.b = b.r ? { r: b.r } : { x0: b.min[0], x1: b.max[0], z0: -b.max[1], z1: -b.min[1] };
-    this.buildNav(); return this;
+    const t0 = performance.now(); this.buildNav(); tlog('NAV ms', Math.round(performance.now() - t0)); return this;
   }
   dispose() { this.group.traverse(o => o.geometry?.dispose()); for (const m of this.mats) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) m[k]?.dispose(); m.dispose(); } this.lm.dispose(); this.hdr.dispose(); this.C.g.dispose(); this.W.g.dispose(); }
   inside(x, z, m = 0) { const b = this.b; return b.r ? x * x + z * z < (b.r - m) ** 2 : x > b.x0 + m && x < b.x1 - m && z > b.z0 + m && z < b.z1 - m; }
@@ -135,6 +135,18 @@ export class World {
 }
 const _r = new THREE.Ray(), _a = v3(), _b = v3(), _c = v3(), _n = v3(), _s = new THREE.Line3(), _bx = new THREE.Box3(), DOWN = v3(0, -1, 0);
 const _p = v3(), UP = v3(0, 1, 0), FEET = [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3], [.21, .21], [-.21, .21], [.21, -.21], [-.21, -.21]], DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+// fichier allégé (tools/alleger.py) : gzip, nombres sur 16 bits rangés en écarts
+export async function colis(url, onp) {
+  const r = await fetch(url); if (!r.ok) throw new Error('Fichier introuvable : ' + url); const tot = +r.headers.get('content-length') || 0; let n = 0;
+  const b = await new Response(r.body.pipeThrough(new TransformStream({ transform(c, k) { n += c.length; onp?.(tot ? Math.min(n / tot, 1) : .5); k.enqueue(c); } })).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), g = await gltf.parseAsync(b, ''), vu = new Set();
+  g.scene.traverse(o => { if (o.isMesh && !vu.has(o.geometry)) { vu.add(o.geometry); deplie(o.geometry); } }); return g;
+}
+function deplie(g) {
+  const E = g.userData, f = (a, L, n) => { const m = a.itemSize, s = a.array, c = a.count, o = new Float32Array(c * n); for (let k = 0; k < n; k++) { let v = 0; const lo = L[k], q = L[k + n]; for (let i = 0; i < c; i++) { v = v + s[i * m + k] & 65535; o[i * n + k] = lo + v * q; } } return new THREE.BufferAttribute(o, n); }, A = g.attributes;
+  g.setAttribute('position', f(A.position, E.p, 3)); if (E.u0) g.setAttribute('uv', f(A.uv, E.u0, 2)); if (E.u1) g.setAttribute('uv1', f(A.uv1, E.u1, 2));
+  if (A.normal) { const s = A.normal.array, c = A.normal.count, m = A.normal.itemSize, o = new Float32Array(c * 3); for (let i = 0; i < c; i++) { const x = s[i * m], y = s[i * m + 1], z = s[i * m + 2], l = Math.hypot(x, y, z) || 1; o[i * 3] = x / l; o[i * 3 + 1] = y / l; o[i * 3 + 2] = z / l; } g.setAttribute('normal', new THREE.BufferAttribute(o, 3)); }
+  const d = g.index.array, I = new Uint32Array(d.length); let v = 0; for (let i = 0; i < d.length; i++) I[i] = v = v + d[i] | 0; g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingBox = g.boundingSphere = null; g.userData = {};
+}
 // l'index sert au BVH : on garde les triangles d'origine pour retrouver la matière
 export function merge(L) {
   let n = 0; for (const [, q] of L) n += q.index ? q.index.count : q.attributes.position.count;
