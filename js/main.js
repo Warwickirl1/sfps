@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { R, WEAPONS, LADDER, GG_K, GG_END, ggGun, Q, TEST, COLORS, ARENAS, damage, clamp, lerp, damp, v3, rnd, pick, rad, fwd, wrap, store, tlog } from './core.js';
 import { World } from './world.js'; import { ombres } from './ombres.js'; import { held, action, touche, initTouches, cancelTouches } from './touches.js'; import { loadActors, ViewModel } from './actors.js'; import { Fighter, Bot } from './fighter.js'; import { Fx } from './fx.js'; import { sfx } from './sfx.js'; import { Net, cleanCode } from './net.js'; import { okKit, myKit, botKit } from './skins.js'; import { Mission, MISSIONS, LEVELS, loadBugs } from './mission.js'; import { initKits, showKits, drawPreview } from './kits.js'; import { Intro, INTRO, RD } from './modes.js'; import { CLASSES, FIGS, okClass } from './classes.js'; import { portraits } from './persos.js';
 const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-const LOOK = { bureau: { bg: 2.6, ex: .95, env: .9, lm: 1.9 }, assiette: { ex: .95, env: .8, lm: 1.35 }, pot: { ex: .85, env: .8, lm: 1.1 }, cuisine: { bg: .8, ex: .98, env: .55, lm: .52 }, jouets: { bg: .8, ex: .98, env: .55, lm: .52 }, jardin: { bg: 1, ex: .95, env: .7, lm: 1.4 } };
+const LOOK = { bureau: { bg: 2.6, ex: .95, env: .9, lm: 1.9 }, assiette: { ex: .95, env: .8, lm: 1.35 }, pot: { ex: .85, env: .8, lm: 1.1 }, cuisine: { bg: .8, ex: .98, env: .55, lm: .52 }, jouets: { bg: .8, ex: .98, env: .55, lm: .52 }, jardin: { bg: 1, ex: .95, env: .7, lm: 1.4, brume: 1 } };
 const set = { sens: store.get('sens', 1), fov: store.get('fov', 65), vol: store.get('vol', .6), qual: store.get('qual', 1) };
 if (Q.has('q')) set.qual = +Q.get('q');
 const okName = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 14) || 'Joueur';
@@ -11,7 +11,7 @@ const vec = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) 
 
 const ends = e => { if (!Array.isArray(e) || !e.length || e.length > 12) return null; const o = e.map(x => Array.isArray(x) ? [vec(x[0]), vec(x[1]), String(x[2])] : [null]); return o.every(x => x[0] && x[1]) ? o : null; };
 
-const MI = new Set('bn bs bh bk mf bp bx br mw mp ml mi me mz'.split(' ')), RDM = new Set('rr rg rp rx rb rw'.split(' '));
+const MI = new Set('bn bs bh bk bg be mf bp bx br mw mp ml mi me mz'.split(' ')), RDM = new Set('rr rg rp rx rb rw'.split(' '));
 export const MODES = { duel: ['Duel', 'Chacun pour soi, premier à 10 éliminations. Toucher rend de la vie.'], gg: ['Gun Game', 'Deux éliminations pour passer à l\'arme suivante. Le dernier coup se fait au cure-dent.'], rd: ['Recherche et destruction', 'Deux équipes, sans retour en jeu. Les uns posent un pétard, les autres l\'en empêchent.'], mi: ['Histoire', 'En équipe contre les insectes.'] }, BIG = ['cuisine', 'jouets'];
 class Game {
   constructor() {
@@ -35,7 +35,7 @@ class Game {
   async arena(n) {
     if (this.world?.name === n) return; if (this.loading?.n === n) return this.loading.p; const prev = this.loading?.p; const p = (async () => {
       await prev; if (this.world?.name === n) return; const w = await new World().load(n, this.r, k => bar(.15 + k * .8), LOOK[n]); if (this.world) { this.scene.remove(this.world.group); this.world.dispose(); } for (const d of this.dead) d.remove(); this.dead = [];
-      this.world = w; const c = w.cfg, L = LOOK[n]; this.scene.add(w.group); this.scene.environment = this.scene.background = w.hdr; this.scene.environmentIntensity = c.sky * L.env; this.scene.backgroundIntensity = c.sky * (L.bg || 1); this.scene.backgroundBlurriness = .11; this.r.toneMappingExposure = L.ex; for (const m of w.mats) if (m.lightMap) m.lightMapIntensity = Math.PI * c.lm * L.lm;
+      this.world = w; const c = w.cfg, L = LOOK[n]; this.scene.add(w.group); this.scene.environment = this.scene.background = w.hdr; this.scene.environmentIntensity = c.sky * L.env; this.scene.backgroundIntensity = c.sky * (L.bg || 1); this.scene.backgroundBlurriness = .11; this.r.toneMappingExposure = L.ex; this.scene.fog = L.brume ? new THREE.FogExp2(0x88a0b0, .0008) : null; for (const m of w.mats) if (m.lightMap) m.lightMapIntensity = Math.PI * c.lm * L.lm;
       const d = this.sd = v3(...c.sun_dir).normalize(), s = this.sun; s.color.setRGB(...c.sun_color); s.intensity = c.sun; this.sx = Math.round(c.spawns[0][0] / 24) * 24; w.neuf = () => this.refait(); w.prep = g => this.r.compileAsync(g, this.cam, this.scene).catch(() => {}); this.sunBox(n); this.fx?.clear();
       const vm = this.view; if (vm) this.lightView(); this.orbit = 0;
     })(); this.loading = { n, p }; await p; if (this.loading?.p === p) this.loading = null;
@@ -163,7 +163,7 @@ class Game {
     const halt = cur && this.lob && !this.lob.code; // seul contre des bots, la pause arrête vraiment le jeu
     if (play && !halt) { this.input(); this.acc += dt; const h = 1 / 120; let n = 0; while (this.acc >= h && n++ < 14) { this.acc -= h; for (const b of this.bots.values()) b.tick(h); for (const f of this.fighters.values()) f.tick(h); if (!this.my) return; } if (n >= 14) this.acc = 0; for (const f of this.fighters.values()) f.frame(dt, this.acc / h); this.dead = this.dead.filter(d => d.rag(dt) || d.remove()); this.mi?.tick(dt); this.rd?.tick(dt); this.intro?.tick(dt); this.fx.tick(dt, this.world, this.r.domElement.height / 2 / Math.tan(rad(this.cam.fov / 2)), this.cam); }
     this.flash.intensity = Math.max(this.flash.intensity - dt * 260, 0); this.shk = Math.max((this.shk || 0) - dt * 3.6, 0) * Math.exp(-3 * dt); if (this.intro) this.intro.cam(this.cam, dt); else this.camera(dt, play); const r = this.r; r.clear(); r.render(this.scene, this.cam);
-    if (play && this.my?.alive && this.view && !FREE && !this.intro) { const v = this.view; v.update(dt, now / 1000); const e = this.my.eyePos(), lit = this.world.ray(e.clone().add(v3(0, -.15, 0)), this.sd.clone().negate(), 90) ? 0 : 1; v.lit = lerp(v.lit, lit, damp(12, dt)); v.sun.intensity = this.world.cfg.sun * v.lit; v.sun.position.copy(this.sd).negate().applyQuaternion(this.cam.quaternion.clone().invert()); v.scene.environmentRotation.setFromQuaternion(this.cam.quaternion.clone().invert()); if (!this.scoped()) { r.clearDepth(); r.render(v.scene, this.vcam); } }
+    if (play && this.my?.alive && this.view && !FREE && !this.intro) { const v = this.view; v.update(dt, now / 1000); const e = this.my.eyePos(), lit = this.world.ray(e.clone().add(v3(0, -.15, 0)), this.sd.clone().negate(), 90) ? 0 : 1; v.lit = lerp(v.lit, lit, damp(12, dt)); v.sun.intensity = this.world.cfg.sun * v.lit * (this.mi?.nuit ? 1 - this.mi.nuit.k * .6 : 1); v.sun.position.copy(this.sd).negate().applyQuaternion(this.cam.quaternion.clone().invert()); v.scene.environmentRotation.setFromQuaternion(this.cam.quaternion.clone().invert()); if (!this.scoped()) { r.clearDepth(); r.render(v.scene, this.vcam); } }
     if (cur === 'kits') drawPreview(this, dt); if (play) hudTick(dt);
   }
   scoped() { return this.my?.W.scope && this.my.ads > .82; }

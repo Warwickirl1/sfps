@@ -45,11 +45,13 @@ const eu = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y
 // segment de a vers b, dos tourné vers « out »
 function seg(a, b, out, sx, len) { const y = a.clone().sub(b), l = y.length() || 1e-4; y.divideScalar(l); const z = out.clone().addScaledVector(y, -out.dot(y)).normalize(), x = y.clone().cross(z); return new THREE.Matrix4().makeBasis(x.multiplyScalar(sx), y.multiplyScalar(l / len), z.multiplyScalar(sx)).setPosition(a); }
 
+// yeux qui brillent la nuit : position sur la tête (ou le corps), taille
+const YEUX = { fourmi: [.138, .045, -.168, .035], cafard: [.55, .10, -.55, .10], araignee: [.20, .42, -1.02, .14], guepe: [.30, .06, -.16, .11] };
 export class Zoo {
-  constructor(scene) { this.scene = scene; this.pool = {}; for (const n of SP) for (const k in G[n].parts) { const w = k.startsWith('ail'), o = new THREE.InstancedMesh(G[n].parts[k], w ? G[n].wm : G[n].m, MAX[k.replace('_lo', '')] || 70); o.layers.enable(MOBILE); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3).fill(1), 3); o.frustumCulled = false; o.castShadow = !w && !/^(funicle|antenne)/.test(k); o.receiveShadow = !w; o.count = 0; o.visible = false; if (w) o.renderOrder = 4; scene.add(o); this.pool[n + k] = o; } this.f = 0; }
-  begin() { this.ver?.begin(); for (const k in this.pool) this.pool[k].count = 0; this.f++; }
-  end() { this.ver?.end(); for (const k in this.pool) { const o = this.pool[k]; o.visible = o.count > 0; if (o.count) { o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, o.count * 16); o.instanceMatrix.needsUpdate = true; o.instanceColor.clearUpdateRanges(); o.instanceColor.addUpdateRange(0, o.count * 3); o.instanceColor.needsUpdate = true; } } }
-  remove() { this.ver?.remove(); for (const k in this.pool) { this.pool[k].removeFromParent(); this.pool[k].dispose(); } }
+  constructor(scene) { this.scene = scene; this.nuit = 0; this.pool = {}; const y = this.yeux = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3a10, fog: false }), 180); y.frustumCulled = false; y.count = 0; scene.add(y); for (const n of SP) for (const k in G[n].parts) { const w = k.startsWith('ail'), o = new THREE.InstancedMesh(G[n].parts[k], w ? G[n].wm : G[n].m, MAX[k.replace('_lo', '')] || 70); o.layers.enable(MOBILE); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3).fill(1), 3); o.frustumCulled = false; o.castShadow = !w && !/^(funicle|antenne)/.test(k); o.receiveShadow = !w; o.count = 0; o.visible = false; if (w) o.renderOrder = 4; scene.add(o); this.pool[n + k] = o; } this.f = 0; }
+  begin() { this.ver?.begin(); this.yeux.count = 0; for (const k in this.pool) this.pool[k].count = 0; this.f++; }
+  end() { this.ver?.end(); const y = this.yeux; y.visible = y.count > 0; if (y.count) { y.instanceMatrix.clearUpdateRanges(); y.instanceMatrix.addUpdateRange(0, y.count * 16); y.instanceMatrix.needsUpdate = true; y.material.color.setRGB(1.9 * this.nuit, .07 * this.nuit, .01 * this.nuit); } for (const k in this.pool) { const o = this.pool[k]; o.visible = o.count > 0; if (o.count) { o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, o.count * 16); o.instanceMatrix.needsUpdate = true; o.instanceColor.clearUpdateRanges(); o.instanceColor.addUpdateRange(0, o.count * 3); o.instanceColor.needsUpdate = true; } } }
+  remove() { this.ver?.remove(); this.yeux.removeFromParent(); this.yeux.dispose(); for (const k in this.pool) { this.pool[k].removeFromParent(); this.pool[k].dispose(); } }
   put(n, k, m, c) { const o = this.pool[n + k + (this.lo && !k.startsWith('ail') ? '_lo' : '')]; if (!o || o.count >= o.instanceMatrix.count) return; o.setMatrixAt(o.count, m); o.setColorAt(o.count, c); o.count++; }
   // b : { T (type), p, q, v, st, stT, k (croissance), dead, curl, fl, ph, look } ; les valeurs d'animation restent dans b.a
   draw(b, dt, world, near, lo) {
@@ -82,6 +84,7 @@ export class Zoo {
     const c = _c.set(T.c || 0xffffff).multiplyScalar(1 + (b.fl || 0) * 7), put = (k, m) => this.put(n, k, m, c), J = (o, q, z) => B.clone().multiply(mk(o[0], o[1], o[2], q, z)); if (b.fl > 0) c.r += b.fl * .8;
     put('body', B); let HM = B;
     if (r.head) { HM = J(r.head, eu(A.head * .8 + A.hp * (n === 'cafard' ? .3 : 1), A.hy * (n === 'cafard' ? .35 : 1), 0), T.hs || 1); put('head', HM); }
+    if (this.nuit > .3 && !b.dead) for (const q of [1, -1]) if (this.yeux.count < 180) { const e = YEUX[n]; this.yeux.setMatrixAt(this.yeux.count++, HM.clone().multiply(mk(q * e[0], e[1], e[2], null, e[3]))); }
     if (r.abd) put('abdomen', J(r.abd, eu(-A.abd + (n === 'guepe' ? .35 : -.06), 0, 0), v3(T.as || 1, T.as || 1, (T.as || 1) * (T.al || 1))));
     for (const q of [1, -1]) {
       const w = HM.clone().multiply(mk(q * r.mand[0], r.mand[1], r.mand[2], eu(r.mdir + (n === 'araignee' ? A.mand * .7 : 0), -q * A.mand * (n === 'araignee' ? .25 : .8), 0))); put(q > 0 ? 'mandR' : 'mandL', w);

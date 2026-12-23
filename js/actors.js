@@ -14,7 +14,7 @@ export async function loadActors() {
   // plastique vert d'un seul bloc : le relief du modèle reste, les couleurs disparaissent
   const VERT = 0x3f7d2c; M.vert = new THREE.MeshStandardMaterial({ color: VERT, normalMap: M.soldier.normalMap, roughness: .42, metalness: 0 }); M.vertM = new THREE.MeshStandardMaterial({ color: VERT, normalMap: M.gun.normalMap, roughness: .42, metalness: 0 }); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
   M.lens = new THREE.MeshStandardMaterial({ color: 0x030405, roughness: .06 });
-  M.flash = new THREE.SpriteMaterial({ map: tex('flash.png', true), blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(5, 3.4, 1.7), transparent: true });
+  M.flash = new THREE.SpriteMaterial({ map: tex('flash.png', true), fog: false, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(5, 3.4, 1.7), transparent: true });
   // point rouge collimaté : il reste sur l'axe du canon quelle que soit la position de l'œil
   M.reticle = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
