@@ -2,17 +2,18 @@
 import * as THREE from 'three';
 import { colis, tex } from './world.js';
 import { R, WEAPONS, v3, lerp, clamp, smooth, toward, wrap, rnd, damp, key, rad, COLORS } from './core.js';
-import { bake, skinMat } from './skins.js'; import { mobile, MOBILE } from './ombres.js'; import { Q } from './core.js'; import { CLASSES, figGeo, handCol, pince, cy, tor, cap as cyl, bx, bl, fuse, PLAST, Shatter, pieces } from './classes.js'; import { cire, socle } from './plastique.js'; import { toySets } from './guns.js';
+import { bake, skinMat } from './skins.js'; import { mobile, MOBILE } from './ombres.js'; import { Q } from './core.js'; import { CLASSES, figGeo, handCol, pince, cy, tor, cap as cyl, bx, bl, fuse, PLAST, Shatter, pieces } from './classes.js'; import { cire, socle, chair } from './plastique.js'; import { toySets } from './guns.js';
 const E = (x, y, z) => new THREE.Euler(x, y, z, 'YXZ'), qE = (x, y, z) => new THREE.Quaternion().setFromEuler(E(x, y, z));
 const X = v3(1, 0, 0), Y = v3(0, 1, 0), BACK = v3(0, 0, 1);
 let G = {}, M = {};
 const RIEN = new THREE.MeshBasicMaterial({ visible: false }), GH = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export async function loadActors() {
-  const [s, r, l, a, b, a2, b2] = await Promise.all(['soldier', 'rifle', 'rifle_lo', 'arms', 'arms_lo', 'arms2', 'arms2_lo'].map(n => colis(`assets/models/${n}.bin`)));
-  G = { soldier: s.scene, rifle: r.scene, lo: l.scene, arms: a.scene, armslo: b.scene, arms2: a2.scene, arms2lo: b2.scene }; for (const k of ['rifle', 'lo', 'arms', 'armslo', 'arms2', 'arms2lo']) bake(G[k]);
+  const [s, mo, r, l, a, b, a2, b2] = await Promise.all(['soldier', 'moderne', 'rifle', 'rifle_lo', 'arms', 'arms_lo', 'arms2', 'arms2_lo'].map(n => colis(`assets/models/${n}.bin`)));
+  G = { soldier: s.scene, moderne: mo.scene, rifle: r.scene, lo: l.scene, arms: a.scene, armslo: b.scene, arms2: a2.scene, arms2lo: b2.scene }; for (const k of ['rifle', 'lo', 'arms', 'armslo', 'arms2', 'arms2lo']) bake(G[k]);
   for (const t of ['gun', 'arms', 'arms2']) { const orm = tex(t + '_orm.webp'); M[t] = new THREE.MeshStandardMaterial({ map: tex(t + '_albedo.webp', true), normalMap: tex(t + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1 }); }
   // plastique vert d'un seul bloc : le relief du modèle reste, les couleurs disparaissent
   M.vert = cire(); M.vertM = cire({ normalMap: M.gun.normalMap }, false); M.vertP = cire({}, false); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
+  { const orm = tex('moderne_orm.webp'); M.moderne = chair({ map: tex('moderne_albedo.webp', true), normalMap: tex('moderne_normal.webp'), roughnessMap: orm, metalnessMap: orm }); }
   M.lens = new THREE.MeshStandardMaterial({ color: 0x030405, roughness: .06 });
   M.flash = new THREE.SpriteMaterial({ map: tex('flash.png', true), fog: false, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(5, 3.4, 1.7), transparent: true });
   // point rouge collimaté : il reste sur l'axe du canon quelle que soit la position de l'œil
@@ -46,7 +47,7 @@ export class GunRig extends THREE.Group {
     if (this.hc === c) return; this.hc = c; this.updateMatrixWorld(true); const col = handCol[c];
     for (const [h, w] of [[this.hl, this.wl0], [this.hr, this.wr]]) {
       let b = h.userData.b; if (!b) { b = new THREE.Box3(); const inv = h.matrixWorld.clone().invert(); for (const m of meshes(h)) { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).applyMatrix4(inv)); } h.userData.b = b; }
-      if (h.userData.x) { h.userData.x.removeFromParent(); h.userData.x = null; } for (const m of meshes(h)) { if (!m.userData.hand) continue; { const x = col ? RIEN : M.vertM; if (m.material !== GH) m.material = x; if (m.userData.m) m.userData.m = x; } }
+      if (h.userData.x) { h.userData.x.removeFromParent(); h.userData.x = null; } for (const m of meshes(h)) { if (!m.userData.hand) continue; { const x = c === 'moderne' ? M.gun : col ? RIEN : M.vertM; if (m.material !== GH) m.material = x; if (m.userData.m) m.userData.m = x; } }
       if (col) { const s = b.getSize(v3()), o = b.getCenter(v3()), k = Math.min(s.x, s.y, s.z), g = c === 'briko' ? pince(o.x, o.y, o.z) : bl(.06, o.x, o.y, o.z, col, 1, .9, 1.15), x = new THREE.Mesh(g, PLAST); x.castShadow = !this.fp; x.frustumCulled = !this.fp; h.add(x); h.userData.x = x; const u = w.clone().sub(h.position).sub(o), n = u.length(); if (n > .03 && n < .3) { const z = new THREE.Mesh(cy(.030, .034, n, 0, 0, 0, '#23262d', 'y', 16), PLAST); z.position.copy(o).addScaledVector(u, .5); z.quaternion.setFromUnitVectors(Y, u.divideScalar(n)); z.castShadow = !this.fp; z.frustumCulled = !this.fp; x.add(z); } }
     }
   }
@@ -127,11 +128,11 @@ const UA = .29, FA = .25, TH = .43, SH = .415, m4 = new THREE.Matrix4();
 const HB = [['Head', 'head', 's', .13, 0, .145, -.005], ['Torso', 'torso', 'b', .185, .22, .15, .20], ['Pelvis', 'torso', 'b', .175, .13, .135, 0], ...['L', 'R'].flatMap(s => [['UpperArm' + s, 'arm', 'c', .07, .02, -.29], ['ForeArm' + s, 'arm', 'c', .055, .02, -.26], ['Thigh' + s, 'leg', 'c', .095, 0, -.42], ['Shin' + s, 'leg', 'c', .072, 0, -.42]])];
 export class Soldier {
   constructor(f, scene) {
-    this.f = f; this.scene = scene; this.g = new THREE.Group(); this.g.rotation.order = 'YXZ'; scene.add(this.g); this.p = {}; this.c = f.cl; const K = this.K = CLASSES[this.c], S = this.s = K.s; this.g.scale.setScalar(S); const fig = !!handCol[this.c];
-    const s = G.soldier.clone(true), all = []; s.traverse(o => { if (/^(Foot|Shin|Thigh|Head|ForeArm|Team|UpperArm|Torso|Pelvis)[LR]?$/.test(o.name)) all.push(o); });
+    this.f = f; this.scene = scene; this.g = new THREE.Group(); this.g.rotation.order = 'YXZ'; scene.add(this.g); this.p = {}; this.c = f.cl; const K = this.K = CLASSES[this.c] || CLASSES.soldat, S = this.s = K.s; this.g.scale.setScalar(S); const fig = !!handCol[this.c];
+    const mod = this.c === 'moderne', s = (mod ? G.moderne : G.soldier).clone(true), all = []; s.traverse(o => { if (/^(Foot|Shin|Thigh|Head|ForeArm|Team|UpperArm|Torso|Pelvis)[LR]?$/.test(o.name)) all.push(o); });
     this.team = new THREE.MeshStandardMaterial({ color: COLORS[f.slot], emissive: COLORS[f.slot], emissiveIntensity: .5, roughness: .8 });
     if (fig) { const q = figGeo(this.c, f.slot); for (const o of all) if (!o.name.startsWith('Team')) { const n = o.name.replace(/[LR]$/, ''), a = new THREE.Group(), m = new THREE.Mesh(q[o.name] || q[n], PLAST); a.name = o.name; a.add(m); m.castShadow = m.receiveShadow = true; this.p[a.name] = a; } } else {
-    for (const o of all) { o.removeFromParent(); this.p[o.name] = o; } for (const n in this.p) { const o = this.p[n]; for (const m of meshes(o)) { m.material = n.startsWith('Team') ? this.team : m.material.name.includes('lens') ? M.lens : M.vert; m.castShadow = m.receiveShadow = true; } }
+    for (const o of all) { o.removeFromParent(); this.p[o.name] = o; } for (const n in this.p) { const o = this.p[n]; for (const m of meshes(o)) { m.material = n.startsWith('Team') ? this.team : m.material.name.includes('lens') ? M.lens : mod ? M.moderne : M.vert; m.castShadow = m.receiveShadow = true; } }
     for (const c of ['L', 'R']) { const t = this.p['Team' + c]; t.position.set(0, 0, 0); t.quaternion.identity(); this.p['UpperArm' + c].add(t); delete this.p['Team' + c]; } }
     for (const n in this.p) this.g.add(this.p[n]);
     this.rig = new GunRig(false, f.w, f.kit); this.sl = 0; this.g.add(this.rig); this.ph = 0; this.mx = this.mz = 0; this.hy = 0; this.air = 0; this.fl = 0; this.rc = 0; this.dead = false; this.life = 9; this.pole = {};

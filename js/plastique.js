@@ -1,6 +1,10 @@
 // Matières des jouets : plastique vert un peu cireux, et ABS brillant (ondulations de moulage, micro-rayures, usure). Tout est calculé dans le repère de la pièce.
 import * as THREE from 'three';
+// hauteur du faisceau qui change un vrai soldat en jouet : le plastique n'existe qu'en dessous, le tissu qu'au-dessus
+export const COUPE = { value: 1e6 };
+const LISERE = 'float dc=(vWy-uCoupe);outgoingLight+=vec3(.6,3.2,5.)*exp(-dc*dc*6.);\n';
 const NOISE = `
+uniform float uCoupe; varying float vWy;
 uniform mat3 normalMatrix; varying vec3 vOb; varying vec3 vOn; varying vec4 vLu;
 float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -8,13 +12,14 @@ vec3 gn(vec3 p){vec2 e=vec2(.08,0.);float a=n3(p);return vec3(n3(p+e.xyy)-a,n3(p
 // ligne de moulage : une arête fine là où les deux moitiés du moule se rejoignent (z = 0)
 vec3 joint(float w,float k){float z=vOb.z+(n3(vOb*9.)-.5)*.004,f=fwidth(z);w=max(w,f*.8);return vec3(0.,0.,k*(z/w)*exp(-z*z/(w*w))*clamp(.012/(f+.004),0.,1.));}
 `;
-const VERT = s => { s.vertexShader = 'attribute vec4 _lum; varying vec3 vOb; varying vec3 vOn; varying vec4 vLu;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOb=position; vOn=normal; vLu=_lum;'); };
+const VERT = s => { s.uniforms.uCoupe = COUPE; s.vertexShader = 'attribute vec4 _lum; varying float vWy; varying vec3 vOb; varying vec3 vOn; varying vec4 vLu;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOb=position; vOn=normal; vLu=_lum; vWy=(modelMatrix*vec4(position,1.)).y;'); };
 // soldat : reflets gras et larges, bords un peu translucides, terre dans les creux, arêtes blanchies
 export function cire(o = {}, lum = true) {
   const m = new THREE.MeshStandardMaterial({ color: 0x1c6115, roughness: .45, metalness: 0, envMapIntensity: 1.15, ...o });
   m.onBeforeCompile = s => {
     VERT(s); s.fragmentShader = NOISE + s.fragmentShader
-      .replace('#include <color_fragment>', `#include <color_fragment>
+      .replace('#include <color_fragment>', `if(vWy>uCoupe)discard;
+#include <color_fragment>
  float ao=${lum ? 'pow(vLu.x,2.2)' : '1.'},ar=${lum ? 'pow(vLu.z,2.2)' : '0.'},nz=n3(vOb*23.),nf=n3(vOb*90.);
  float terre=smoothstep(.80,.35,ao)*smoothstep(.25,.75,nz+.25*nf);
  float use=smoothstep(.34,.70,ar)*smoothstep(.45,.85,nz*.7+nf*.45);
@@ -23,7 +28,7 @@ export function cire(o = {}, lum = true) {
  diffuseColor.rgb=mix(diffuseColor.rgb*mix(.45,1.,smoothstep(.1,.85,ao)),vec3(.060,.040,.022),terre*.75);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor+(nz-.5)*.12+terre*.4+use*.1,.05,1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+normalMatrix*(gn(vOb*13.)*.045+gn(vOb*150.)*.012+joint(.0045,.75)));')
-      .replace('#include <opaque_fragment>', ' float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6);\n outgoingLight*=mix(vec3(1.),vec3(1.32,1.4,1.0),fr*(1.-terre));\n outgoingLight+=outgoingLight*vec3(.5,.6,.1)*vLu.y;\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', ' float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6);\n outgoingLight*=mix(vec3(1.),vec3(1.32,1.4,1.0),fr*(1.-terre));\n outgoingLight+=outgoingLight*vec3(.5,.6,.1)*vLu.y;\n' + LISERE + '#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'cire' + lum; return m;
 }
@@ -32,13 +37,14 @@ export function cire(o = {}, lum = true) {
 export function abs() {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .34, metalness: 0, clearcoat: .85, clearcoatRoughness: .07, envMapIntensity: 1.05 });
   m.onBeforeCompile = s => {
-    s.vertexShader = 'attribute float aPt; varying vec3 vOb; varying vec3 vOn; varying vec4 vLu; varying float vPt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOb=position; vOn=normal; vLu=vec4(0.); vPt=aPt;');
+    s.uniforms.uCoupe = COUPE; s.vertexShader = 'attribute float aPt; varying float vWy; varying vec3 vOb; varying vec3 vOn; varying vec4 vLu; varying float vPt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOb=position; vOn=normal; vLu=vec4(0.); vPt=aPt; vWy=(modelMatrix*vec4(position,1.)).y;');
     s.fragmentShader = 'varying float vPt;\n' + NOISE + `
 float is(float a){return step(abs(vPt-a),.4);}
 // une famille de rayures : traits fins, courts, d'orientation propre à chaque case
 vec3 raie(vec2 u,float k,vec3 A,vec3 B){vec2 c=floor(u*k),f=fract(u*k)-.5;float r=h3(vec3(c,k)),a=r*6.283,w=fwidth(u.x+u.y)*k;vec2 d=vec2(cos(a),sin(a));float x=dot(f,vec2(-d.y,d.x))+(h3(vec3(c,k+3.))-.5)*.6+.08*dot(f,d)*dot(f,d);float l=smoothstep(.012+w*.6,.0,abs(x))*step(.45,h3(vec3(c,k+7.)))*clamp(.10/(w+.02),0.,1.);return (A*-d.y+B*d.x)*l*sign(x+.0001);}
 ` + s.fragmentShader
-      .replace('#include <color_fragment>', `#include <color_fragment>
+      .replace('#include <color_fragment>', `if(vWy>uCoupe)discard;
+#include <color_fragment>
  float nz=n3(vOb*19.),nf=n3(vOb*80.),us=is(1.)*smoothstep(-.10,-.19,vOb.z+.03*nz)*smoothstep(.3,.75,nz*.6+nf*.5);
  float po=is(3.)*(.55+.45*nf)*step(.5,vOn.y)+.10*smoothstep(.75,1.,vOn.y)*smoothstep(.5,.8,nz);
  vec2 du=vec2(vOb.x-.012,vOb.y+.12)*vec2(1.,.72);float dr=length(du),doigt=is(2.)*smoothstep(.046,.030,dr+.006*nz)*step(vOn.z,-.4);
@@ -53,12 +59,18 @@ vec3 raie(vec2 u,float k,vec3 A,vec3 B){vec2 c=floor(u*k),f=fract(u*k)-.5;float 
  clearcoatNormal=normalize(clearcoatNormal+d);
  #endif
  }`)
+      .replace('#include <opaque_fragment>', LISERE + '#include <opaque_fragment>')
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
  #ifdef USE_CLEARCOAT
  material.clearcoatRoughness=clamp(material.clearcoatRoughness+us*.4+po*.5+is(4.)*.18+strie*.35,.03,1.);material.clearcoat*=1.-.8*clamp(po,0.,1.)-.5*is(5.);
  #endif`);
   };
   m.customProgramCacheKey = () => 'abs'; return m;
+}
+// le vrai soldat, avant la machine : tissu et métal, effacés par le faisceau
+export function chair(o) {
+  const m = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 1, ...o }); m.onBeforeCompile = s => { s.uniforms.uCoupe = COUPE; s.vertexShader = 'varying float vWy;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWy=(modelMatrix*vec4(position,1.)).y;'); s.fragmentShader = 'uniform float uCoupe; varying float vWy;\n' + s.fragmentShader.replace('#include <color_fragment>', 'if(vWy<uCoupe)discard;\n#include <color_fragment>').replace('#include <opaque_fragment>', LISERE + '#include <opaque_fragment>'); };
+  m.customProgramCacheKey = () => 'chair'; return m;
 }
 // socle : petite plaque aux contours irréguliers, un peu voilée, blanchie sur ses bords
 export function socle(rx, rz, h, seed, warp = .006) {

@@ -33,15 +33,15 @@ export const PLAST = abs();
 // ---------- figurines : mêmes repères que le soldat, donc mêmes animations ----------
 const DARK = '#23262d', CREAM = '#efe6d2';
 const FIG = {
-  // Briko : un petit bonhomme en briques, tête carrée aux coins ronds, plots carrés creux, sac et casquette
-  briko: T => { const A = '#ff9d2e', B = '#2fa8a0', C = '#7a4fd0', INK = '#08080a', PO = '#8d8576';
+  // Briko : un petit bonhomme en briques jaune, tête carrée aux coins ronds, plots carrés creux, sac et casquette
+  briko: T => { const J = '#ffc60c', A = '#ffb000', B = J, C = '#27408f', INK = '#08080a', PO = '#8d8576';
     // tenon creux : quatre parois fines autour d'un fond où la poussière s'est déposée
     const ten = (x, y, z, c, w = .085, h = .04) => { const t = .014, k = w / 2 - t / 2; return [rb(w, h, t, x, y, z - k, c, .005, 0, 4), rb(w, h, t, x, y, z + k, c, .005, 0, 4), rb(t, h, w - t, x - k, y, z, c, .005, 0, 4), rb(t, h, w - t, x + k, y, z, c, .005, 0, 4), pt(3, bx(w - t, .008, w - t, x, y - h / 2 + .006, z, PO, .001))]; };
     const oeil = x => pt(5, cy(.0175, .0175, .006, x, .188, -.1395, INK, 'z', 24)), sourire = (() => { const g = new THREE.TorusGeometry(.078, .0062, 6, 26, 1.75); g.rotateZ(-Math.PI / 2 - .875); g.scale(1, 1, .5); g.translate(0, .160, -.1375); return pt(5, paint(g, INK)); })();
     return {
     Pelvis: [rb(.37, .13, .245, 0, -.012, 0, DARK, .016), rb(.40, .045, .27, 0, .067, 0, A, .012)],
     Torso: [rb(.43, .215, .275, 0, .085, 0, T, .018, .10), rb(.405, .20, .262, 0, .300, 0, T, .024, .06), rb(.13, .022, .13, 0, .412, 0, INK, .006, 0, 4), pt(5, bx(.15, .085, .006, 0, .285, -.1335, CREAM, .002)), pt(5, bx(.032, .032, .006, -.036, .285, -.1365, A, .002)), pt(5, bx(.032, .032, .006, .036, .285, -.1365, B, .002)), rb(.25, .23, .085, 0, .235, .178, C, .018), ...ten(-.06, .372, .178, C, .066, .034), ...ten(.06, .372, .178, C, .066, .034)],
-    Head: [rb(.145, .10, .145, 0, -.012, 0, DARK, .012), rb(.285, .255, .275, 0, .160, 0, CREAM, .062, 0, 12), oeil(-.062), oeil(.062), sourire, rb(.298, .062, .288, 0, .302, 0, T, .022), rb(.20, .020, .085, 0, .283, -.165, T, .009), ...ten(0, .352, 0, T, .12, .044)],
+    Head: [rb(.145, .10, .145, 0, -.012, 0, DARK, .012), rb(.285, .255, .275, 0, .160, 0, J, .062, 0, 12), oeil(-.062), oeil(.062), sourire, rb(.298, .062, .288, 0, .302, 0, T, .022), rb(.20, .020, .085, 0, .283, -.165, T, .009), ...ten(0, .352, 0, T, .12, .044)],
     UpperArm: [rb(.135, .135, .15, 0, -.045, 0, B, .045, 0, 12), rb(.108, .17, .115, 0, -.185, 0, B, .022)], ForeArm: [cy(.056, .056, .122, 0, -.005, 0, DARK, 'x', 28), rb(.112, .15, .118, 0, -.085, 0, B, .022), rb(.088, .055, .092, 0, -.188, 0, DARK, .012)],
     ThighL: [rb(.168, .36, .185, 0, -.185, 0, T, .014)], ThighR: [pt(2, rb(.168, .36, .185, 0, -.185, 0, T, .014))], Shin: [cy(.062, .062, .160, 0, -.0, 0, DARK, 'x', 28), rb(.160, .33, .175, 0, -.185, 0, A, .014)], Foot: [pt(1, rb(.176, .105, .325, 0, -.022, -.055, C, .016)), ...ten(0, .040, -.150, C, .06, .026)]
   }; },
@@ -57,8 +57,8 @@ const FIG = {
 const cache = new Map();
 export function figGeo(cl, slot) { const k = cl + slot; let g = cache.get(k); if (!g) { g = {}; const p = FIG[cl](COLORS[slot]); for (const n in p) g[n] = fuse(p[n]); cache.set(k, g); } return g; }
 // main simple tenant l'arme, pour les personnages en blocs
-export const pince = (x, y, z) => { const c = '#ffb04a', L = [rb(.095, .085, .030, 0, 0, .048, c, .013, 0, 6), rb(.030, .085, .085, -.036, 0, .006, c, .013, 0, 6), rb(.030, .085, .085, .036, 0, .006, c, .013, 0, 6), rb(.020, .085, .026, -.026, 0, -.036, c, .009, 0, 4), rb(.020, .085, .026, .026, 0, -.036, c, .009, 0, 4)].map(g => pt(4, g)); return fuse(L).translate(x, y, z); };
-export const handCol = { briko: '#ff9d2e', kosmo: '#28324a' };
+export const pince = (x, y, z) => { const c = '#ffc60c', L = [rb(.095, .085, .030, 0, 0, .048, c, .013, 0, 6), rb(.030, .085, .085, -.036, 0, .006, c, .013, 0, 6), rb(.030, .085, .085, .036, 0, .006, c, .013, 0, 6), rb(.020, .085, .026, -.026, 0, -.036, c, .009, 0, 4), rb(.020, .085, .026, .026, 0, -.036, c, .009, 0, 4)].map(g => pt(4, g)); return fuse(L).translate(x, y, z); };
+export const handCol = { briko: '#ffc60c', kosmo: '#28324a' };
 
 // ---------- destruction en morceaux ----------
 export class Shatter {
