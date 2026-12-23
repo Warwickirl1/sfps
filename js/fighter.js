@@ -30,7 +30,7 @@ export class Fighter {
   speed() { return Math.hypot(this.v.x, this.v.z); }
   // tirer la souris vers le bas compense le recul avant de baisser la visée de base
   look(dx, dy) { this.yaw = wrap(this.yaw - dx); let d = -dy; if (d < 0 && this.rx > 0) { const u = Math.min(-d, this.rx); this.rx -= u; this.tx = Math.max(this.tx - u, 0); d += u; } this.pitch = clamp(this.pitch + d, -1.54, 1.54); this.view?.look(dx, dy); }
-  frame(dt, a) { if (this.kind === 'remote') this.interp(dt); else this.vis.lerpVectors(this.pp, this.p, a); this.sm *= Math.exp(-16 * dt); if (this.model && this.alive && !this.g.intro) this.model.pose(dt); }
+  frame(dt, a) { if (this.kind === 'remote') this.interp(dt); else this.vis.lerpVectors(this.pp, this.p, a); this.sm *= Math.exp(-16 * dt); if (this.model && this.alive && !this.g.intro && !this.g.epi) this.model.pose(dt); }
   tick(dt) {
     this.protect = Math.max(this.protect - dt, 0); if (!this.alive) return;
     if (this.kind === 'remote') { this.slidefx(dt); this.cd = Math.max(this.cd - dt, 0); if (this.reload >= 0 && (this.reload += dt) > this.W.rl) this.reload = -1; this.steps(dt); return; }

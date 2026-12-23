@@ -1,11 +1,11 @@
-// Entrée en scène : chacun entre géant dans une cabine, rétrécit, puis un hélicoptère jouet le dépose sur la map.
+// Entrée en scène : un vrai soldat entre dans une cabine, devient une figurine à taille humaine, rétrécit, puis un hélicoptère jouet le dépose sur la map.
 // Tout suit l'horloge du compte à rebours (g.cd) : la scène est la même au même moment chez tous les joueurs.
 import * as THREE from 'three';
 import { R, COLORS, v3, lerp, clamp, smooth, rnd, rad, key } from './core.js';
-import { colis, tex } from './world.js'; import { mobile } from './ombres.js'; import { sfx } from './sfx.js';
+import { colis, tex } from './world.js'; import { mobile } from './ombres.js'; import { sfx } from './sfx.js'; import { COUPE } from './plastique.js'; import { Prologue, moderne, CINE } from './cine.js';
 const $ = i => document.getElementById(i), Y = v3(0, 1, 0), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-export const INTRO = 10.8, K = 21;
-const PAS = 4.4, PAD = .295, HOOK = 3.7, CAP = .085, T = { in: 2, ferme: 2.05, rai: 2.75, fin: 5.1, macro: 5.35, pose: 6.55, vol: 7.4, sol: 9.75, saut: 9.85 };
+export const INTRO = 14.2, K = 21;
+const PAS = 4.4, PAD = .295, HOOK = 3.7, CAP = .085, T = { in: 2, ferme: 2.05, tr0: 2.85, tr1: 4.85, rai: 6.15, fin: 8.5, macro: 8.75, pose: 9.95, vol: 10.8, sol: 13.15, saut: 13.25 };
 const VAP = { c: [.75, .85, .9, .28], s0: 5, s1: 15, life: 1.3, v0: 4, v1: 16, g: 5, sp: 3 }, ETI = { c: [1.2, 5, 8, 1], s0: 1, s1: .1, life: .5, v0: 6, v1: 26, g: -10, sp: 3 }, PETIT = { c: [1, 4, 7, 1], s0: .09, s1: .02, life: .7, v0: .5, v1: 2.4, g: 1, sp: 3 }, SOUF = { c: [.62, .57, .5, .3], s0: .3, s1: 1.3, life: .8, v0: 3, v1: 7, g: .6, sp: .8 };
 let G = null, M = null; const teinte = new Map();
 export async function loadEntree() {
@@ -26,7 +26,7 @@ class Cabine {
   }
   tick(t) {
     const c = smooth(T.ferme, T.ferme + .65, t); this.d[0].rotation.y = rad(66) * (1 - c); this.d[1].rotation.y = -rad(66) * (1 - c);
-    const u = clamp((t - T.rai) / (T.fin - T.rai), 0, 1), tri = 1 - Math.abs((u * 3) % 2 - 1), y = lerp(2.86, .44, u >= 1 ? 1 : smooth(0, 1, tri)), on = smooth(T.rai - .25, T.rai, t) * (1 - smooth(T.fin, T.fin + .25, t)); this.y = y; this.on = on; this.a.position.y = y; this.n.position.y = y; this.n.material.opacity = on * .34; this.f.position.y = (PAD + 3.06) / 2; this.f.scale.set(.93, 3.06 - PAD, .93); this.f.material.opacity = on * (.10 + .05 * Math.sin(t * 47)); this.n.visible = this.f.visible = on > .01; this.c.visible = t < T.pose;
+    const tr = smooth(T.tr0, T.tr1, t), u = clamp((t - T.rai) / (T.fin - T.rai), 0, 1), tri = 1 - Math.abs((u * 3) % 2 - 1), y = t < T.rai ? lerp(lerp(2.86, .30, smooth(T.ferme, T.tr0, t)), 2.86, tr) : lerp(2.86, .44, u >= 1 ? 1 : smooth(0, 1, tri)), on = Math.max(smooth(T.tr0 - .2, T.tr0, t) * (1 - smooth(T.tr1, T.tr1 + .3, t)), smooth(T.rai - .25, T.rai, t) * (1 - smooth(T.fin, T.fin + .25, t))); this.y = y; this.on = on; this.a.position.y = y; this.n.position.y = y; this.n.material.opacity = on * .34; this.f.position.y = (PAD + 3.06) / 2; this.f.scale.set(.93, 3.06 - PAD, .93); this.f.material.opacity = on * (.10 + .05 * Math.sin(t * 47)) * (t < T.rai - .3 ? .18 : 1); this.n.visible = this.f.visible = on > .01; this.c.visible = t < T.pose;
   }
 }
 // ---- hélicoptère jouet : le groupe est au crochet, la nacelle se balance dessous ----
@@ -50,14 +50,23 @@ function salle(n) {
 export function chauffe(g) { for (const m of [M.l.map, M.l.normalMap, M.l.roughnessMap]) g.r.initTexture(m); const r = salle(), c = new Cabine(r, 0), h = new Heli(g, 0); h.g.visible = true; g.scene.add(r); return () => { r.removeFromParent(); h.remove(); }; }
 
 export class Intro {
-  constructor(g) {
+  constructor(g, histoire) {
     this.g = g; this.t = 0; this.L = []; this.C = []; this.done = new Set(); const my = g.my, W = g.world, h = v3(-g.sd.x, 0, -g.sd.z); if (h.lengthSq() < .01) h.set(0, 0, -1); h.normalize(); this.ry = Math.atan2(-h.x, -h.z) + .55;
     const r = this.r = salle(); r.position.set(my.p.x, 480, my.p.z); r.rotation.y = this.ry; r.updateMatrixWorld(true); g.scene.add(r);
     const F = [...g.fighters.values()].filter(f => f.model).sort((a, c) => (c === my) - (a === my)); F.forEach((f, i) => {
-      const k = i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) : 0, o = { f, k, s: f.model.s, b: f.p.clone(), y: f.yaw, c: Math.abs(k) < 3 ? new Cabine(r, k) : null, h: new Heli(g, f.slot), e: i ? rnd(-.12, .12) : 0 }; this.trajet(o, W); this.L.push(o); o.n = el('div', '', f.name); o.n.style.color = COLORS[f.slot]; $('intro').append(o.n);
+      const k = i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) : 0, o = { f, k, s: f.model.s, b: f.p.clone(), y: f.yaw, c: Math.abs(k) < 3 ? new Cabine(r, k) : null, h: new Heli(g, f.slot), e: 0, m: null }; if (o.c) { o.m = moderne(f, g.scene); o.m.g.visible = false; } this.trajet(o, W); this.L.push(o); o.n = el('div', '', f.name); o.n.style.color = COLORS[f.slot]; $('intro').append(o.n);
     });
     this.sk = el('p', '', ''); $('intro').append(this.sk); this.votes(0, 1); if (my.model) my.model.ghost(false); $('hud').classList.add('ent'); this.fg = g.scene.fog ? { ...g.scene.fog } : null; this.fl = g.flash.distance; this.brume(true);
+    this.et = el('q', 'st', ''); $('intro').append(this.et); if (histoire && g.mi) this.pro = new Prologue(g, this);
   }
+  // faisceau de l'hologramme, au milieu de la salle
+  projecteur(q) { const a = mesh('Anneau', M.s, q), b = mesh('LueurAnneau', M.anneau, q), n = mesh(new THREE.CylinderGeometry(1.25, .8, 2.3, 48, 1, true), M.nappe.clone(), q); a.position.y = b.position.y = .12; n.position.y = 1.3; return n; }
+  holoTick(n, u) { n.material.opacity = .035 + .012 * Math.sin(u * 31) + .008 * Math.sin(u * 7.3); }
+  // avant d'entrer : les soldats attendent devant l'hologramme
+  poste(dt, lab) {
+    COUPE.value = -1e6; const r = this.r; for (const o of this.L) { const m = o.m, f = o.f; o.h.g.visible = false; if (f.model) f.model.g.visible = false; o.c?.tick(0); if (!m) continue; m.g.visible = lab; if (o.c) o.c.o.visible = false; if (!lab) continue; f.vis.copy(r.localToWorld(v3(o.k * 1.25 + .45, 0, -5.7 + Math.abs(o.k) * .25))); this.pose(o, m, dt, this.ry + o.k * -.12 + .05, v3(), K); }
+  }
+  pose(o, m, dt, yaw, vel, big) { const f = o.f, y0 = f.yaw, v0 = f.v.clone(), p0 = f.pitch; f.yaw = yaw; f.pitch = 0; f.v.copy(vel).multiplyScalar(m.s); f.grounded = true; m.pose(dt); m.g.scale.setScalar(m.s * big); f.yaw = y0; f.pitch = p0; f.v.copy(v0); m.g.updateMatrixWorld(true); }
   // dans la salle, pas de brouillard de la map
   brume(on) { const f = this.g.scene.fog; if (!f || this.bon === on) return; this.bon = on; if ('density' in f) f.density = on ? 0 : this.fg.density; else { f.near = on ? 1e4 : this.fg.near; f.far = on ? 2e4 : this.fg.far; } }
   votes(n, h) { const t = document.body.classList.contains('tactile') || 'ontouchstart' in window && matchMedia('(pointer:coarse)').matches ? 'Touche l\'écran pour passer' : 'Espace pour passer'; this.sk.textContent = n ? `${n} sur ${h} veulent passer` : t; }
@@ -71,9 +80,11 @@ export class Intro {
   }
   une(n, t, f) { if (this.t >= t && !this.done.has(n)) { this.done.add(n); if (this.t < t + .5) f(); } }
   tick(dt) {
-    const g = this.g, t = this.t = INTRO + R.COUNTDOWN - (g.cd - performance.now()) / 1000, r = this.r, lab = t < T.vol; this.brume(lab); r.visible = lab;
-    this.une('p', T.ferme, () => sfx.play('porte', -7)); this.une('m', T.rai - .1, () => sfx.play('machine', -6)); this.une('h', T.macro - .1, () => sfx.play('helico', -9)); this.une('l', T.sol, () => sfx.play('land', -10)); this.une('s', T.saut, () => sfx.play('jump2', -12));
+    const g = this.g, t = this.t = INTRO + R.COUNTDOWN - (g.cd - performance.now()) / 1000, r = this.r, lab = t < T.vol; if (t < 0 && this.pro) { this.pro.tick(dt, t); return; } if (this.pro) { this.pro.remove(); this.pro = null; } this.brume(lab); r.visible = lab;
+    this.une('p', T.ferme, () => sfx.play('porte', -7)); this.une('q', T.tr0 - .1, () => sfx.play('scan', -7)); this.une('m', T.rai - .1, () => sfx.play('machine', -6)); this.une('h', T.macro - .1, () => sfx.play('helico', -9)); this.une('l', T.sol, () => sfx.play('land', -10)); this.une('s', T.saut, () => sfx.play('jump2', -12));
     if (this.t >= INTRO) { this.end(true); return; }
+    // 1. le faisceau monte et change la chair en plastique ; 2. la figurine rétrécit
+    const y0 = this.L[0].c.y, dit = t < T.tr0 - .3 ? '' : t < T.tr1 + .7 ? 'Étape 1 : la chair devient du plastique' : t < T.rai - .3 ? '' : t < T.fin + .2 ? 'Étape 2 : de 1 m 80 à 9 millimètres' : ''; COUPE.value = t < T.tr0 ? -1e6 : t < T.tr1 ? r.localToWorld(v3(0, y0, 0)).y : 1e6; if (this.et.textContent !== dit) this.et.textContent = dit; this.et.style.opacity = dit ? 1 : 0;
     this.L.forEach((o, i) => {
       const f = o.f, m = f.model; if (!m) return; const w = t + o.e, c = o.c; o.h.tick(dt); if (lab) c?.tick(w); let big = 1, yaw = 0; const vis = v3(), vel = v3();
       if (lab) {
@@ -81,7 +92,7 @@ export class Intro {
         big = K ** (1 - e); if (q < 1) { const n = P(Math.min(q + .02, 1)).sub(p); vel.copy(n).multiplyScalar(50 / T.in); yaw = Math.atan2(-n.x, -n.z); if (yaw > 0) yaw -= Math.PI * 2; o.yw = yaw; } else yaw = lerp(o.yw ?? -Math.PI, 0, smooth(T.in, T.in + .6, w));
         p.y += CAP / K; vis.copy(r.localToWorld(v3(p.x + x, p.y, p.z))); yaw += this.ry; vel.applyAxisAngle(Y, this.ry); if (c) { c.o.position.set(p.x, p.y + .004, p.z); c.o.scale.setScalar(.62 * big / K); }
         if (c && k > 0 && k < 1) { const u = v3(x + rnd(-1, 1), c.y, rnd(-1, 1)); g.fx.b.emit(3, r.localToWorld(u), v3(0, .4, 0), ETI); if (rnd() < .5) g.fx.a.emit(1, r.localToWorld(v3(x + rnd(-1, 1), PAD, rnd(-1, 1))), v3(0, .5, 0), VAP); }
-        if (c && !o.pf && k >= 1) { o.pf = true; for (let j = 0; j < 22; j++) { const a = j / 22 * 6.283; g.fx.a.emit(1, r.localToWorld(v3(x + Math.cos(a) * 1.05, PAD + .1, Math.sin(a) * 1.05)), v3(Math.cos(a) * .6, .8, Math.sin(a) * .6), VAP); } g.fx.b.emit(40, vis.clone().add(v3(0, 1, 0)), v3(0, .4, 0), PETIT); }
+        if (c) c.o.visible = true; if (c && !o.pf && k >= 1) { o.pf = true; for (let j = 0; j < 22; j++) { const a = j / 22 * 6.283; g.fx.a.emit(1, r.localToWorld(v3(x + Math.cos(a) * 1.05, PAD + .1, Math.sin(a) * 1.05)), v3(Math.cos(a) * .6, .8, Math.sin(a) * .6), VAP); } g.fx.b.emit(40, vis.clone().add(v3(0, 1, 0)), v3(0, .4, 0), PETIT); }
         // l'hélicoptère descend par le toit ouvert, accroche la nacelle et remonte
         const pad = r.localToWorld(v3(x, PAD, 0)), a = clamp((w - T.macro + .25) / (T.pose - .2 - T.macro + .25), 0, 1), l = Math.max(w - T.pose, 0), y = HOOK + 44 * (1 - a) ** 2.2 + 26 * l ** 2.1; if (w > T.macro - .25) { o.h.at(pad.clone().add(v3(0, y, 0)), this.ry + .5, l ? -.05 : 0, 0, Math.sin(w * 3) * .025 * (1 - a) + Math.sin(l * 6) * .05); o.h.cp.visible = w >= T.pose; if (w >= T.pose) vis.copy(o.h.pied()); else if (a > .6 && rnd() < .5) g.fx.a.emit(1, pad.clone().add(v3(rnd(-2, 2), .1, rnd(-2, 2))), v3(rnd(-1, 1), .1, rnd(-1, 1)), SOUF); }
       } else {
@@ -90,15 +101,17 @@ export class Intro {
         if (u > .86 && w < T.saut + 1) g.fx.a.emit(1, o.d.clone().add(v3(rnd(-1, 1), .1, rnd(-1, 1))), v3(rnd(-1, 1), .12, rnd(-1, 1)), SOUF);
         const j = clamp((w - T.saut) / o.lt, 0, 1); if (j <= 0) vis.copy(h.pied()); else { const a = o.d.clone().add(v3(0, CAP, 0)); vis.copy(a).lerp(o.b, j); vis.y += Math.sin(j * Math.PI) * (1.3 + a.distanceTo(o.b) * .12); f.grounded = j >= 1; if (j >= 1 && !o.ld) { o.ld = true; if (!i) sfx.play('land', -9); } } yaw = o.hy + Math.atan2(Math.sin(o.y - o.hy), Math.cos(o.y - o.hy)) * smooth(0, .8, j);
       }
-      f.vis.copy(vis); const y0 = f.yaw, v0 = f.v.clone(); f.yaw = yaw; f.v.copy(vel).multiplyScalar(o.s); if (lab) f.grounded = true; m.pose(dt); m.g.scale.setScalar(o.s * big); f.yaw = y0; f.v.copy(v0); m.g.visible = !!c || !lab; m.g.updateMatrixWorld(true); o.v = vis;
-      const q = vis.clone().add(v3(0, 2.15 * o.s * big, 0)).project(g.cam), on = c && t < T.fin && q.z < 1; o.n.style.opacity = on ? smooth(.1, .5, t) * (1 - smooth(T.rai, T.rai + .6, t)) : 0; o.n.style.transform = `translate(${(q.x + 1) / 2 * innerWidth}px,${(1 - q.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
+      f.vis.copy(vis); const y0 = f.yaw, v0 = f.v.clone(); f.yaw = yaw; f.v.copy(vel).multiplyScalar(o.s); if (lab) f.grounded = true; m.pose(dt); m.g.scale.setScalar(o.s * big); f.yaw = y0; f.v.copy(v0); m.g.visible = lab ? !!c && t > T.tr0 : true; m.g.updateMatrixWorld(true); o.v = vis;
+      if (o.m) { const on = o.m.g.visible = lab && t < T.tr1, ha = y0 > PAD + 1.3; o.m.rig.visible = !ha; m.rig.visible = ha || t > T.tr1; if (on) { this.pose(o, o.m, dt, yaw, vel, K); if (t > T.tr0) { const u = v3(c.g.position.x + rnd(-.45, .45), y0, rnd(-.45, .45)); g.fx.b.emit(4, r.localToWorld(u), v3(0, .5, 0), ETI); } } }
+      const q = vis.clone().add(v3(0, 2.15 * o.s * big, 0)).project(g.cam), on = c && t < T.fin && q.z < 1; o.n.style.opacity = on ? smooth(.1, .5, t) * (1 - smooth(T.ferme, T.tr0, t)) : 0; o.n.style.transform = `translate(${(q.x + 1) / 2 * innerWidth}px,${(1 - q.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
     });
     const c = this.L[0].c; if (lab && c.on > .02) { g.flash.color.set(0x7fe4ff); g.flash.distance = 120; g.flash.position.copy(r.localToWorld(v3(0, c.y, -.75))); g.flash.intensity = 5200 * c.on * (.85 + .15 * Math.sin(t * 60)); } else if (g.flash.distance !== this.fl) { g.flash.distance = this.fl; g.flash.intensity = 0; }
   }
   cam(c, dt) {
+    if (this.t < 0 && this.pro) { this.pro.cam(c); return; }
     const t = this.t, o = this.L[0], my = this.g.my, r = this.r, P = v3(), A = v3(); let fv = 50, h = 0; const loc = (a, b) => { r.localToWorld(P.set(...a)); r.localToWorld(A.set(...b)); }, mix = (a, b, k) => a.map((x, i) => lerp(x, b[i], k));
     if (t < T.macro) { // 1. il entre ; 2. la porte se ferme ; 3. il rétrécit, la caméra se rapproche
-      const a = smooth(.2, T.ferme + .5, t), b = smooth(T.rai + .1, T.fin - .1, t); loc(mix(mix([-2.7, 1.75, -5.6], [-2.35, 1.5, -3.95], a), [-.98, .66, -1.5], b), mix(mix([.25, 1.25, -1.2], [0, 1.45, 0], a), [0, PAD + .05, 0], b)); fv = lerp(lerp(56, 46, a), 34, b); const s = o.c.on * .012; P.add(v3(rnd(-s, s), rnd(-s, s), rnd(-s, s)).multiplyScalar(K));
+      const a = smooth(.2, T.ferme + .5, t), z = smooth(T.tr0 - .2, T.tr0 + .5, t) * (1 - smooth(T.rai - .5, T.rai + .3, t)), b = smooth(T.rai + .1, T.fin - .1, t); loc(mix(mix([-2.7, 1.75, -5.6], [-2.35, 1.5, -3.95], a), [-.98, .66, -1.5], b), mix(mix([.25, 1.25, -1.2], [0, 1.45, 0], a), [0, PAD + .05, 0], b)); fv = lerp(lerp(56, 46, a), 34, b); M.verre.opacity = lerp(.16, .045, z); if (z > 0) { const Q = P.clone(), B = A.clone(), h = lerp(.55, 1.6, smooth(T.tr0, T.tr1, t)); loc([lerp(-1.5, -.75, smooth(T.tr0, T.rai, t)), lerp(.75, 1.75, smooth(T.tr0, T.tr1, t)), -2.95], [0, PAD + h * .55 + .35, 0]); P.lerpVectors(Q, P, z); A.lerpVectors(B, A, z); fv = lerp(fv, 40, z); } const s = o.c.on * .012; P.add(v3(rnd(-s, s), rnd(-s, s), rnd(-s, s)).multiplyScalar(K));
     } else if (t < T.vol) { // 4. à sa taille : l'hélicoptère vient le chercher
       const k = smooth(T.macro, T.pose, t), p = r.localToWorld(v3(0, PAD, 0)), q = v3(lerp(-3.4, -5.6, k), lerp(1.3, 1.9, k), lerp(-5.2, -9.5, k)).applyAxisAngle(Y, this.ry); P.copy(p).add(q); A.copy(p).add(v3(0, lerp(1.5, 3.1, k), 0)); if (t > T.pose) A.y += Math.min(26 * (t - T.pose) ** 2.1, 30) * .85; fv = lerp(46, 56, k);
     } else { // 5. le vol, puis la vue du joueur
@@ -108,7 +121,7 @@ export class Intro {
     c.position.copy(P); const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(P, A, Y)); if (h > 0) q.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(my.pitch || 0, my.yaw, 0, 'YXZ')), smooth(0, .85, h)); c.quaternion.copy(q); if (h > .5 && !this.gh) { this.gh = true; my.model?.ghost(true); } fv = lerp(fv, this.g.fov0(), h); if (Math.abs(c.fov - fv) > .01) { c.fov = fv; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
   end(vol) {
-    const g = this.g; if (g.intro !== this) return; g.intro = null; this.brume(false); g.flash.distance = this.fl; g.flash.intensity = 0; this.r.removeFromParent(); if (!vol) g.fx?.clear();
-    for (const o of this.L) { const f = o.f; if (vol && o.go) (g.vols ||= []).push(o.h); else o.h.remove(); f.grounded = true; if (f.alive) f.vis.copy(f.p); if (f.model) { f.model.g.visible = true; f.model.g.scale.setScalar(o.s); if (f === g.my) f.model.ghost(true); } } $('intro').textContent = ''; $('hud').classList.remove('ent');
+    const g = this.g; if (g.intro !== this) return; g.intro = null; COUPE.value = 1e6; M.verre.opacity = .16; this.pro?.remove(); this.pro = null; this.brume(false); g.flash.distance = this.fl; g.flash.intensity = 0; this.r.removeFromParent(); if (!vol) g.fx?.clear();
+    for (const o of this.L) { const f = o.f; o.m?.remove(); if (f.model) f.model.rig.visible = true; if (vol && o.go) (g.vols ||= []).push(o.h); else o.h.remove(); f.grounded = true; if (f.alive) f.vis.copy(f.p); if (f.model) { f.model.g.visible = true; f.model.g.scale.setScalar(o.s); if (f === g.my) f.model.ghost(true); } } $('intro').textContent = ''; $('hud').classList.remove('ent');
   }
 }
