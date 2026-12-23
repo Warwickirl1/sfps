@@ -90,6 +90,8 @@ export class World {
     _p.set(x, y, z); if (this.push(_p, 1.8, R.STEP) > tol) return false;
     _r.origin.set(x, y + .9, z); _r.direction.copy(UP); let n = 0; for (const h of this.W.bvh.raycast(_r, THREE.DoubleSide)) n += h.face.normal.y > 0 ? 1 : -1; return n <= 0;
   }
+  // place pour un corps de hauteur h
+  fits(x, y, z, h) { _p.set(x, y, z); if (this.push(_p, h, .3) > .12) return false; _r.origin.set(x, y + .5, z); _r.direction.copy(UP); let n = 0; for (const q of this.W.bvh.raycast(_r, THREE.DoubleSide)) n += q.face.normal.y > 0 ? 1 : -1; return n <= 0; }
   // plusieurs niveaux par case : les bots passent aussi sous les ponts et dans les tunnels
   buildNav() {
     const C = .8, b = this.b, x0 = b.r ? -b.r : b.x0, x1 = b.r ? b.r : b.x1, z0 = b.r ? -b.r : b.z0, z1 = b.r ? b.r : b.z1, nx = Math.ceil((x1 - x0) / C), nz = Math.ceil((z1 - z0) / C), N = nx * nz, H = [], K = [], at = Array.from({ length: N }, () => []);
@@ -98,12 +100,12 @@ export class World {
       for (let y = 24, n = 0; n < 12; n++) { const h = this.ray(_c.set(x, y, z), DOWN, y + 5, this.W); if (!h) break; y = h.p.y - .02; if (h.back || h.n.y < .62 || h.p.y > 12) continue; if (this.free(x, h.p.y, z)) { at[k].push(H.length); H.push(h.p.y); K.push(k); } }
     }
     const M = H.length, E = Array.from({ length: M }, () => []), RE = Array.from({ length: M }, () => []);
-    const reach = (k, y) => { for (const j of at[k]) if (H[j] <= y + .95) return j; return -1; };
+    const reach = (k, y) => { for (const j of at[k]) if (H[j] <= y + 1.75) return j; return -1; };
     for (let i = 0; i < M; i++) for (const [dx, dz] of DIR) {
       const k = K[i], ix = k % nx, iz = Math.floor(k / nx), cx = ix + dx, cz = iz + dz; if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) continue; const j = reach(cz * nx + cx, H[i]); if (j < 0) continue; const dh = H[j] - H[i]; if (dh < -9) continue;
       if (dx && dz) { const a = reach(k + dx, H[i]), c = reach(k + dz * nx, H[i]); if (a < 0 || c < 0 || Math.abs(H[a] - H[i]) > .6 || Math.abs(H[c] - H[i]) > .6) continue; }
       const y = Math.max(H[i], H[j]), x = x0 + (ix + .5) * C, z = z0 + (iz + .5) * C; if (!this.free(x + dx * C / 2, y, z + dz * C / 2, .2) || Math.abs(dh) > .4 && !(dh > 0 ? this.free(x, y, z, .2) : this.free(x + dx * C, y, z + dz * C, .2))) continue;
-      E[i].push([j, Math.hypot(dx, dz) * C + (dh > .4 ? 2.5 : 0) + Math.max(0, -dh) * .4, dh > .4]); RE[j].push(i);
+      E[i].push([j, Math.hypot(dx, dz) * C + (dh > .95 ? 5 : dh > .4 ? 2.5 : 0) + Math.max(0, -dh) * .4, dh > .4]); RE[j].push(i);
     }
     this.nav = { C, x0, z0, nx, nz, H, K, at, E };
     const sp = this.cfg.spawns; let best = null;
@@ -111,7 +113,9 @@ export class World {
     for (const s of sp) { const c = this.cell(v3(...s)); if (c < 0) continue; const A = flood(c, E), B = flood(c, RE), g = [...A].filter(x => B.has(x)); if (!best || g.length > best.length) best = g; }
     this.good = new Set(best); this.goodL = best;
     this.spawns = sp.map(s => { const c = this.cell(v3(...s), true), p = this.pos(c); return [p, s[3] * Math.PI / 180]; });
-    tlog('NAV', this.name, 'cases', M, 'reliées', best.length, 'apparitions', this.spawns.map((s, i) => s[0].toArray().map(x => +x.toFixed(1)).join('/') + ' écart ' + Math.hypot(s[0].x - sp[i][0], s[0].z - sp[i][2]).toFixed(1)));
+    // huit départs : les quatre de la map, puis les cases les plus éloignées des autres
+    for (const L = best.filter((_, i) => i % 9 === 0).map(i => this.pos(i)).filter(p => p.y < 4 && this.inside(p.x, p.z, 1.5)); this.spawns.length < 8 && L.length;) { let b = null, d = -1; for (const p of L) { const q = Math.min(...this.spawns.map(s => s[0].distanceTo(p))); if (q > d) { d = q; b = p; } } this.spawns.push([b, Math.atan2(b.x, b.z)]); }
+    tlog('NAV', this.name, 'cases', M, 'reliées', best.length, 'apparitions', this.spawns.slice(0, 4).map((s, i) => s[0].toArray().map(x => +x.toFixed(1)).join('/') + ' écart ' + Math.hypot(s[0].x - sp[i][0], s[0].z - sp[i][2]).toFixed(1)));
   }
   pos(i) { const n = this.nav, k = n.K[i]; return v3(n.x0 + (k % n.nx + .5) * n.C, n.H[i], n.z0 + (Math.floor(k / n.nx) + .5) * n.C); }
   cell(p, good) {

@@ -1,6 +1,6 @@
 // Skins d'armes et sets : la peinture est projetée de côté, dans le repère de l'arme, par-dessus les matières d'origine.
 import * as THREE from 'three';
-import { WEAPONS, store, pick, rnd } from './core.js';
+import { WEAPONS, store, pick, rnd } from './core.js'; import { FIGS, okClass } from './classes.js';
 
 // ---------- sets : deux armes, un skin pour chacune ----------
 export const KITS = [
@@ -11,8 +11,8 @@ export const KITS = [
 ];
 export const okKit = k => {
   const g = Array.isArray(k?.g) ? k.g.slice(0, 2) : [], s = Array.isArray(k?.s) ? k.s : [];
-  if (g.length !== 2 || g[0] === g[1] || !g.every(i => Number.isInteger(i) && WEAPONS[i])) return { g: [0, 2], s: ['origine', 'origine'] };
-  return { g, s: [0, 1].map(i => typeof s[i] === 'string' && Object.hasOwn(SKINS, s[i]) ? s[i] : 'origine') };
+  if (g.length !== 2 || g[0] === g[1] || !g.every(i => Number.isInteger(i) && WEAPONS[i])) return { g: [0, 2], s: ['origine', 'origine'], c: okClass(k?.c) };
+  return { g, s: [0, 1].map(i => typeof s[i] === 'string' && Object.hasOwn(SKINS, s[i]) && !WEAPONS[g[i]].toy ? s[i] : 'origine'), c: okClass(k?.c) };
 };
 
 // ---------- dessins ----------
@@ -63,9 +63,9 @@ export const SKINS = {
 
 // réglages gardés dans le navigateur
 export const kits = { list: KITS.map((d, i) => { const k = store.get('kits', [])?.[i]; return { n: d.n, ...okKit(k || d) }; }), cur: Math.min(Math.max(store.get('kit', 0) | 0, 0), 3) };
-export const myKit = () => { const { g, s } = kits.list[kits.cur]; return { g: [...g], s: [...s] }; };
+export const myKit = () => { const { g, s } = kits.list[kits.cur]; return { g: [...g], s: [...s], c: okClass(store.get('classe', 'soldat')) }; };
 export const saveKits = () => { store.set('kits', kits.list.map(({ g, s }) => ({ g, s }))); store.set('kit', kits.cur); };
-export const botKit = () => { const g = [...pick(KITS).g], n = Object.keys(SKINS); return { g, s: g.map(() => pick(n)) }; };
+export const botKit = () => { const g = [...pick(KITS).g], n = Object.keys(SKINS); return { g, s: g.map(() => pick(n)), c: pick(FIGS) }; };
 
 // ---------- matières ----------
 const texs = new Map(), mats = new Map(); let masks = null;

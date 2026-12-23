@@ -4,7 +4,7 @@ import { store, TEST } from './core.js';
 export const ACTIONS = [
   ['av', 'Avancer', 'KeyW', 'ArrowUp'], ['re', 'Reculer', 'KeyS', 'ArrowDown'], ['ga', 'Aller à gauche', 'KeyA', 'ArrowLeft'], ['dr', 'Aller à droite', 'KeyD', 'ArrowRight'],
   ['saut', 'Sauter', 'Space'], ['course', 'Courir', 'ShiftLeft', 'ShiftRight'], ['acc', 'S\'accroupir, glisser', 'KeyC', 'ControlLeft'], ['all', 'S\'allonger, plonger', 'KeyX'],
-  ['tir', 'Tirer', 'm0'], ['vise', 'Viser', 'm2'], ['rech', 'Recharger', 'KeyR'], ['a1', 'Arme 1', 'Digit1'], ['a2', 'Arme 2', 'Digit2'], ['prec', 'Arme précédente', 'KeyQ']
+  ['tir', 'Tirer', 'm0'], ['vise', 'Viser', 'm2'], ['rech', 'Recharger', 'KeyR'], ['a1', 'Arme 1', 'Digit1'], ['a2', 'Arme 2', 'Digit2'], ['prec', 'Arme précédente', 'KeyQ'], ['use', 'Poser, désamorcer', 'KeyE']
 ];
 const def = () => Object.fromEntries(ACTIONS.map(a => [a[0], a[2]])), saved = TEST ? {} : store.get('touches', {}), seen = store.get('touchesNoms', {});
 let map = def(); for (const k in map) if (typeof saved?.[k] === 'string') map[k] = saved[k];

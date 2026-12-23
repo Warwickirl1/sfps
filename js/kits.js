@@ -21,7 +21,7 @@ export function showKits() {
   // prendre l'arme de l'autre emplacement échange les deux
   put('kguns', WEAPONS.map((a, i) => btn(i === w, () => { if (i === w) return; if (K.g[1 - slot] === i) { K.g.reverse(); K.s.reverse(); } else { K.g[slot] = i; } done(); }, a.n)));
   $('kt2').textContent = `Skin : ${WEAPONS[w].n}`;
-  put('kskins', Object.keys(SKINS).map(id => btn(K.s[slot] === id, () => { K.s[slot] = id; done(); }, swatch(id, w), tx('span', SKINS[id].n))));
+  put('kskins', (WEAPONS[w].toy ? ['origine'] : Object.keys(SKINS)).map(id => btn(K.s[slot] === id, () => { K.s[slot] = id; done(); }, swatch(id, w), tx('span', SKINS[id].n))));
   $('kinfo').textContent = G.my ? 'Ton nouveau set sera en main à ta prochaine apparition.' : '';
   if (pv) { pv.rig.setKit(K); pv.rig.setW(w); }
 }

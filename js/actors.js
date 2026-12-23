@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { gltf, tex } from './world.js';
 import { R, WEAPONS, v3, lerp, clamp, smooth, toward, wrap, rnd, damp, key, rad, COLORS } from './core.js';
-import { bake, skinMat } from './skins.js'; import { mobile, MOBILE } from './ombres.js'; import { Q } from './core.js';
+import { bake, skinMat } from './skins.js'; import { mobile, MOBILE } from './ombres.js'; import { Q } from './core.js'; import { CLASSES, figGeo, handCol, bx, bl, fuse, PLAST, Shatter, pieces } from './classes.js'; import { toySets } from './guns.js';
 const E = (x, y, z) => new THREE.Euler(x, y, z, 'YXZ'), qE = (x, y, z) => new THREE.Quaternion().setFromEuler(E(x, y, z));
 const X = v3(1, 0, 0), Y = v3(0, 1, 0), BACK = v3(0, 0, 1);
 let G = {}, M = {};
@@ -11,6 +11,8 @@ export async function loadActors() {
   const [s, r, l, a, b] = await Promise.all(['soldier', 'rifle', 'rifle_lo', 'arms', 'arms_lo'].map(n => gltf.loadAsync(`assets/models/${n}.glb`)));
   G = { soldier: s.scene, rifle: r.scene, lo: l.scene, arms: a.scene, armslo: b.scene }; for (const k of ['rifle', 'lo', 'arms', 'armslo']) bake(G[k]);
   for (const t of ['gun', 'soldier', 'arms']) { const orm = tex(t + '_orm.webp'); M[t] = new THREE.MeshStandardMaterial({ map: tex(t + '_albedo.webp', true), normalMap: tex(t + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1 }); }
+  // plastique vert d'un seul bloc : le relief du modèle reste, les couleurs disparaissent
+  const VERT = 0x3f7d2c; M.vert = new THREE.MeshStandardMaterial({ color: VERT, normalMap: M.soldier.normalMap, roughness: .42, metalness: 0 }); M.vertM = new THREE.MeshStandardMaterial({ color: VERT, normalMap: M.gun.normalMap, roughness: .42, metalness: 0 }); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
   M.lens = new THREE.MeshStandardMaterial({ color: 0x030405, roughness: .06 });
   M.flash = new THREE.SpriteMaterial({ map: tex('flash.png', true), blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(5, 3.4, 1.7), transparent: true });
   // point rouge collimaté : il reste sur l'axe du canon quelle que soit la position de l'œil
@@ -31,19 +33,29 @@ export class GunRig extends THREE.Group {
     f('Casing').visible = false; this.glass = f('Glass'); this.hl = f('HandL'); this.hr = f('HandR'); this.hl.rotation.order = 'YXZ'; this.H0 = this.hl.position.clone(); this.g0 = this.glass.position.clone(); this.wr = f('WristR').position.clone(); this.wl0 = f('WristL').position.clone();
     // les quatre armes partagent les mains et la lentille du fusil ; une seule est visible
     const q = (fp ? G.arms : G.armslo).clone(true); this.add(q); const g = n => q.getObjectByName(n); for (const m of meshes(q)) { m.material = m.material.name.includes('lens') ? M.lens : M.arms; m.castShadow = !fp; m.receiveShadow = !fp; m.frustumCulled = !fp; }
+    for (const h of [this.hl, this.hr]) h.traverse(m => { if (m.isMesh) m.userData.hand = 1; });
     const P = (body, mag, bolt, mz, st, ej, gr) => ({ body, mag, bolt, m0: mag.position.clone(), b0: bolt.position.clone(), muzzle: mz.position.clone(), sight: st.position.clone(), eject: ej.position.clone(), grip: gr ? gr.position.clone() : v3() });
-    this.sets = [P(f('Rifle'), f('Mag'), f('Bolt'), f('Muzzle'), f('Sight'), f('Eject')), ...['Smg', 'Pump', 'Snipe'].map(n => P(g(n), g(n + 'Mag'), g(n + 'Bolt'), g(n + 'Muzzle'), g(n + 'Sight'), g(n + 'Eject'), g(n + 'Grip')))]; for (const s of this.sets) s.mag.rotation.order = 'YXZ'; this.muzzle = v3(); this.cy = 9; this.cyk = 0;
+    this.sets = [P(f('Rifle'), f('Mag'), f('Bolt'), f('Muzzle'), f('Sight'), f('Eject')), ...['Smg', 'Pump', 'Snipe'].map(n => P(g(n), g(n + 'Mag'), g(n + 'Bolt'), g(n + 'Muzzle'), g(n + 'Sight'), g(n + 'Eject'), g(n + 'Grip'))), ...toySets(fp)]; for (const s of this.sets.slice(4)) this.add(s.body, s.mag, s.bolt); for (const s of this.sets) s.mag.rotation.order = 'YXZ'; this.muzzle = v3(); this.cy = 9; this.cyk = 0;
     this.fl = [.2, .13].map((z, i) => { const q = new THREE.Sprite(M.flash); q.position.copy(this.muzzle).add(v3(0, 0, i ? -.10 : -.045)); q.userData.s = z; q.visible = false; this.add(q); return q; });
     this.boltT = 1; this.flashT = 0; this.flash = 0; this.setW(w); if (kit) this.setKit(kit);
   }
-  setKit(k) { this.sets.forEach((_, i) => { const j = k.g.indexOf(i); this.skin(i, j < 0 ? 'origine' : k.s[j]); }); }
+  setKit(k) { this.hands(k.c); this.sets.forEach((_, i) => { const j = k.g.indexOf(i); this.skin(i, j < 0 ? 'origine' : k.s[j]); }); }
+  // mains : vertes pour le soldat, en blocs pour les autres
+  hands(c) {
+    if (this.hc === c) return; this.hc = c; this.updateMatrixWorld(true); const col = handCol[c];
+    for (const [h, w] of [[this.hl, this.wl0], [this.hr, this.wr]]) {
+      let b = h.userData.b; if (!b) { b = new THREE.Box3(); const inv = h.matrixWorld.clone().invert(); for (const m of meshes(h)) { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).applyMatrix4(inv)); } h.userData.b = b; }
+      if (h.userData.x) { h.userData.x.removeFromParent(); h.userData.x = null; } for (const m of meshes(h)) { if (!m.userData.hand) continue; m.visible = !col; if (m.material !== GH) m.material = M.vertM; if (m.userData.m) m.userData.m = M.vertM; }
+      if (col) { const s = b.getSize(v3()), o = b.getCenter(v3()), k = Math.min(s.x, s.y, s.z), g = c === 'briko' ? bx(.085, .085, .095, o.x, o.y, o.z, col, .012) : bl(.06, o.x, o.y, o.z, col, 1, .9, 1.15), x = new THREE.Mesh(g, PLAST); x.castShadow = !this.fp; x.frustumCulled = !this.fp; h.add(x); h.userData.x = x; }
+    }
+  }
   // la cartouche du fusil à pompe et les verres gardent leur matière
-  skin(w, id) { const s = this.sets[w]; for (const o of w === 2 ? [s.body, s.bolt] : [s.body, s.mag, s.bolt]) for (const m of meshes(o)) { const b = w ? M.arms : M.gun, c = m.userData.m || m.material; if (c === M.lens || c === M.reticle) continue; const n = skinMat(b, id, w); if (m.material !== GH) m.material = n; if (m.userData.m) m.userData.m = n; } }
+  skin(w, id) { if (w > 3) return; const s = this.sets[w]; for (const o of w === 2 ? [s.body, s.bolt] : [s.body, s.mag, s.bolt]) for (const m of meshes(o)) { const b = w ? M.arms : M.gun, c = m.userData.m || m.material; if (c === M.lens || c === M.reticle) continue; const n = skinMat(b, id, w); if (m.material !== GH) m.material = n; if (m.userData.m) m.userData.m = n; } }
   setW(w) {
     this.w = w; this.cy = 9; this.cyk = 0; this.sets.forEach((s, i) => { for (const o of [s.body, s.mag, s.bolt]) o.visible = i === w; }); const s = this.sets[w]; Object.assign(this, { mag: s.mag, bolt: s.bolt, m0: s.m0, b0: s.b0, sight: s.sight, eject: s.eject }); this.muzzle.copy(s.muzzle); this.h0 = this.H0.clone().add(s.grip);
-    this.glass.position.copy(this.g0); this.glass.position.z += s.sight.z - this.sets[0].sight.z; this.glass.scale.setScalar(w === 3 ? 0 : 1); this.fl?.forEach((q, i) => { q.position.copy(this.muzzle).add(v3(0, 0, i ? -.10 : -.045)); }); this.bolt.position.copy(this.b0); this.reload(-1);
+    this.glass.position.copy(this.g0); this.glass.position.z += s.sight.z - this.sets[0].sight.z; this.glass.scale.setScalar(w > 2 ? 0 : 1); this.fl?.forEach((q, i) => { q.position.copy(this.muzzle).add(v3(0, 0, i ? -.10 : -.045)); }); this.bolt.position.copy(this.b0); this.reload(-1);
   }
-  fire(size = 1) { this.boltT = 0; this.cy = 0; this.flashT = this.w > 1 ? .065 : .045; const s = rnd(.8, 1.2) * size * [1, .75, 2.1, 2][this.w]; M.flash.rotation = rnd(6.28); for (const q of this.fl) { q.visible = true; q.scale.setScalar(q.userData.s * s * rnd(.85, 1.15)); } this.flash = 1; }
+  fire(size = 1) { this.boltT = 0; this.cy = 0; if (WEAPONS[this.w].melee) return; this.flashT = this.w > 1 ? .065 : .045; const s = rnd(.8, 1.2) * size * [1, .75, 2.1, 2, .8, 1.5, 1.2, 1][this.w]; M.flash.rotation = rnd(6.28); for (const q of this.fl) { q.visible = true; q.scale.setScalar(q.userData.s * s * rnd(.85, 1.15)); } this.flash = 1; }
   tick(dt) { this.boltT = Math.min(this.boltT + dt / .075, 1); const cyc = WEAPONS[this.w].cyc; this.cy += dt; this.cyk = 0; if (cyc) { const [a, b] = cyc, m = (a + b) / 2; this.cyk = key(this.cy, [[a, 0], [m - .05, 1], [m + .05, 1], [b, 0]]); this.bolt.position.z = this.b0.z + (this.w === 2 ? .085 : .075) * this.cyk; if (this.w === 2 && this.cy < b + .1) this.hl.position.z = this.h0.z + .085 * this.cyk; } else this.bolt.position.z = this.b0.z + .045 * Math.sin(this.boltT * Math.PI); this.flashT -= dt; if (this.flashT <= 0) for (const q of this.fl) q.visible = false; this.flash = Math.max(this.flash - dt * 15, 0); }
   reload(t) {
     const { hl, mag } = this;
@@ -60,11 +72,13 @@ const HIP = v3(.105, -.185, -.33);
 export class ViewModel {
   constructor(f) {
     this.f = f; this.scene = new THREE.Scene(); this.rig = new GunRig(true, f.w, f.kit); this.rig.rotation.order = 'YXZ'; this.scene.add(this.rig);
-    this.sun = new THREE.DirectionalLight(0xffffff, 1); this.scene.add(this.sun, this.sun.target); this.pl = new THREE.PointLight(0xffb060, 0, 4); this.scene.add(this.pl); this.lit = 1;
-    const s = G.soldier.clone(true); this.arms = ['ForeArmL', 'ForeArmR'].map(n => { const a = s.getObjectByName(n); a.removeFromParent(); for (const m of meshes(a)) { m.material = M.soldier; m.frustumCulled = false; } this.scene.add(a); return a; });
+    this.sun = new THREE.DirectionalLight(0xffffff, 1); this.scene.add(this.sun, this.sun.target); this.pl = new THREE.PointLight(0xffb060, 0, 4); this.scene.add(this.pl); this.lit = 1; this.arms = []; this.body(f.kit.c);
     this.reset();
   }
+  // avant-bras du personnage choisi
+  body(c) { if (this.bc === c + this.f.slot) return; this.bc = c + this.f.slot; for (const a of this.arms) a.removeFromParent(); if (handCol[c]) { const g = figGeo(c, this.f.slot).ForeArm; this.arms = [0, 1].map(() => { const m = new THREE.Mesh(g, PLAST), a = new THREE.Group(); m.frustumCulled = false; a.add(m); this.scene.add(a); return a; }); } else { const s = G.soldier.clone(true); this.arms = ['ForeArmL', 'ForeArmR'].map(n => { const a = s.getObjectByName(n); a.removeFromParent(); for (const m of meshes(a)) { m.material = M.vert; m.frustumCulled = false; } this.scene.add(a); return a; }); } }
   reset() { Object.assign(this, { sway: [0, 0], lv: [0, 0], bt: 0, ba: 0, k: v3(), kv: v3(), r: v3(), rv: v3(), dip: 0, dv: 0, tx: 0, tz: 0, air: 0, sl: 0 }); }
+  climb() { this.dv -= .9; this.rv.x -= 2.2; this.rv.z += 1.2; }
   slid() { this.dv -= .5; this.rv.z += 1.4; }
   look(x, y) { this.lv[0] += x; this.lv[1] += y; }
   land(s) { this.dv -= clamp(s, 0, 10) * .1; }
@@ -97,27 +111,30 @@ const UA = .29, FA = .25, TH = .43, SH = .415, m4 = new THREE.Matrix4();
 const HB = [['Head', 'head', 's', .13, 0, .145, -.005], ['Torso', 'torso', 'b', .185, .22, .15, .20], ['Pelvis', 'torso', 'b', .175, .13, .135, 0], ...['L', 'R'].flatMap(s => [['UpperArm' + s, 'arm', 'c', .07, .02, -.29], ['ForeArm' + s, 'arm', 'c', .055, .02, -.26], ['Thigh' + s, 'leg', 'c', .095, 0, -.42], ['Shin' + s, 'leg', 'c', .072, 0, -.42]])];
 export class Soldier {
   constructor(f, scene) {
-    this.f = f; this.scene = scene; this.g = new THREE.Group(); this.g.rotation.order = 'YXZ'; scene.add(this.g); this.p = {};
+    this.f = f; this.scene = scene; this.g = new THREE.Group(); this.g.rotation.order = 'YXZ'; scene.add(this.g); this.p = {}; this.c = f.cl; const K = this.K = CLASSES[this.c], S = this.s = K.s; this.g.scale.setScalar(S); const fig = !!handCol[this.c];
     const s = G.soldier.clone(true), all = []; s.traverse(o => { if (/^(Foot|Shin|Thigh|Head|ForeArm|Team|UpperArm|Torso|Pelvis)[LR]?$/.test(o.name)) all.push(o); });
     this.team = new THREE.MeshStandardMaterial({ color: COLORS[f.slot], emissive: COLORS[f.slot], emissiveIntensity: .5, roughness: .8 });
-    for (const o of all) { o.removeFromParent(); this.p[o.name] = o; } for (const n in this.p) { const o = this.p[n]; for (const m of meshes(o)) { m.material = n.startsWith('Team') ? this.team : m.material.name.includes('lens') ? M.lens : M.soldier; m.castShadow = m.receiveShadow = true; } }
-    for (const c of ['L', 'R']) { const t = this.p['Team' + c]; t.position.set(0, 0, 0); t.quaternion.identity(); this.p['UpperArm' + c].add(t); delete this.p['Team' + c]; }
+    if (fig) { const q = figGeo(this.c, f.slot); for (const o of all) if (!o.name.startsWith('Team')) { const n = o.name.replace(/[LR]$/, ''), a = new THREE.Group(), m = new THREE.Mesh(q[o.name] || q[n], PLAST); a.name = o.name; a.add(m); m.castShadow = m.receiveShadow = true; this.p[a.name] = a; } } else {
+    for (const o of all) { o.removeFromParent(); this.p[o.name] = o; } for (const n in this.p) { const o = this.p[n]; for (const m of meshes(o)) { m.material = n.startsWith('Team') ? this.team : m.material.name.includes('lens') ? M.lens : M.vert; m.castShadow = m.receiveShadow = true; } }
+    for (const c of ['L', 'R']) { const t = this.p['Team' + c]; t.position.set(0, 0, 0); t.quaternion.identity(); this.p['UpperArm' + c].add(t); delete this.p['Team' + c]; } }
     for (const n in this.p) this.g.add(this.p[n]);
     this.rig = new GunRig(false, f.w, f.kit); this.sl = 0; this.g.add(this.rig); this.ph = 0; this.mx = this.mz = 0; this.hy = 0; this.air = 0; this.fl = 0; this.rc = 0; this.dead = false; this.life = 9; this.pole = {};
     this.ghost(f.kind === 'local'); mobile(this.g);
+    if (K.glide) { const c = this.toile = new THREE.Mesh(canopy(), [M.toile, this.team]); c.visible = false; c.castShadow = true; mobile(c); scene.add(c); this.tk = 0; }
   }
   // corps du joueur local : invisible, mais il garde son ombre
   ghost(on) { this.isGhost = on; this.g.traverse(o => { if (o.isMesh) { o.userData.m ??= o.material; o.material = on ? GH : o.userData.m; if (!Q.has('vieux')) o.layers.mask = on ? 1 << MOBILE : 1 | 1 << MOBILE; } }); this.rig.glass.traverse(o => { o.visible = !on; }); }
   shot() { this.rc = 1; if (!this.isGhost) this.rig.fire(); }
   pose(dt) {
-    if (this.dead) return; const f = this.f; dt = Math.min(dt, .05); this.g.position.copy(f.vis); const yaw = f.aimYaw(), pit = f.aimPitch(); this.g.rotation.set(0, yaw, 0);
-    const lv = f.v.clone().applyAxisAngle(Y, -yaw), k = damp(14, dt); this.mx = lerp(this.mx, lv.x, k); this.mz = lerp(this.mz, lv.z, k); const sp = Math.hypot(this.mx, this.mz), run = clamp(sp / R.RUN, 0, 1);
+    if (this.dead) return; const f = this.f, S = this.s; dt = Math.min(dt, .05); this.g.position.copy(f.vis); const yaw = f.aimYaw(), pit = f.aimPitch(); this.g.rotation.set(0, yaw, 0);
+    const lv = f.v.clone().applyAxisAngle(Y, -yaw), k = damp(14, dt); this.mx = lerp(this.mx, lv.x, k); this.mz = lerp(this.mz, lv.z, k); const sp = Math.hypot(this.mx, this.mz) / S, run = clamp(sp / R.RUN, 0, 1);
+    if (this.toile) { this.tk = toward(this.tk, f.glide ? 1 : 0, dt * 5); this.toile.visible = this.tk > .01; if (this.toile.visible) { const k = this.tk, w = Math.sin(performance.now() * .004) * .06; this.toile.position.set(f.vis.x, f.vis.y + 1.15, f.vis.z); this.toile.rotation.set(-lv.z * .02 + w, yaw, -lv.x * .02 + w * .7); this.toile.scale.set(k * k, .35 + .65 * k, k * k); } }
     this.air = toward(this.air, f.grounded ? 0 : 1, dt * 7); this.fl = toward(this.fl, 0, dt * 5); this.rc = toward(this.rc, 0, dt * 12);
     const slk = this.sl = lerp(this.sl, f.slide > 0 ? 1 : 0, damp(13, dt)); const st = lerp(.55, 1.02, run) * (1 + clamp(sp - R.RUN, 0, 3) * .1); this.ph = (this.ph + dt * sp / (2 * st)) % 1; const cr = smooth(0, 1, f.crouch), pr = smooth(0, 1, f.prone), T = Math.PI * 2, bob = Math.abs(Math.sin(this.ph * T)) * .035 * run;
     // allongé : le corps suit la pente du sol derrière, et replie les jambes contre un mur
     let gh = 0, gf = 0, room = 2; if (pr > .01) { const b = v3(Math.sin(yaw), 0, Math.cos(yaw)), W = f.g.world, at = d => { const h = W.ray(f.vis.clone().addScaledVector(b, d).add(v3(0, .8, 0)), v3(0, -1, 0), 1.6); return h ? clamp(h.p.y - f.vis.y, -.45, .45) : 0; }; gh = at(.6); gf = at(1.35); const h = W.ray(f.vis.clone().add(v3(0, .3 + gh * .5, 0)), b, 1.6); if (h) room = h.d; }
     this.gh = lerp(this.gh || 0, gh, k); this.gf = lerp(this.gf || 0, gf, k); this.room = lerp(this.room ?? 2, room, k);
-    let lean = lerp(lerp(.1, .42, cr) + clamp(-this.mz / R.RUN, -.5, 1) * .1 + f.sprint * .22 - pit * .12, -.36, slk); lean = lerp(lean, Math.acos(clamp((.085 - this.gh * .85) / .48, -.7, .7)), pr); const neck = v3(0, f.eye - .115 - (.02 * run - bob) * (1 - pr), lerp(-.05 - .1 * cr, .02, pr)), tor = neck.clone().addScaledVector(v3(0, Math.cos(lean), -Math.sin(lean)), -.48), pl = -lean * lerp(.3, 1, pr), pel = tor.clone().add(v3(0, -.09, .015).applyAxisAngle(X, pl * pr));
+    let lean = lerp(lerp(.1, .42, cr) + clamp(-this.mz / R.RUN, -.5, 1) * .1 + f.sprint * .22 - pit * .12, -.36, slk); lean = lerp(lean, Math.acos(clamp((.085 - this.gh * .85) / .48, -.7, .7)), pr); const neck = v3(0, f.eye / S - .115 - (.02 * run - bob) * (1 - pr), lerp(-.05 - .1 * cr, .02, pr)), tor = neck.clone().addScaledVector(v3(0, Math.cos(lean), -Math.sin(lean)), -.48), pl = -lean * lerp(.3, 1, pr), pel = tor.clone().add(v3(0, -.09, .015).applyAxisAngle(X, pl * pr));
     let hy = -.3; if (sp > .5) { let a = Math.atan2(-this.mx, -this.mz); if (Math.abs(a) > Math.PI / 2) a = wrap(a + Math.PI); hy = clamp(a, -.9, .9) * .75; } hy *= 1 - pr; this.hy += wrap(hy - this.hy) * damp(10, dt);
     this.put('Pelvis', pel, qE(pl, this.hy, Math.sin(this.ph * T) * lerp(.04 * run, .10 * Math.min(sp, 1), pr)));
     const tq = new THREE.Quaternion().setFromAxisAngle(X, -lean).multiply(new THREE.Quaternion().setFromAxisAngle(Y, -.6 * (1 - .75 * pr))); this.put('Torso', tor, tq); this.put('Head', neck, qE(pit * .75 + this.fl * .25, 0, -.1 - this.fl * .15));
@@ -145,12 +162,12 @@ export class Soldier {
   hit(o, d, max) {
     let best = null; const l = v3(), e = v3(), inv = new THREE.Matrix4();
     if (v3().copy(this.f.vis).setY(this.f.vis.y + .9).sub(o).cross(d).length() > 1.5 + this.f.prone) return null;
-    for (const h of HB) { const ob = this.p[h[0]]; inv.copy(ob.matrixWorld).invert(); l.copy(o).applyMatrix4(inv); e.copy(d).transformDirection(inv); let t = -1; if (h[2] === 's') t = sph(l, e, h[4], h[5], h[6], h[3]); else if (h[2] === 'b') t = box(l, e, h[3], h[4], h[5], h[6]); else t = cap(l, e, h[4], h[5], h[3]); if (t > 0 && t < max && (!best || t < best.d)) best = { d: t, part: h[1] }; }
+    for (const h of HB) { const ob = this.p[h[0]]; inv.copy(ob.matrixWorld).invert(); l.copy(o).applyMatrix4(inv); e.copy(d).transformDirection(inv); let t = -1; if (h[2] === 's') t = sph(l, e, h[4], h[5], h[6], h[3]); else if (h[2] === 'b') t = box(l, e, h[3], h[4], h[5], h[6]); else t = cap(l, e, h[4], h[5], h[3]); t *= this.s; if (t > 0 && t < max && (!best || t < best.d)) best = { d: t, part: h[1] }; }
     return best;
   }
   // chute : points reliés par des distances fixes, posés sur le décor
   ragdoll(dir, part, vel, world) {
-    this.dead = true; this.ghost(false); this.w = world; this.rig.fl.forEach(q => q.visible = false); this.g.updateMatrixWorld(true); const W = (n, p) => p.applyMatrix4(this.p[n].matrixWorld), P = this.pt = {}, add = (n, p, r) => P[n] = { p, o: p.clone(), r };
+    this.dead = true; this.ghost(false); this.w = world; this.toile?.removeFromParent(); if (this.K.eclats) return this.burst(dir, part, vel, world); this.rig.fl.forEach(q => q.visible = false); this.g.updateMatrixWorld(true); const W = (n, p) => p.applyMatrix4(this.p[n].matrixWorld), P = this.pt = {}, add = (n, p, r) => P[n] = { p, o: p.clone(), r };
     add('neck', W('Head', v3(0, 0, 0)), .1); add('head', W('Head', v3(0, .17, 0)), .13); add('pel', W('Pelvis', v3(0, 0, 0)), .13);
     for (const s of ['L', 'R']) { const k = s === 'L' ? -1 : 1; add('sh' + s, W('UpperArm' + s, v3()), .08); add('el' + s, W('ForeArm' + s, v3()), .06); add('wr' + s, W('ForeArm' + s, v3(0, -FA, 0)), .05); add('hi' + s, W('Thigh' + s, v3()), .1); add('kn' + s, W('Shin' + s, v3()), .08); add('an' + s, W('Shin' + s, v3(0, -SH, 0)), .07); }
     this.st = []; const L = (a, b, k = 1) => this.st.push([P[a], P[b], P[a].p.distanceTo(P[b].p), k]), body = ['neck', 'pel', 'shL', 'shR', 'hiL', 'hiR']; for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) L(body[i], body[j]);
@@ -160,7 +177,14 @@ export class Soldier {
     for (const o of [...Object.values(this.p), this.rig]) { this.scene.attach(o); } for (const s of ['L', 'R']) { const hd = s === 'L' ? this.rig.hl : this.rig.hr; this.p['ForeArm' + s].attach(hd); this.p['Shin' + s].attach(this.p['Foot' + s]); }
     this.rag(0);
   }
+  // Briko : chaque brique part de son côté
+  burst(dir, part, vel, world) {
+    this.g.updateMatrixWorld(true); const L = [], q = new THREE.Quaternion(), s = v3(); this.life = 5; this.bits = [];
+    for (const n in this.p) { const h = this.p[n].children[0], k = part === 'head' && n === 'Head' ? 2 : 1; for (const c of pieces(h.geometry, n === 'Torso' ? 5 : n === 'Head' ? 3 : 2)) { const m = new THREE.Mesh(c.g, PLAST); m.position.copy(c.o).applyMatrix4(h.matrixWorld); h.matrixWorld.decompose(v3(), q, s); m.quaternion.copy(q); m.scale.setScalar(this.s); m.userData.s0 = this.s; m.castShadow = m.receiveShadow = true; mobile(m); this.scene.add(m); this.bits.push(m); L.push({ m, r: c.r * this.s * k }); } }
+    this.rig.fl.forEach(q => q.visible = false); this.scene.attach(this.rig); L.push({ m: this.rig, r: .06 }); this.rig.userData.s0 = this.s; for (const h of [this.rig.hl, this.rig.hr]) h.visible = false; this.g.removeFromParent(); this.sh = new Shatter(world, L, vel, dir);
+  }
   rag(dt) {
+    if (this.sh) { this.life -= dt; this.sh.tick(Math.min(dt, .033), clamp(this.life / .6, 0, 1)); return this.life > 0; }
     const P = this.pt, h = 1 / 60; this.life -= dt; this.acc = Math.min(this.acc + dt, .05); const o = v3(), d = v3();
     while (this.acc >= h && this.still < 40) {
       this.acc -= h; let mv = 0;
@@ -171,11 +195,19 @@ export class Soldier {
       const g = this.gun; if (g.on) { g.v.y -= R.GRAVITY * h; const s = g.v.length() * h, r = this.w.ray(g.p, g.v.clone().normalize(), s + .06); if (r) { if (r.n.y > .5) { g.on = Math.abs(g.v.y) > 2; g.v.y *= -.25; g.v.x *= .5; g.v.z *= .5; g.w.multiplyScalar(.4); g.p.copy(r.p).addScaledVector(r.n, .05); if (!g.on) { const f = v3(0, 0, -1).applyQuaternion(g.q); f.addScaledVector(r.n, -f.dot(r.n)).normalize(); const y = r.n.clone().cross(f); g.q.setFromRotationMatrix(m4.makeBasis(r.n, f.clone().cross(r.n).negate(), f.negate())); } } else g.v.addScaledVector(r.n, -1.4 * g.v.dot(r.n)); } else g.p.addScaledVector(g.v, h); if (g.on) { const a = g.w.length() * h; if (a > 1e-5) g.q.premultiply(new THREE.Quaternion().setFromAxisAngle(g.w.clone().normalize(), a)); } if (g.p.y < -30) g.on = false; }
     }
     const x = P.shR.p.clone().sub(P.shL.p).normalize(), up = P.neck.p.clone().sub(P.pel.p).normalize(), z = x.clone().cross(up).normalize(); x.copy(up).cross(z); const B = (n, p, y, zz) => { const o = this.p[n]; const xx = y.clone().cross(zz).normalize(); o.position.copy(p); o.quaternion.setFromRotationMatrix(m4.makeBasis(xx, y, xx.clone().cross(y))); };
-    B('Torso', P.neck.p.clone().addScaledVector(up, -.48), up, z); const hx = P.hiR.p.clone().sub(P.hiL.p).normalize(), hz = hx.cross(up).normalize(); B('Pelvis', P.pel.p, up, hz); B('Head', P.neck.p, P.head.p.clone().sub(P.neck.p).normalize(), z);
+    B('Torso', P.neck.p.clone().addScaledVector(up, -.48 * this.s), up, z); const hx = P.hiR.p.clone().sub(P.hiL.p).normalize(), hz = hx.cross(up).normalize(); B('Pelvis', P.pel.p, up, hz); B('Head', P.neck.p, P.head.p.clone().sub(P.neck.p).normalize(), z);
     for (const s of ['L', 'R']) for (const [n, a, b, arm] of [['UpperArm', 'sh', 'el', 1], ['ForeArm', 'el', 'wr', 1], ['Thigh', 'hi', 'kn', 0], ['Shin', 'kn', 'an', 0]]) { const y = P[a + s].p.clone().sub(P[b + s].p).normalize(), zz = (arm ? z : hz).clone(); zz.addScaledVector(y, -zz.dot(y)); if (zz.lengthSq() < .02) zz.copy(up).addScaledVector(y, -up.dot(y)); B(n + s, P[a + s].p, y, zz.normalize()); }
     this.rig.position.copy(this.gun.p); this.rig.quaternion.copy(this.gun.q); return this.life > 0;
   }
-  remove() { this.g.removeFromParent(); for (const n in this.p) this.p[n].removeFromParent(); this.rig.removeFromParent(); this.team.dispose(); }
+  remove() { this.toile?.removeFromParent(); for (const b of this.bits || []) b.removeFromParent(); this.g.removeFromParent(); for (const n in this.p) this.p[n].removeFromParent(); this.rig.removeFromParent(); this.team.dispose(); }
+}
+// parachute : huit panneaux gonflés, liserés à la couleur du joueur, et ses suspentes
+let _cano = null; function canopy() {
+  if (_cano) return _cano; const N = 16, M = 6, P = [], I = [], J = [], r = 1.55, at = (i, j) => { const a = i / N * Math.PI * 2, t = j / M * 1.25, k = 1 + .05 * Math.abs(Math.sin(a * 4)) * (j / M); return [Math.cos(a) * Math.sin(t) * r * k, 1.35 + Math.cos(t) * r * .75, Math.sin(a) * Math.sin(t) * r * k]; };
+  const quad = (L, a, b, c, d) => { const n = P.length / 3; P.push(...a, ...b, ...c, ...d); L.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) quad(j === M - 1 || i % 4 === 0 && j > 0 ? J : I, at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+  for (let i = 0; i < N; i += 2) { const a = at(i, M), b = [.16 * (i < N / 4 || i > N * .75 ? 1 : -1), .05, 0], w = .012; quad(I, a, [a[0] + w, a[1], a[2] + w], [b[0] + w, b[1], b[2] + w], b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex([...I, ...J]); g.addGroup(0, I.length, 0); g.addGroup(I.length, J.length, 1); g.computeVertexNormals(); return _cano = g;
 }
 function sph(o, d, x, y, z, r) { const a = o.x - x, b = o.y - y, c = o.z - z, q = a * d.x + b * d.y + c * d.z, k = q * q - (a * a + b * b + c * c - r * r); return k < 0 ? -1 : -q - Math.sqrt(k); }
 function box(o, d, x, y, z, cy) { let a = -1e9, b = 1e9; for (const [p, q, h] of [[o.x, d.x, x], [o.y - cy, d.y, y], [o.z, d.z, z]]) { if (Math.abs(q) < 1e-7) { if (Math.abs(p) > h) return -1; continue; } let u = (-h - p) / q, w = (h - p) / q; if (u > w) [u, w] = [w, u]; a = Math.max(a, u); b = Math.min(b, w); } return a > b ? -1 : a; }

@@ -3,22 +3,33 @@ import * as THREE from 'three';
 export const Q = new URLSearchParams(location.search);
 export const TEST = Q.has('test');
 export const R = {
-  MAX: 4, SCORE: 10, RESPAWN: 2.6, PROTECT: 1.0, COUNTDOWN: 3, END: 9,
+  MAX: 8, SCORE: 10, RESPAWN: 2.6, PROTECT: 1.0, COUNTDOWN: 3, END: 9,
   RUN: 6.0, SPRINT: 8.8, SLIDE: 12.6, WALK: 2.7, CROUCH: 2.5, ADS_K: .68, ACCEL: 9.5, FRICTION: 8, STOP: 2.4, AIR_ACCEL: 14, AIR_CAP: 1.5, GRAVITY: 19, JUMP: 6.5, JUMP2: 6.2,
   EYE: 1.64, EYE_C: 1.12, EYE_S: 1.0, EYE_P: .42, PRONE: 1.5, H_P: .68, STEP_P: .2, RADIUS: .34, STEP: .42,
   SWAP: .36,
+  CLIMB: 2.0, CLIMB0: .55,   // rebord escaladé : jusqu'à 2 m à notre échelle
+  STEAL: .2, STEAL_K: 25,     // vol de vie en duel : part des dégâts, puis bonus par élimination
+  FALL: 1.7,                  // vitesse de chute sous le parachute
   // recul en degrés par balle (vertical, horizontal) : motif fixe, donc apprenable
   RECOIL: [[.42,.02],[.52,-.05],[.62,.08],[.66,.12],[.62,.05],[.56,-.12],[.48,-.24],[.38,-.32],[.30,-.34],[.24,-.22],[.20,.10],[.18,.30],[.18,.40],[.16,.42],[.16,.34],[.15,.18],[.15,-.10],[.14,-.28],[.14,-.38],[.14,-.36]]
 };
-export const COLORS = ['#3d8bff', '#ff5638', '#37c871', '#f5b921', '#a9d12c'];
+// huit joueurs ; la dernière couleur est celle des insectes
+export const COLORS = ['#3d8bff', '#ff5638', '#37c871', '#f5b921', '#b06bff', '#ff7fc4', '#2fd3d8', '#eef0f4', '#a9d12c'], BUG = 8;
 export const ARENAS = { bureau: 'Bureau de collégien', assiette: 'Assiette pleine', pot: 'Pot de fleurs', cuisine: 'Table de cuisine' };
 // rl : recharge (s), ads : temps de visée, hip/aim : dispersion (deg), cone : gerbe, fall : [début, fin, dégâts restants], kick : recul visuel, rk : recul de visée, mv : vitesse, zoom : champ de vision en visée
 export const WEAPONS = [
   { n: 'Fusil', rpm: 700, mag: 30, rl: 2.15, ads: .17, dmg: { head: 112, torso: 29, arm: 24, leg: 22 }, fall: [22, 45, .78], hip: .75, aim: .03, kick: 1, rk: 1, mv: 1, zoom: .72, snd: 'shot', sh: .35 },
   { n: 'Mitraillette', rpm: 980, mag: 36, rl: 1.65, ads: .12, dmg: { head: 58, torso: 21, arm: 18, leg: 17 }, fall: [11, 30, .5], hip: .55, aim: .22, kick: .62, rk: .62, mv: 1.08, zoom: .8, snd: 'smg', sh: .22 },
   { n: 'Pompe', rpm: 78, mag: 6, rl: 2.2, ads: .16, pel: 10, cone: 3.1, dmg: { head: 17, torso: 13, arm: 10, leg: 9 }, fall: [5, 17, .2], hip: .3, aim: .1, kick: 2.6, rk: 0, up: 3.4, mv: 1.04, zoom: .82, snd: 'pump', sh: 1.15, cyc: [.16, .58] },
-  { n: 'Précision', rpm: 50, mag: 5, rl: 2.5, ads: .24, dmg: { head: 250, torso: 96, arm: 78, leg: 70 }, fall: [60, 90, .9], hip: 4.2, aim: 0, kick: 2.2, rk: 0, up: 4.2, mv: .96, zoom: .27, scope: true, snd: 'snipe', sh: 1.3, cyc: [.30, .95] }
+  { n: 'Précision', rpm: 50, mag: 5, rl: 2.5, ads: .24, dmg: { head: 250, torso: 96, arm: 78, leg: 70 }, fall: [60, 90, .9], hip: 4.2, aim: 0, kick: 2.2, rk: 0, up: 4.2, mv: .96, zoom: .27, scope: true, snd: 'snipe', sh: 1.3, cyc: [.30, .95] },
+  { n: 'Pistolet', rpm: 390, mag: 15, rl: 1.4, ads: .11, dmg: { head: 80, torso: 33, arm: 27, leg: 25 }, fall: [14, 34, .6], hip: .5, aim: .08, kick: .9, rk: 0, up: .8, mv: 1.12, zoom: .82, snd: 'smg', sh: .3, toy: true },
+  { n: 'Revolver', rpm: 135, mag: 6, rl: 2.1, ads: .15, dmg: { head: 165, torso: 64, arm: 52, leg: 48 }, fall: [24, 48, .7], hip: 1, aim: .04, kick: 1.9, rk: 0, up: 2.6, mv: 1.06, zoom: .74, snd: 'shot', sh: .9, toy: true },
+  { n: 'Mitrailleuse', rpm: 640, mag: 75, rl: 3.4, ads: .27, dmg: { head: 72, torso: 27, arm: 23, leg: 21 }, fall: [24, 50, .75], hip: 1.7, aim: .3, kick: .9, rk: .8, mv: .84, zoom: .76, snd: 'shot', sh: .4, toy: true },
+  { n: 'Cure-dent', rpm: 105, mag: 1, rl: 1, ads: .12, melee: 2.9, dmg: { head: 170, torso: 95, arm: 80, leg: 80 }, fall: [60, 90, 1], hip: 0, aim: 0, kick: -1.6, rk: 0, up: .01, mv: 1.16, zoom: .92, snd: 'swap', sh: .3, toy: true }
 ];
+// Gun Game : deux éliminations par arme, puis une seule au cure-dent
+export const LADDER = [1, 0, 2, 5, 6, 3, 4, 7], GG_K = 2, GG_END = (LADDER.length - 1) * GG_K + 1;
+export const ggGun = k => LADDER[Math.min(Math.floor(Math.max(k, 0) / GG_K), LADDER.length - 1)];
 export const damage = (w, part, d) => { const W = WEAPONS[w]; return (W.dmg[part] || 0) * lerp(1, W.fall[2], clamp((d - W.fall[0]) / (W.fall[1] - W.fall[0]), 0, 1)); };
 export const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 export const lerp = (a, b, k) => a + (b - a) * k;

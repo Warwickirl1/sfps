@@ -1,6 +1,6 @@
 // Mode mission, en coopération : vagues d'insectes et boss. L'hôte décide de tout, les autres joueurs affichent.
 import * as THREE from 'three';
-import { R, WEAPONS, COLORS, damage, v3, lerp, clamp, damp, rnd, pick, smooth, store, tlog, UP } from './core.js';
+import { R, WEAPONS, COLORS, BUG, damage, v3, lerp, clamp, damp, rnd, pick, smooth, store, tlog, UP } from './core.js';
 import { RIG, Zoo, hitBug, loadBugs } from './bugs.js'; import { sfx } from './sfx.js';
 export { loadBugs };
 // hp : vie, v : vitesse, dmg : dégâts, reach : portée, wind : temps d'armement, cd : pause entre deux attaques, heal : vie rendue, rad / hl : encombrement
@@ -33,7 +33,7 @@ const LYMPH = { c: [.50, .55, .09, .85], s0: .07, s1: .28, life: .5, v0: 1, v1: 
 const _ry = new THREE.Ray(); function cast(W, o, d, far) { _ry.origin.copy(o); _ry.direction.copy(d); const h = W.bvh.raycastFirst(_ry, THREE.DoubleSide, 0, far); if (!h) return null; const n = h.face.normal.clone(), k = n.dot(d) > 0; return { p: h.point, n: k ? n.negate() : n, back: k, d: h.distance }; }
 class Bug {
   constructor(id, ty, p, q) {
-    const T = TYPES[ty]; Object.assign(this, { id, ty, T, slot: 4, name: T.n, p: p.clone(), q: q.clone(), v: v3(), alive: true, dead: false, st: 'walk', stT: 0, k: .05, fl: 0, ph: rnd(1), curl: 0, prone: 0, cd: 0, eye: .5, kills: 0, buf: [], off: null });
+    const T = TYPES[ty]; Object.assign(this, { id, ty, T, slot: BUG, name: T.n, p: p.clone(), q: q.clone(), v: v3(), alive: true, dead: false, st: 'walk', stT: 0, k: .05, fl: 0, ph: rnd(1), curl: 0, prone: 0, cd: 0, eye: .5, kills: 0, buf: [], off: null });
     this.model = { hit: (o, d, m) => hitBug(this, o, d, m) };
     // corps physique, chez l'hôte
     this.b = p.clone(); this.n = v3(0, 1, 0); this.d = v3(0, 0, -1).applyQuaternion(q); this.air = null; this.act = rnd(.3, 1.2); this.orb = rnd(6.28); this.prog = 0; this.lp = p.clone(); this.stuck = 0; this.det = 0; this.phz = 0; this.vel = v3(); this.steal = {};
@@ -249,10 +249,10 @@ export class Mission {
   }
   touch(b, m, dead) {
     const g = this.g, my = g.my, mine = my && m.by === my.id, at = mine && g.hitP && performance.now() - g.hitT < 400 ? g.hitP.clone() : b.c, fx = g.fx; fx.a.emit(dead ? 22 : 7, at, v3(0, .4, 0), LYMPH); fx.a.emit(dead ? 14 : 3, at, v3(0, .5, 0), SHELL);
-    sfx.at(dead ? 'b_die' : 'b_hurt', b.p, dead ? 0 : -8, 5, .12); if (!mine) return; g.ui.hitmark(dead, m.k === 'head'); g.ui.number(at, m.a, m.k === 'head', dead); fx.hit(at, 4, m.k === 'head'); g.shake(m.k === 'head' ? .3 : .1); sfx.play(dead ? 'kill' : m.k === 'head' ? 'headshot' : 'hitmarker', dead ? -10 : -12, .05); if (dead) g.ui.medal(b, m.k === 'head', !(b.T.boss || b.T.elite));
+    sfx.at(dead ? 'b_die' : 'b_hurt', b.p, dead ? 0 : -8, 5, .12); if (!mine) return; g.ui.hitmark(dead, m.k === 'head'); g.ui.number(at, m.a, m.k === 'head', dead); fx.hit(at, BUG, m.k === 'head'); g.shake(m.k === 'head' ? .3 : .1); sfx.play(dead ? 'kill' : m.k === 'head' ? 'headshot' : 'hitmarker', dead ? -10 : -12, .05); if (dead) g.ui.medal(b, m.k === 'head', !(b.T.boss || b.T.elite));
   }
   // mort : l'insecte est projeté, retombe sur le dos et replie ses pattes
-  corpse(b, d) { const T = b.T; b.alive = false; b.dead = true; b.cc = b.c; b.dvv = T.boss ? v3(0, 3, 0) : b.v.clone().multiplyScalar(.4).addScaledVector(d, T.elite ? 2.5 : 4.5).add(v3(0, rnd(2.5, 4.5), 0)); b.v.set(0, 0, 0); b.q0 = b.q.clone(); b.fk = 0; b.sgn = rnd() < .5 ? 1 : -1; b.life = T.boss ? 14 : 6; b.look = null; this.gone.push(b); if (this.gone.length > 22) this.gone.shift(); if (T.boss) { const f = this.g.fx; for (let i = 0; i < 6; i++) setTimeout(() => { const p = b.cc.clone().add(v3(rnd(-2, 2), rnd(-.5, .8), rnd(-2, 2))); f.a.emit(24, p, v3(0, .7, 0), LYMPH); f.a.emit(20, p, v3(0, .8, 0), SHELL); f.ring(p, 3, 4, true, .4); sfx.at('b_die', p, 3, 10, .2); }, i * 170); } }
+  corpse(b, d) { const T = b.T; b.alive = false; b.dead = true; b.cc = b.c; b.dvv = T.boss ? v3(0, 3, 0) : b.v.clone().multiplyScalar(.4).addScaledVector(d, T.elite ? 2.5 : 4.5).add(v3(0, rnd(2.5, 4.5), 0)); b.v.set(0, 0, 0); b.q0 = b.q.clone(); b.fk = 0; b.sgn = rnd() < .5 ? 1 : -1; b.life = T.boss ? 14 : 6; b.look = null; this.gone.push(b); if (this.gone.length > 22) this.gone.shift(); if (T.boss) { const f = this.g.fx; for (let i = 0; i < 6; i++) setTimeout(() => { const p = b.cc.clone().add(v3(rnd(-2, 2), rnd(-.5, .8), rnd(-2, 2))); f.a.emit(24, p, v3(0, .7, 0), LYMPH); f.a.emit(20, p, v3(0, .8, 0), SHELL); f.ring(p, 3, BUG, true, .4); sfx.at('b_die', p, 3, 10, .2); }, i * 170); } }
   fallen(b, dt) {
     b.life -= dt; const s = b.T.s, r = RIG[b.T.sp], rb = r.H * s * .42; b.dvv.y -= 19 * dt; const m = b.dvv.clone().multiplyScalar(dt), l = m.length(), h = this.w.ray(b.cc, m.clone().normalize(), l + rb * .8); if (h) { b.dvv.addScaledVector(h.n, -1.25 * b.dvv.dot(h.n)).multiplyScalar(.55); } else b.cc.add(m); const g = this.w.ray(b.cc.clone().add(v3(0, .3, 0)), v3(0, -1, 0), rb + .32); if (g) { b.cc.y = g.p.y + rb; b.dvv.x *= .8; b.dvv.z *= .8; b.dvv.y = Math.max(b.dvv.y, 0); b.gn = g.n; }
     b.fk = Math.min(b.fk + dt / (b.T.boss ? 1.3 : .45), 1); b.curl = smooth(.35, 1, b.fk) * .92; b.q.copy(b.q0).multiply(new THREE.Quaternion().setFromAxisAngle(v3(0, 0, 1), b.sgn * Math.PI * smooth(0, 1, b.fk))); b.k = b.life < .7 ? Math.max(b.life / .7, .01) : 1; const u = v3(0, 1, 0).applyQuaternion(b.q); b.p.copy(b.cc).addScaledVector(u, -r.H * s * b.k); return b.life > 0;

@@ -8,7 +8,7 @@
 <div id="hud" hidden>
   <div id="score"></div><div id="clock"></div><div id="feed"></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div><div id="speed"></div><div id="scope" hidden><i></i><i></i></div><div id="nums"></div><div id="hit"><i></i><i></i><i></i><i></i></div><div id="pulse"></div><div id="medal"><b></b><span></span></div><div id="dmg"></div><div id="hurt"></div>
-  <div id="mi" hidden></div><div id="heal"><b></b></div>
+  <div id="mi" hidden></div><div id="rd" hidden></div><div id="intro"></div><div id="heal"><b></b></div>
   <div id="msg"><b></b><span></span></div>
   <div id="hp"><b>100</b><div><i></i></div></div><div id="arms"></div><div id="ammo"><b>30</b><span>/ 30</span></div><div id="perf"></div>
 </div>
@@ -19,21 +19,22 @@
     <button id="create" class="big">Créer une partie en ligne</button>
     <form id="joinf"><label for="code">Rejoindre avec un code</label><div><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Rejoindre</button></div></form>
     <div class="row"><button id="solo" class="q">Jouer contre des bots</button><button id="opt" class="q">Réglages</button></div>
-    <div class="row eq"><button id="miss" class="q">Missions</button><button id="kitb" class="q">Armes et skins</button></div>
+    <div class="row eq"><button id="miss" class="q">Mode histoire</button><button id="kitb" class="q">Personnage et armes</button></div>
     <p id="err" role="alert"></p>
     <p class="keys"><span><kbd>Z Q S D</kbd> bouger</span> <span><kbd>Espace</kbd> sauter, 2 fois en l'air</span> <span><kbd>Maj</kbd> courir</span> <span><kbd>C</kbd> s'accroupir, glisser à genoux en courant</span> <span><kbd>X</kbd> s'allonger, plonger en courant</span> <span><kbd>Clic droit</kbd> viser</span> <span><kbd>R</kbd> recharger</span> <span><kbd>1 2</kbd> ou molette : arme</span></p>
   </section>
   <section id="lobby" hidden>
     <div id="codebox"><span>Code de la partie</span><strong id="bigcode"></strong><button id="copy" class="q">Copier le lien</button></div>
     <h2 id="lt">Joueurs</h2><ul id="players"></ul>
+    <h2>Ton personnage</h2><div id="persos" class="persos" role="group" aria-label="Personnage"></div><p class="pdesc"></p>
     <button id="kitb2" class="q">Armes et skins</button>
-    <div id="modes" class="seg two" role="group" aria-label="Mode de jeu"></div>
+    <h2>Mode de jeu</h2><div id="modes" class="seg two" role="group" aria-label="Mode de jeu"></div><p id="mdesc" class="pdesc2"></p>
     <h2 id="ah">Arène</h2><div id="arenas"></div><div id="missions" hidden></div>
-    <div id="hostopt"><label><span id="botst">Bots</span><select id="bots"><option>0</option><option>1</option><option>2</option><option>3</option></select></label><label><span id="lvlt">Niveau des bots</span><select id="lvl"><option value="0">Recrue</option><option value="1">Vétéran</option><option value="2">Élite</option></select></label></div>
+    <div id="hostopt"><label><span id="botst">Bots</span><select id="bots"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label><span id="lvlt">Niveau des bots</span><select id="lvl"><option value="0">Recrue</option><option value="1">Vétéran</option><option value="2">Élite</option></select></label></div>
     <button id="go" class="big">Lancer la partie</button><p id="wait"></p><button id="leave" class="q">Quitter</button>
   </section>
   <section id="pause" hidden><h2>Pause</h2><p id="ptxt"></p><button id="resume" class="big">Reprendre</button><button id="kitb3" class="q">Armes et skins</button><div class="row eq"><button id="opt2" class="q">Réglages</button><button id="quit" class="q">Quitter la partie</button></div></section>
-  <section id="kits" hidden><h2>Armes et skins</h2>
+  <section id="kits" hidden><h2>Personnage</h2><div id="persos2" class="persos" role="group" aria-label="Personnage"></div><p class="pdesc"></p><h2>Armes et skins</h2>
     <div id="ksets" class="seg" role="group" aria-label="Set"></div>
     <div id="kslots" role="group" aria-label="Emplacement"></div>
     <h3 id="kt1"></h3><div id="kguns" class="seg" role="group" aria-labelledby="kt1"></div>
