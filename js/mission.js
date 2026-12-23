@@ -17,7 +17,20 @@ export const TYPES = {
   frelon: { sp: 'guepe', s: 1.9, as: 1.12, al: 1.1, c: 0xffa56a, n: 'la reine des frelons', hp: 4300, v: 9.5, dmg: 38, reach: 2.6, wind: .7, cd: 1.7, heal: 100, rad: 1.1, hl: 1.6, kb: 12, fly: 1, boss: 'Reine des frelons', add: 'guepe', shot: 'dard', ai: 'frelon' },
   ver: { sp: 'ver', s: 3, n: 'le ver de terre', hp: 5600, v: 9, dmg: 36, reach: LONG * .93, wind: .62, wind2: .85, cd: 1.2, heal: 100, rad: 1.2, hl: .3, kb: 11, boss: 'Ver de terre géant', tip: 'Il plonge sous terre : surveille la motte et écarte-toi. Tire quand il est couché.', add: 'ouvriere', shot: 'boue', ai: 'ver' }
 };
+const ZONES = ['Le campement', 'La forêt d\'herbe', 'Le ruisseau', 'Le potager', 'La fourmilière'];
 export const MISSIONS = {
+  jardin: { n: 'La grande traversée', ar: 'jardin', d: 'Dix vagues à travers cinq zones du jardin, jusqu\'à la fourmilière', waves: [
+    { z: 0, o: { ouvriere: 14 }, t: 'Alerte au campement' },
+    { z: 0, o: { ouvriere: 14, guepe: 6 }, t: 'Elles veulent le sucre' },
+    { z: 1, o: { araigneau: 20, nymphe: 6 }, t: 'Embuscade dans l\'herbe' },
+    { z: 1, boss: ['araignee'], o: { araigneau: 8 }, t: 'La mère des herbes' },
+    { z: 2, o: { cracheuse: 10, guepe: 10 }, t: 'Tenir les ponts' },
+    { z: 2, o: { nymphe: 22, ouvriere: 12 }, t: 'Ça sort de l\'eau' },
+    { z: 3, o: { soldat: 8, ouvriere: 20, cracheuse: 5 }, t: 'Le pillage du potager' },
+    { z: 3, boss: ['ver'], o: { nymphe: 8 }, t: 'Entre les carottes' },
+    { z: 4, o: { ouvriere: 26, soldat: 12, cracheuse: 8 }, t: 'Aux portes de la fourmilière' },
+    { z: 4, boss: ['reine'], o: { soldat: 8, ouvriere: 14 }, t: 'La reine du jardin' }
+  ] },
   fourmis: { n: 'La colonne', ar: 'pot', d: 'Huit vagues de fourmis, puis leur reine', waves: [
     { o: { ouvriere: 16 }, t: 'Les éclaireuses' },
     { o: { ouvriere: 18, cracheuse: 5 }, t: 'Jets d\'acide' },
@@ -102,6 +115,7 @@ export class Mission {
     this.zoo = new Zoo(g.scene); const u = $('mi'); u.hidden = false; u.replaceChildren(...['top', 'boss', 'team', 'rev'].map(c => el('div', c))); u.lastChild.append(el('span'), el('div')); u.lastChild.lastChild.append(el('i')); u.lastChild.hidden = true; $('score').hidden = $('clock').hidden = true;
     const sg = new THREE.SphereGeometry(1, 14, 10), M = (c, e, o = 1) => new THREE.MeshStandardMaterial({ color: c, emissive: e, roughness: .15, transparent: o < 1, opacity: o }); this.pm = { acide: M(0xb8e02a, 0x5a8a00, .85), toile: M(0xf4f4f0, 0x555550), dard: M(0x140c06, 0x000000), boue: M(0x3b2415, 0x080402) }; this.pg = { boue: new THREE.IcosahedronGeometry(1, 1), acide: sg, toile: new THREE.IcosahedronGeometry(1, 1), dard: new THREE.ConeGeometry(.5, 5, 8).rotateX(-Math.PI / 2) }; this.gm = new THREE.MeshStandardMaterial({ color: 0x9cc81a, emissive: 0x3c6400, roughness: .06, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }); this.gg = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
     this.wm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { o: { value: 1 } }, vertexShader: 'varying float h;void main(){h=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float o;varying float h;void main(){float a=pow(1.-h,1.6);gl_FragColor=vec4(vec3(1.9,.62,.16)*a*o,a*o);}' }); this.wg = new THREE.CylinderGeometry(1, 1, 1, 64, 1, true).translate(0, .5, 0);
+    this.cap = el('div', 'cap'); u.append(this.cap); const c0 = this.w.cfg.camps?.[0]; if (c0) { this.z = 0; this.zone = v3(...c0); }
     this.ent = null; this.hud();
   }
   get host() { return this.g.isHost; }
@@ -116,7 +130,8 @@ export class Mission {
   // apparition d'un joueur : près des autres, loin des insectes
   place() {
     const W = this.w, P = this.players().map(f => f.p), B = [...this.bugs.values()].map(b => b.b); let best = null, bs = -1e9;
-    for (let i = 0; i < 90; i++) { const p = W.pos(pick(W.goodL)); let s = rnd(2); s -= P.length ? Math.abs(Math.min(...P.map(q => q.distanceTo(p))) - 4) * .8 : Math.hypot(p.x, p.z) * .35; for (const b of B) s += Math.min(b.distanceTo(p) - 13, 0) * 1.6; if (P.some(q => q.distanceTo(p) < 1.5)) s -= 20; if (p.y > 6) s -= 8; if (s > bs) { bs = s; best = p; } } return [best, Math.atan2(best.x, best.z)];
+    if (!P.length && this.zone) return [W.autour(this.zone, 0, 6), this.g.my?.yaw || 0];
+    for (let i = 0; i < 90; i++) { const p = P.length && i % 3 ? W.autour(pick(P), 2, 9) : W.pos(pick(W.goodL)); let s = rnd(2); s -= P.length ? Math.abs(Math.min(...P.map(q => q.distanceTo(p))) - 4) * .8 : Math.hypot(p.x, p.z) * .35; for (const b of B) s += Math.min(b.distanceTo(p) - 13, 0) * 1.6; if (P.some(q => q.distanceTo(p) < 1.5)) s -= 20; if (p.y > 6) s -= 8; if (s > bs) { bs = s; best = p; } } return [best, Math.atan2(best.x, best.z)];
   }
   // entrées : les bords de la map, loin des joueurs
   entry(far = 15) { const W = this.w; this.rim ||= W.goodL.filter(i => { const p = W.pos(i); return !W.inside(p.x, p.z, 4) && p.y < 7; }); const P = this.players(true).map(f => f.p), big = Math.max(...W.goodL.filter((_, i) => i % 50 === 0).map(i => Math.abs(W.pos(i).x))) > 40, L = !big && this.rim.length > 8 ? this.rim : W.goodL; let best = null, bs = -1e9; for (let i = 0; i < (big ? 220 : 40); i++) { const p = W.pos(pick(L)), d = Math.min(200, ...P.map(q => q.distanceTo(p))), s = Math.min(d, far + 6) - Math.max(d - 32, 0) + rnd(9); if (s > bs) { bs = s; best = p; } } return best; }
@@ -125,6 +140,8 @@ export class Mission {
     this.ents = Array.from({ length: Math.min(1 + this.wv, 3) }, () => this.entry()); this.state = 'fight'; this.qt = w.boss ? 2.2 : 1; this.adds = 0; this.tot = this.queue.length;
     this.send({ t: 'mw', w: this.wv, n: this.tot });
   }
+  // grande map : la vague suivante attend l'équipe dans une autre zone
+  marche(z) { this.state = 'marche'; this.t = 110; this.send({ t: 'mz', z }); }
   add(ty, p, d) {
     const T = TYPES[ty], dir = d || flat(this.near(p)?.p.clone().sub(p) || v3(0, 0, -1)).normalize(), q = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-dir.x, -dir.z)), id = this.nid++, hp = Math.round(T.hp * this.D.hp * (T.boss ? this.nj() : 1)); if (T.fly) p = p.clone().add(v3(0, 7, 0));
     this.send({ t: 'bn', b: [id, ty, arr(p), [q.x, q.y, q.z, q.w].map(r3), hp, hp] }); return this.bugs.get(id);
@@ -132,7 +149,8 @@ export class Mission {
   near(p) { let b = null, d = 1e9; for (const f of this.players()) { const q = f.p.distanceTo(p); if (q < d) { d = q; b = f; } } return b; }
   hostTick(dt) {
     if (this.g.phase !== 'play') return; this.sec += dt; this.t -= dt;
-    if (this.state === 'intro' || this.state === 'pause') { if (this.t <= 0) this.next(); }
+    if (this.state === 'intro' || this.state === 'pause') { if (this.t <= 0) { const z = this.M.waves[this.wv + 1].z ?? 0; if (z !== (this.z ?? 0)) this.marche(z); else this.next(); } }
+    else if (this.state === 'marche') { const L = this.players(), h = L.filter(f => f.id < 100); if (this.t <= 0 || (h.length ? h : L).some(f => Math.hypot(f.p.x - this.zone.x, f.p.z - this.zone.z) < 13)) this.next(); }
     else if (this.state === 'fight') {
       if ((this.qt -= dt) <= 0 && this.queue.length && this.bugs.size < CAP) { const ty = this.queue.shift(), T = TYPES[ty]; this.add(ty, (T.boss ? this.entry(18) : pick(this.ents)).clone().add(v3(rnd(-.5, .5), 0, rnd(-.5, .5)))); this.qt = T.boss ? 1.5 : this.M.waves[this.wv].boss ? .9 : rnd(.18, .5) / Math.sqrt(this.nj()); if (rnd() < .06) this.ents[Math.floor(rnd(this.ents.length))] = this.entry(); }
       const w = this.M.waves[this.wv], boss = [...this.bugs.values()].some(b => b.T.boss) || this.queue.some(t => TYPES[t].boss);
@@ -155,7 +173,7 @@ export class Mission {
   near3(f) { if (!f.alive) return null; for (const [id, q] of this.graves) if (id !== f.id && Math.hypot(q.p.x - f.p.x, q.p.z - f.p.z) < REVR && Math.abs(q.p.y - f.p.y) < 1.6) return id; return null; }
   revive(dt) { for (const f of this.players()) { const id = this.near3(f), r = this.rev.get(f.id) || { t: 0 }; this.rev.set(f.id, r); if (id === null || id !== r.id || f.speed() > .7) { r.id = id; r.t = 0; continue; } if ((r.t += dt) < REV) continue; r.t = 0; const v = this.g.fighters.get(id), q = this.graves.get(id); if (!v || v.alive || this.state !== 'fight') continue; v.back = 0; this.send({ t: 'spawn', id, p: arr(q.p), y: f.yaw, hp: Math.round(v.nextMax() * .5) }); } }
   // les bots vont chercher les joueurs tombés quand personne ne les serre de près
-  job(f) { if (!this.graves.size || this.state !== 'fight') return null; let b = null, d = 70; for (const [id, q] of this.graves) { if (id === f.id) continue; const l = q.p.distanceTo(f.p), o = this.players().find(x => x !== f && x.id >= 100 && x.p.distanceTo(q.p) < l); if (l < d && !o) { d = l; b = q; } } if (!b) return null; return { p: b.p, use: d < REVR * .8 }; }
+  job(f) { if (this.state === 'marche' && this.zone) return f.p.distanceTo(this.zone) > 7 ? { p: this.zone } : null; if (!this.graves.size || this.state !== 'fight') return null; let b = null, d = 70; for (const [id, q] of this.graves) { if (id === f.id) continue; const l = q.p.distanceTo(f.p), o = this.players().find(x => x !== f && x.id >= 100 && x.p.distanceTo(q.p) < l); if (l < d && !o) { d = l; b = q; } } if (!b) return null; return { p: b.p, use: d < REVR * .8 }; }
   up(f) { const q = this.graves.get(f.id); if (q) { q.m.removeFromParent(); this.graves.delete(f.id); this.g.fx.ring(f.p, 2.2, f.slot, false, .5); } }
   hurt(f, dmg, by, dir, kb = 0, up = 0, slow = 0) {
     if (!f.alive || f.protect > 0 || this.g.phase !== 'play') return; const a = Math.max(1, Math.round(dmg * this.D.dmg * (1 + .08 * (this.nj() - 1)))), hp = f.hp - a; this.send({ t: 'hp', id: f.id, hp: Math.max(hp, 0), by: by?.id ?? -1, k: 'torso', a }); if (hp <= 0) { this.g.kill(f, by, 'torso', dir); return; }
@@ -176,7 +194,7 @@ export class Mission {
   heal(f, n) { if (!f.alive || f.hp >= f.max) return; const a = Math.min(Math.round(n * this.D.heal), f.max - f.hp); this.send({ t: 'mh', id: f.id, hp: f.hp + a, a }); }
   slay(b, f, d, k = 'torso', a = 0) { if (!b.alive) return; if (f) f.kills++; this.send({ t: 'bk', id: b.id, by: f ? f.id : -1, d: arr(d), k, a }); if (f) this.heal(f, b.T.heal); if (b.T.boss) for (const o of this.players()) this.heal(o, 70); }
   // nouvel arrivant en cours de mission
-  hello(id) { const S = m => this.g.net.to(id, m); S({ t: 'mw', w: this.wv, n: this.tot, late: 1 }); for (const [i, q] of this.graves) S({ t: 'mi', id: i, p: arr(q.p) }); for (const b of this.bugs.values()) S({ t: 'bn', b: [b.id, b.ty, arr(b.p), [b.q.x, b.q.y, b.q.z, b.q.w].map(r3), b.hp, b.max] }); }
+  hello(id) { const S = m => this.g.net.to(id, m); S({ t: 'mw', w: this.wv, n: this.tot, late: 1 }); if (this.state === 'marche') S({ t: 'mz', z: this.z }); for (const [i, q] of this.graves) S({ t: 'mi', id: i, p: arr(q.p) }); for (const b of this.bugs.values()) S({ t: 'bn', b: [b.id, b.ty, arr(b.p), [b.q.x, b.q.y, b.q.z, b.q.w].map(r3), b.hp, b.max] }); }
 
   // ---------- hôte : intelligence ----------
   think(b, dt) {
@@ -311,7 +329,8 @@ export class Mission {
     else if (m.t === 'bp') { const o = vec(m.o), v = vec(m.v); if (!o || !v || !this.pm[m.k]) return; const q = new THREE.Mesh(this.pg[m.k], this.pm[m.k]), s = { acide: .2, toile: .24, dard: .13, boue: .34 }[m.k]; q.scale.setScalar(s); q.position.copy(o); g.scene.add(q); this.proj.set(m.id, { id: m.id, k: m.k, p: o, v, g: +m.g || 0, d: m.d, by: m.by, m: q, t: 0 }); sfx.at({ acide: 'b_spit', boue: 'b_spit', toile: 'b_web', dard: 'b_dart' }[m.k], o, -4, 7, .1); }
     else if (m.t === 'bx') { const p = this.proj.get(m.id); if (p) this.splat(p, null); }
     else if (m.t === 'br') { const p = vec(m.p); if (!p) return; const q = new THREE.Mesh(this.wg, this.wm.clone()); q.position.copy(p); g.scene.add(q); this.waves.push({ p, R: +m.r || 5, sp: +m.v || 12, c: .6, d: m.d, by: m.by, m: q, hit: new Set() }); fx.a.emit(26, p.clone().add(v3(0, .2, 0)), v3(0, .35, 0), DUST); sfx.at('b_slam', p, m.d ? 2 : -3, 9); if (my?.alive) g.shake(clamp(1.6 - my.p.distanceTo(p) / 14, 0, 1.2)); }
-    else if (m.t === 'mw') { this.wv = m.w; this.tot = this.left = m.n; this.state = 'fight'; const w = this.M.waves[m.w]; if (w && !m.late && !w.boss) { H.msg(`Vague ${m.w + 1} sur ${this.M.waves.length}`, w.t || '', true); setTimeout(() => g.phase === 'play' && H.msg(), 2200); sfx.play('b_wave', -9); } this.hud(); }
+    else if (m.t === 'mw') { this.wv = m.w; this.tot = this.left = m.n; this.state = 'fight'; const w = this.M.waves[m.w], zp = this.w.cfg.camps?.[w?.z]; if (zp) { this.z = w.z; this.zone = v3(...zp); } if (w && !m.late && !w.boss) { H.msg(`Vague ${m.w + 1} sur ${this.M.waves.length}`, w.t || '', true); setTimeout(() => g.phase === 'play' && H.msg(), 2200); sfx.play('b_wave', -9); } this.hud(); }
+    else if (m.t === 'mz') { const p = this.w.cfg.camps?.[m.z]; if (!p) return; this.z = m.z; this.zone = v3(...p); this.state = 'marche'; H.msg(ZONES[m.z], 'Avancez jusqu\'au repère', true); setTimeout(() => g.phase === 'play' && H.msg(), 2800); sfx.play('b_wave', -12); this.hud(); }
     else if (m.t === 'mp') { H.msg('Vague repoussée', my && !my.alive ? 'Tu reviens en jeu' : 'La suite arrive', true); setTimeout(() => g.phase === 'play' && H.msg(), 2600); sfx.play('win', -15); this.state = 'pause'; this.hud(); }
     else if (m.t === 'ml') { this.left = m.l; this.hud(); } else if (m.t === 'mi') { const p = vec(m.p), f = g.fighters.get(m.id); if (!p || !f) return; this.graves.get(m.id)?.m.removeFromParent(); const q = this.stele(f); q.position.copy(p); g.scene.add(q); this.graves.set(m.id, { p, m: q }); }
     else if (m.t === 'me') this.over(m);
@@ -334,6 +353,8 @@ export class Mission {
   splat(p, h) { const fx = this.g.fx; this.proj.delete(p.id); p.m.removeFromParent(); fx.b.emit(p.k === 'acide' ? 16 : 0, p.p, v3(0, .5, 0), ACID); if (p.k === 'boue') fx.a.emit(18, p.p, v3(0, .5, 0), BOUE); if (p.k === 'toile') fx.a.emit(16, p.p, v3(0, .3, 0), SILK); sfx.at('b_splat', p.p, -7, 5, .1); if (p.k === 'acide' && h && h.n.y > .6) { const m = new THREE.Mesh(this.gg, this.gm); m.position.copy(h.p).addScaledVector(h.n, .025); m.quaternion.setFromUnitVectors(UP, h.n); m.receiveShadow = true; this.g.scene.add(m); this.pools.push({ p: h.p, r: 1.15, t: 3.6, by: p.by, m }); if (this.pools.length > 16) this.pools.shift().m.removeFromParent(); } else if (p.k === 'dard' && h) fx.impact(h.p, h.n, h.surf); }
   // les joueurs ne traversent pas les insectes
   block(f) { for (const b of this.bugs.values()) { if (b.T.sp === 'ver' && sorti(b) < .3) continue; const T = b.T, H = RIG[T.sp].H * T.s; if (Math.abs(b.p.x - f.p.x) > 6 || f.p.y > b.p.y + H + .5 || f.p.y + 1.7 < b.p.y + (T.fly ? H * .3 : 0)) continue; const d = v3(0, 0, -1).applyQuaternion(b.q), x = f.p.x - b.p.x, z = f.p.z - b.p.z, k = clamp(x * d.x + z * d.z, -T.hl, T.hl), a = x - d.x * k, c = z - d.z * k, l = Math.hypot(a, c), r = T.rad + .3; if (l < r && l > 1e-3) { const q = Math.min(r - l, .09); f.p.x += a / l * q; f.p.z += c / l * q; } } }
+  // repère de la prochaine zone, collé au bord de l'écran quand on lui tourne le dos
+  capT(cam) { const c = this.cap; if (this.state !== 'marche') { c.style.opacity = 0; return; } const d = Math.round(cam.distanceTo(this.zone)), v = this.zone.clone().add(v3(0, 4, 0)).project(this.g.cam); if (v.z > 1) { v.x = v.x > 0 ? -1 : 1; v.y = 0; } const x = clamp(v.x, -.86, .86), y = clamp(v.y, -.6, .7), t = `${ZONES[this.z]} · ${Math.round(d / 2)} cm`; if (c.textContent !== t) c.textContent = t; c.style.opacity = 1; c.style.transform = `translate(${(x + 1) / 2 * innerWidth}px,${(1 - y) / 2 * innerHeight}px) translate(-50%,-50%)`; }
   tick(dt) {
     const g = this.g, cam = g.cam.position; if (this.host) this.hostTick(dt); const S = performance.now();
     for (const b of this.bugs.values()) {
@@ -345,7 +366,7 @@ export class Mission {
     for (const p of [...this.proj.values()]) { p.t += dt; p.v.y -= p.g * dt; const s = p.v.clone().multiplyScalar(dt), l = s.length(), h = this.w.ray(p.p, s.clone().normalize(), l + .1); if (h || p.t > 5) { if (h) p.p.copy(h.p); this.splat(p, h); continue; } p.p.add(s); p.m.position.copy(p.p); p.m.quaternion.setFromUnitVectors(v3(0, 0, -1), p.v.clone().normalize()); if (p.k !== 'dard') { const z = p.k === 'acide' ? .2 : p.k === 'boue' ? .34 : .24; p.m.scale.set(z * .9, z * .9, z * 1.5); (p.k === 'acide' ? g.fx.b : g.fx.a).emit(1, p.p, v3(0, .1, 0), p.k === 'acide' ? ACID : p.k === 'boue' ? BOUE : SILK); } }
     for (const q of this.pools) { q.t -= dt; const k = Math.min((3.6 - q.t) * 5, 1) * Math.min(q.t * 1.5, 1); q.m.scale.setScalar(Math.max(q.r * k, .01)); if (q.t <= 0) q.m.removeFromParent(); } this.pools = this.pools.filter(q => q.t > 0);
     for (const w of this.waves) { w.c += w.sp * dt; const k = w.c / w.R; w.m.scale.set(w.c, .85 * (1 - k * .5), w.c); w.m.material.uniforms.o.value = clamp((1 - k) * 2.4, 0, 1); if (k >= 1) { w.m.removeFromParent(); w.m.material.dispose(); w.end = true; } } this.waves = this.waves.filter(w => !w.end);
-    const Z = this.zoo; Z.begin(); for (const L of [this.bugs.values(), this.gone]) for (const b of L) { const d = cam.distanceTo(b.p), f = { ver: 99, fourmi: 6, cafard: 26, araignee: 24, guepe: 11 }[b.T.sp] * b.T.s; Z.draw(b, dt, this.w, d < 32, d > f); } Z.end(); this.hudT = (this.hudT || 0) - dt; if (this.hudT <= 0) { this.hudT = .2; this.bars(); } this.soin(dt);
+    this.capT(cam); const Z = this.zoo; Z.begin(); for (const L of [this.bugs.values(), this.gone]) for (const b of L) { const d = cam.distanceTo(b.p), f = { ver: 99, fourmi: 6, cafard: 26, araignee: 24, guepe: 11 }[b.T.sp] * b.T.s; Z.draw(b, dt, this.w, d < 32, d > f); } Z.end(); this.hudT = (this.hudT || 0) - dt; if (this.hudT <= 0) { this.hudT = .2; this.bars(); } this.soin(dt);
   }
   // mottes et poussière du ver
   terre(b, dt) { const fx = this.g.fx, p = b.p; if (b.st !== b.vt) { b.vt = b.st; if (b.st === 'emerge' || b.st === 'plonge') { fx.a.emit(60, p.clone().add(v3(0, .5, 0)), v3(0, 1.4, 0), { ...BOUE, s0: .22, s1: .1, life: 1.2, v0: 3, v1: 11 }); fx.a.emit(20, p, v3(0, .5, 0), DUST); sfx.at('b_slam', p, 2, 12); if (this.g.my?.alive) this.g.shake(clamp(1.8 - this.g.my.p.distanceTo(p) / 12, 0, 1.3)); } } if (b.st === 'under' || b.st === 'wind') { if (rnd() < dt * 50) fx.a.emit(b.st === 'wind' ? 3 : 1, p.clone().add(v3(rnd(-1, 1), .4, rnd(-1, 1))), v3(0, 1, 0), { ...BOUE, v1: 5 }); if ((b.vr = (b.vr || 0) - dt) <= 0) { b.vr = .22; sfx.at('b_step', p, 0, 9, .2); } } }
@@ -355,7 +376,7 @@ export class Mission {
   voice(b, dt) { const me = this.g.my; if (!me || (b.vo = (b.vo ?? rnd(2)) - dt) > 0) return; const d = me.vis.distanceTo(b.p), T = b.T; if (T.fly) { b.vo = .32; if (d < 30) sfx.at('b_buzz', b.p, T.boss ? 0 : -9, 3.5, b.st === 'charge' || b.st === 'wind' ? .02 : .07); return; } if (b.speed() > 1 && d < 20) { b.vo = T.boss ? .16 : .24; sfx.at('b_step', b.p, T.boss ? -4 : -15, T.boss ? 7 : 3, .2); if (rnd() < .05) sfx.at('b_chit', b.p, T.boss ? 0 : -12, 5, .15); } else b.vo = .3; if (b.st !== b.vs) { b.vs = b.st; if (b.st === 'roar') sfx.at('b_roar', b.p, 3, 12); else if (b.st === 'wind' || b.st === 'rear') sfx.at('b_hiss', b.p, 0, 9); } }
 
   // ---------- affichage ----------
-  hud() { const [t, b, m] = $('mi').children, w = this.M.waves[Math.max(this.wv, 0)]; t.replaceChildren(el('b', '', this.M.n), el('span', '', this.wv < 0 ? 'Prépare-toi' : `Vague ${this.wv + 1} sur ${this.M.waves.length}`), el('span', '', this.state === 'fight' && !w.boss ? `${this.left} ennemi${this.left > 1 ? 's' : ''}` : '')); const B = [...this.bugs.values()].filter(b => b.T.boss); b.replaceChildren(...B.map(x => { const d = el('div'); d.append(el('span', '', x.T.boss), el('div')); d.lastChild.append(el('i')); d.dataset.i = x.id; return d; })); this.bars(); }
+  hud() { const [t, b, m] = $('mi').children, w = this.M.waves[Math.max(this.wv, 0)]; t.replaceChildren(el('b', '', this.M.n), el('span', '', this.wv < 0 ? 'Prépare-toi' : this.state === 'marche' ? 'En route' : `Vague ${this.wv + 1} sur ${this.M.waves.length}`), el('span', '', this.state === 'fight' && !w.boss ? `${this.left} ennemi${this.left > 1 ? 's' : ''}` : '')); const B = [...this.bugs.values()].filter(b => b.T.boss); b.replaceChildren(...B.map(x => { const d = el('div'); d.append(el('span', '', x.T.boss), el('div')); d.lastChild.append(el('i')); d.dataset.i = x.id; return d; })); this.bars(); }
   bars() {
     const [, b, m] = $('mi').children; for (const d of b.children) { const x = this.bugs.get(+d.dataset.i); if (x) d.lastChild.firstChild.style.width = clamp(x.hp / x.max * 100, 0, 100) + '%'; }
     const F = this.players(true); if (m.children.length !== F.length) m.replaceChildren(...F.map(f => { const d = el('div'); d.append(el('span', '', f.name), el('em'), el('div')); d.lastChild.append(el('i')); d.lastChild.firstChild.style.background = COLORS[f.slot]; return d; })); F.forEach((f, i) => { const d = m.children[i]; d.className = f.alive ? '' : 'no'; d.children[1].textContent = f.kills; d.lastChild.firstChild.style.width = (f.alive ? f.hp / f.max * 100 : 0) + '%'; });

@@ -1,6 +1,6 @@
 // Entrée en scène (les géants rétrécissent) et mode Recherche et destruction.
 import * as THREE from 'three';
-import { R, COLORS, v3, lerp, clamp, damp, smooth, rnd, pick, fwd, tlog } from './core.js';
+import { R, TEST, COLORS, v3, lerp, clamp, damp, smooth, rnd, pick, fwd, tlog } from './core.js';
 import { bx, cy, tor, fuse, PLAST } from './classes.js'; import { sfx } from './sfx.js';
 const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const vec = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? v3(...a) : null, arr = v => [v.x, v.y, v.z].map(x => Math.round(x * 100) / 100);
@@ -28,7 +28,7 @@ export class Intro {
   }
   cam(c, dt) {
     const o = this.L[0], my = this.g.my, k = clamp((this.t - 1.05) / 1.25, 0, 1), h = smooth(2.35, INTRO - .1, this.t), eye = v3(o.b.x, o.b.y + my.C.s * R.EYE, o.b.z), W = this.g.world;
-    const A = this.out.clone().multiplyScalar(this.edge - 17).setY(17).addScaledVector(this.side, 5), tg = o.f.vis.clone(); tg.y += lerp(29, 1, smooth(0, 1, k)); const B = o.b.clone().addScaledVector(this.out, -4.5).add(v3(0, 3.2, 0)); if (!W.see(eye, B)) B.copy(o.b).add(v3(0, 5, 0)).addScaledVector(this.out, -.8);
+    const A = this.out.clone().multiplyScalar(this.edge - 17).setY(17).addScaledVector(this.side, 5), tg = o.f.vis.clone(); { const g = BIGK ** (1 - Math.pow(k, .8)); tg.y += g * (1.35 - .5 * k) + Math.sin(k * Math.PI) * g * .2; } const B = o.b.clone().addScaledVector(this.out, -4.5).add(v3(0, 3.2, 0)); if (!W.see(eye, B)) B.copy(o.b).add(v3(0, 5, 0)).addScaledVector(this.out, -.8);
     const P = A.lerp(B, smooth(.3, 1, k)); P.lerp(eye, h); c.position.copy(P); if (h > .55 && !this.gh) { this.gh = true; my.model?.ghost(true); } const m = new THREE.Matrix4().lookAt(P, tg, v3(0, 1, 0)), q = new THREE.Quaternion().setFromRotationMatrix(m); q.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, this.yaw, 0, 'YXZ')), smooth(.15, .9, h)); c.quaternion.copy(q); const fv = lerp(58, this.g.fov0(), h); if (Math.abs(c.fov - fv) > .01) { c.fov = fv; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
   end() { const g = this.g; for (const o of this.L) { const f = o.f; f.crouch = 0; f.grounded = true; f.eye = R.EYE * o.s; if (f.alive) f.vis.copy(f.p); if (f.model) { f.model.g.scale.setScalar(o.s); f.model.g.rotation.x = 0; if (f === g.my) f.model.ghost(true); } } $('intro').textContent = ''; $('hud').classList.remove('ent'); g.intro = null; }
@@ -80,7 +80,7 @@ export class RD {
   }
   apply(m) {
     const g = this.g, H = g.ui, my = g.my;
-    if (m.t === 'rr') { this.n = m.n; this.atk = m.a; this.sc = m.sc; this.st = 'freeze'; this.t = m.s; this.bomb = null; this.pet.visible = false; g.frozen = true; for (const d of g.dead) d.remove(); g.dead = []; const S = (m.si || []).map(vec); if (S.length === 2 && S.every(Boolean)) { this.sites = S; if (!this.mk.length) this.mk = ['A', 'B'].map(disc); this.mk.forEach((d, i) => { d.position.copy(S[i]).add(v3(0, .06, 0)); g.scene.add(d); }); } const a = my?.team === this.atk; H.msg(`Manche ${m.n}`, a ? 'Tu attaques : pose le pétard sur A ou B' : 'Tu défends : empêche-les de poser le pétard', true); }
+    if (TEST) tlog('RD', JSON.stringify(m).slice(0, 160)); if (m.t === 'rr') { this.n = m.n; this.atk = m.a; this.sc = m.sc; this.st = 'freeze'; this.t = m.s; this.bomb = null; this.pet.visible = false; g.frozen = true; for (const d of g.dead) d.remove(); g.dead = []; const S = (m.si || []).map(vec); if (S.length === 2 && S.every(Boolean)) { this.sites = S; if (!this.mk.length) this.mk = ['A', 'B'].map(disc); this.mk.forEach((d, i) => { d.position.copy(S[i]).add(v3(0, .06, 0)); g.scene.add(d); }); } const a = my?.team === this.atk; H.msg(`Manche ${m.n}`, a ? 'Tu attaques : pose le pétard sur A ou B' : 'Tu défends : empêche-les de poser le pétard', true); }
     else if (m.t === 'rg') { this.st = 'live'; this.t = m.s; g.frozen = false; H.msg(); sfx.play('go', -12); }
     else if (m.t === 'rp') { const p = vec(m.p); if (!p) return; this.bomb = { p, i: m.i }; this.t = m.s; this.tk = 0; this.pet.position.copy(p); this.pet.visible = true; H.msg('Pétard posé', `Sur le site ${'AB'[m.i]}`, true); setTimeout(() => this.st === 'live' && H.msg(), 2200); sfx.play('b_wave', -12); }
     else if (m.t === 'rx') { this.bomb = null; this.pet.visible = false; }

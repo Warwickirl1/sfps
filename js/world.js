@@ -22,11 +22,11 @@ function baked(m) {
 }
 
 export class World {
-  async load(name, renderer, onp) {
+  async load(name, renderer, onp, L = {}) {
     const base = 'assets/arenas/' + name; this.name = name;
     const cfg = this.cfg = await (await fetch(base + '.json')).json();
-    const [g, lm, hdr] = await Promise.all([colis(base + '.bin', onp), texl.loadAsync(base + '_light.webp'), new HDRLoader().loadAsync('assets/' + cfg.hdri + '.hdr')]);
-    lm.flipY = false; lm.channel = 1; lm.colorSpace = THREE.SRGBColorSpace; lm.anisotropy = 4;
+    const [g, lm, hdr] = await Promise.all([colis(base + '.bin', onp), cfg.secteurs ? null : texl.loadAsync(base + '_light.webp'), new HDRLoader().loadAsync('assets/' + cfg.hdri + '.hdr')]);
+    if (lm) lumiere(lm); this.rd = renderer; this.L = L;
     hdr.mapping = THREE.EquirectangularReflectionMapping; this.hdr = hdr; this.lm = lm;
     this.group = new THREE.Group(); this.mats = new Set(); const cols = [], walk = [];
     g.scene.updateMatrixWorld(true);
@@ -37,6 +37,7 @@ export class World {
       const id = o.name.startsWith('COL_') || nm.startsWith('COL_') ? 'col' : (o.name + nm).includes('Foliage') ? 'fol' : 'st';
       if (/^WALK_/.test(o.name) || /^WALK_/.test(o.parent?.name || '')) { walk.push([(o.name.startsWith('WALK_') ? o.name : o.parent.name).slice(5).split(/[._]/)[0], o.geometry]); continue; }
       if (id === 'col') { cols.push([(o.name.startsWith('COL_') ? o.name : nm).slice(4).split(/[._]/)[0], o.geometry]); continue; }
+      if (cfg.secteurs) { this.loin(o); continue; }
       const m = o.material; this.mats.add(m); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
       for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;
       if (id === 'st') { m.lightMap = lm; m.lightMapIntensity = Math.PI * cfg.lm; baked(m); o.castShadow = o.receiveShadow = true; }
@@ -46,9 +47,28 @@ export class World {
     // deux collisions : les balles touchent la vraie forme (C), les joueurs marchent sur des murs verticaux et des sols plats (W)
     this.C = merge(cols); this.W = walk.length ? merge(walk) : this.C; this.bvh = this.C.bvh; this.cg = this.C.g; this.surf = this.C.surf;
     const b = cfg.bounds; this.b = b.r ? { r: b.r } : { x0: b.min[0], x1: b.max[0], z0: -b.max[1], z1: -b.min[1] };
-    const t0 = performance.now(); this.buildNav(); tlog('NAV ms', Math.round(performance.now() - t0)); return this;
+    const t0 = performance.now(); this.buildNav(); tlog('NAV ms', Math.round(performance.now() - t0)); if (cfg.secteurs) await this.suivre(cfg.spawns[0][0], true); return this;
   }
-  dispose() { this.group.traverse(o => o.geometry?.dispose()); for (const m of this.mats) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) m[k]?.dispose(); m.dispose(); } this.lm.dispose(); this.hdr.dispose(); this.C.g.dispose(); this.W.g.dispose(); }
+  dispose() { this.group.traverse(o => o.geometry?.dispose()); for (const m of this.mats) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) m[k]?.dispose(); m.dispose(); } this.mort = true; for (const s of this.sect || []) { if (s.g) this.vide(s); for (const q of s.far) q.material.dispose(); } this.lm?.dispose(); this.hdr.dispose(); this.C.g.dispose(); this.W.g.dispose(); }
+  // ---------- grande map : le décor détaillé n'est chargé qu'autour du joueur, le reste est une version lointaine légère ----------
+  loin(o) {
+    const c = this.cfg, i = +(o.name + ' ' + (o.parent?.name || '')).match(/Loin_(\d)/)[1], m = o.material, S = this.sect ||= Array.from({ length: c.secteurs.length + 1 }, (_, k) => ({ i: k, x0: k ? c.secteurs[k - 1] : -1e9, x1: c.secteurs[k] ?? 1e9, far: [], g: null, w: null }));
+    (this.sm ||= new Map()).set(m.name, m); this.mats.add(m); for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;
+    const g = o.geometry, u = g.attributes._lum, n = g.attributes.normal, C = new Float32Array(u.count * 3), k = c.lm * this.L.lm, s = v3(...c.sun_dir).normalize().negate(), e = c.sun / Math.PI * .6;
+    for (let j = 0; j < u.count; j++) { const d = Math.max(0, n.getX(j) * s.x + n.getY(j) * s.y + n.getZ(j) * s.z) * e; for (let q = 0; q < 3; q++) C[j * 3 + q] = u.getComponent(j, q) ** 2.2 * k + c.sun_color[q] * d; }
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.deleteAttribute('_lum'); const q = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: m.map, color: m.color, vertexColors: true })); q.matrixAutoUpdate = false; S[i].far.push(q); this.group.add(q);
+  }
+  suivre(x, first) {
+    const a = []; for (const s of this.sect) { const d = Math.max(s.x0 - x, x - s.x1, 0); if (d < 38 && !s.g && !s.w) a.push(s.w = this.detail(s).finally(() => { s.w = null; })); else if (d > 72 && s.g && !first) this.vide(s); } return Promise.all(a);
+  }
+  async detail(s) {
+    const b = `assets/arenas/${this.name}_${s.i}`, [g, lm] = await Promise.all([colis(b + '.bin'), texl.loadAsync(b + '_light.webp')]); if (this.mort) return lm.dispose(); lumiere(lm); const G = new THREE.Group(), L = []; s.lm = lm; s.m = []; g.scene.updateMatrixWorld(true); g.scene.traverse(o => o.isMesh && L.push(o));
+    for (const o of L) { o.geometry.applyMatrix4(o.matrixWorld); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); const m = this.sm.get(o.material.name).clone(); m.lightMap = lm; m.lightMapIntensity = Math.PI * this.cfg.lm * this.L.lm; baked(m); s.m.push(m); o.material = m; o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.updateMatrix(); for (const q of morceaux(o, 16)) { q.layers.enable(FIXE); G.add(q); } }
+    this.rd.initTexture(lm); if (this.prep) await this.prep(G); if (this.mort) { lm.dispose(); return; } s.g = G; this.group.add(G); for (const q of s.far) q.visible = false; this.neuf?.(); tlog('SECTEUR', s.i, 'chargé');
+  }
+  vide(s) { s.g.traverse(o => o.geometry?.dispose()); s.g.removeFromParent(); s.g = null; s.lm.dispose(); for (const m of s.m) m.dispose(); for (const q of s.far) q.visible = true; if (!this.mort) this.neuf?.(); tlog('SECTEUR', s.i, 'retiré'); }
+  // case praticable au hasard autour d'un point
+  autour(p, a, b) { for (let i = 0; i < 6; i++) { const t = Math.random() * 6.283, r = a + Math.random() * (b - a), q = _p2.set(p.x + Math.cos(t) * r, p.y, p.z + Math.sin(t) * r); if (!this.inside(q.x, q.z, 1)) continue; const c = this.cell(q, true); if (c >= 0) return this.pos(c); } return this.pos(this.goodL[Math.floor(Math.random() * this.goodL.length)]); }
   inside(x, z, m = 0) { const b = this.b; return b.r ? x * x + z * z < (b.r - m) ** 2 : x > b.x0 + m && x < b.x1 - m && z > b.z0 + m && z < b.z1 - m; }
   bound(p, v) {
     const b = this.b;
@@ -134,7 +154,8 @@ export class World {
   }
 }
 const _r = new THREE.Ray(), _a = v3(), _b = v3(), _c = v3(), _n = v3(), _s = new THREE.Line3(), _bx = new THREE.Box3(), DOWN = v3(0, -1, 0);
-const _p = v3(), UP = v3(0, 1, 0), FEET = [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3], [.21, .21], [-.21, .21], [.21, -.21], [-.21, -.21]], DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const lumiere = t => { t.flipY = false; t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const _p2 = v3(), _p = v3(), UP = v3(0, 1, 0), FEET = [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3], [.21, .21], [-.21, .21], [.21, -.21], [-.21, -.21]], DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 // fichier allégé (tools/alleger.py) : gzip, nombres sur 16 bits rangés en écarts
 export async function colis(url, onp) {
   const r = await fetch(url); if (!r.ok) throw new Error('Fichier introuvable : ' + url); const tot = +r.headers.get('content-length') || 0; let n = 0;
