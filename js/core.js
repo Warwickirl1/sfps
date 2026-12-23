@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export const Q = new URLSearchParams(location.search);
 export const TEST = Q.has('test');
 export const R = {
-  MAX: 8, SCORE: 10, RESPAWN: 2.6, PROTECT: 1.0, COUNTDOWN: 3, END: 9, WAIT: 25,
+  MAX: 8, SCORE: 10, RESPAWN: 2.6, KILLCAM: 4.7, PROTECT: 1.0, COUNTDOWN: 3, END: 9, WAIT: 25,
   RUN: 6.0, SPRINT: 8.8, SLIDE: 12.6, WALK: 2.7, CROUCH: 2.5, ADS_K: .68, ACCEL: 9.5, FRICTION: 8, STOP: 2.4, AIR_ACCEL: 14, AIR_CAP: 1.5, GRAVITY: 19, JUMP: 6.5, JUMP2: 6.2,
   EYE: 1.64, EYE_C: 1.12, EYE_S: 1.0, EYE_P: .42, PRONE: 1.5, H_P: .68, STEP_P: .2, RADIUS: .34, STEP: .42,
   SWAP: .36,

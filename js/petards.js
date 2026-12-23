@@ -23,11 +23,15 @@ export class Petards {
       q.m.position.copy(q.p); q.m.quaternion.setFromUnitVectors(v3(0, 0, -1), q.v.clone().normalize()); q.m.rotateX(q.a + q.t * 9); g.fx.b.emit(1, q.p, d.clone().negate(), SPARK); if (rnd() < .6) g.fx.a.emit(1, q.p, v3(0, .2, 0), FUME); return true;
     });
   }
+  eclat(u, p) {
+    const g = this.g, B = WEAPONS[13].boum;
+    g.fx.b.emit(55, u, v3(0, .7, 0), FEU); g.fx.a.emit(26, u, v3(0, .8, 0), NUEE); g.fx.a.emit(46, u, v3(0, .8, 0), PAPIER); g.fx.ring(u, B.r, 3, true, .35); g.fx.ring(p, B.r * 1.15, 3, false, .45);
+    g.flash.color.set(0xff8a38); g.flash.position.copy(u); g.flash.intensity = 90; sfx.at('boum', p, 2, 12, .08);
+  }
   // chez tout le monde : lumière, bruit, papier rouge, et le souffle qui soulève celui qui a tiré
   blast(f, p) {
     const g = this.g, my = g.my, B = WEAPONS[13].boum, u = p.clone().add(v3(0, .2, 0)); for (const q of this.l) if (q.f === f && !q.own && q.p.distanceTo(p) < 9) { q.m.removeFromParent(); q.t = 99; } this.l = this.l.filter(q => q.t < 99);
-    g.fx.b.emit(55, u, v3(0, .7, 0), FEU); g.fx.a.emit(26, u, v3(0, .8, 0), NUEE); g.fx.a.emit(46, u, v3(0, .8, 0), PAPIER); g.fx.ring(u, B.r, 3, true, .35); g.fx.ring(p, B.r * 1.15, 3, false, .45);
-    g.flash.color.set(0xff8a38); g.flash.position.copy(u); g.flash.intensity = 90; sfx.at('boum', p, 2, 12, .08); if (my?.alive) g.shake(clamp(1.5 - my.p.distanceTo(p) / 11, 0, 1.2));
+    this.eclat(u, p); if (my?.alive) g.shake(clamp(1.5 - my.p.distanceTo(p) / 11, 0, 1.2));
     if (f && f.kind !== 'remote' && f.alive) { const d = v3(f.p.x, f.p.y + .9, f.p.z).sub(p), l = d.length(); if (l < B.r) { d.normalize().multiplyScalar(9 * (1 - l / B.r * .6)); f.v.x += d.x; f.v.z += d.z; f.v.y = Math.max(f.v.y, 4.5 + d.y * .45); f.grounded = false; f.slide = 0; } }
   }
 }

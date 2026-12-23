@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>SFPS : Small First Person Shooter</title><meta name="viewport" content="width=device-width">
 <meta name="description" content="Un FPS en ligne où l'on mesure 9 mm : bureau de collégien, assiette pleine, pot de fleurs, table de cuisine.">
-<link rel="stylesheet" href="style.css?v=14a91141">
-<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/","three-mesh-bvh":"./lib/three-mesh-bvh.js","./js/actors.js":"./js/actors.js?v=87e4e3cb","./js/bugs.js":"./js/bugs.js?v=96f2a5cd","./js/classes.js":"./js/classes.js?v=40facc6b","./js/core.js":"./js/core.js?v=cd0c997b","./js/entree.js":"./js/entree.js?v=2eaa9cb8","./js/fighter.js":"./js/fighter.js?v=c6f227b3","./js/fx.js":"./js/fx.js?v=700e8499","./js/guns.js":"./js/guns.js?v=3c802d43","./js/kits.js":"./js/kits.js?v=451739a1","./js/main.js":"./js/main.js?v=e94ce271","./js/mission.js":"./js/mission.js?v=560843c0","./js/modes.js":"./js/modes.js?v=d637e502","./js/net.js":"./js/net.js?v=32a9dd96","./js/nuit.js":"./js/nuit.js?v=f7d7746c","./js/ombres.js":"./js/ombres.js?v=10147e8d","./js/persos.js":"./js/persos.js?v=0e6d911e","./js/petards.js":"./js/petards.js?v=86f1ed6a","./js/sfx.js":"./js/sfx.js?v=3fa5294d","./js/skins.js":"./js/skins.js?v=405d42e8","./js/test.js":"./js/test.js?v=e499e3b0","./js/touches.js":"./js/touches.js?v=714f9158","./js/ver.js":"./js/ver.js?v=135f231e","./js/world.js":"./js/world.js?v=dd16ccd6"}}</script>
+<link rel="stylesheet" href="style.css?v=11008667">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/","three-mesh-bvh":"./lib/three-mesh-bvh.js","./js/actors.js":"./js/actors.js?v=21afdd1b","./js/bugs.js":"./js/bugs.js?v=96f2a5cd","./js/classes.js":"./js/classes.js?v=57877732","./js/core.js":"./js/core.js?v=bd5908b3","./js/entree.js":"./js/entree.js?v=2eaa9cb8","./js/fighter.js":"./js/fighter.js?v=c6f227b3","./js/fx.js":"./js/fx.js?v=b4374b44","./js/guns.js":"./js/guns.js?v=3c802d43","./js/image.js":"./js/image.js?v=a487b385","./js/kits.js":"./js/kits.js?v=451739a1","./js/main.js":"./js/main.js?v=aaab9145","./js/mission.js":"./js/mission.js?v=13398f6a","./js/modes.js":"./js/modes.js?v=d637e502","./js/net.js":"./js/net.js?v=32a9dd96","./js/nuit.js":"./js/nuit.js?v=9ee7a362","./js/ombres.js":"./js/ombres.js?v=9dd9d9a6","./js/persos.js":"./js/persos.js?v=0e6d911e","./js/petards.js":"./js/petards.js?v=1ff4b5f5","./js/plastique.js":"./js/plastique.js?v=69dd8e6d","./js/rejeu.js":"./js/rejeu.js?v=8dbd9f35","./js/sang.js":"./js/sang.js?v=2e3476d2","./js/sfx.js":"./js/sfx.js?v=d99b85b2","./js/skins.js":"./js/skins.js?v=405d42e8","./js/test.js":"./js/test.js?v=e499e3b0","./js/touches.js":"./js/touches.js?v=a6e0dcf2","./js/ver.js":"./js/ver.js?v=135f231e","./js/world.js":"./js/world.js?v=669b1250"}}</script>
 <script src="lib/peerjs.min.js"></script></head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
   <div id="score"></div><div id="clock"></div><div id="feed"></div>
-  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="speed"></div><div id="scope" hidden><i></i><i></i></div><div id="nums"></div><div id="hit"><i></i><i></i><i></i><i></i></div><div id="pulse"></div><div id="medal"><b></b><span></span></div><div id="dmg"></div><div id="hurt"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="kcam" hidden><p><small>Kill cam</small><b></b><i></i></p><u>Espace : passer</u></div><div id="speed"></div><div id="scope" hidden><i></i><i></i></div><div id="nums"></div><div id="hit"><i></i><i></i><i></i><i></i></div><div id="pulse"></div><div id="medal"><b></b><span></span></div><div id="dmg"></div><div id="hurt"></div>
   <div id="mi" hidden></div><div id="rd" hidden></div><div id="intro"></div><div id="heal"><b></b></div>
   <div id="msg"><b></b><span></span></div>
   <div id="hp"><b>100</b><div><i></i></div></div><div id="arms"></div><div id="ammo"><b>30</b><span>/ 30</span></div><div id="perf"></div>
@@ -52,4 +52,4 @@
     <div class="row eq"><button id="treset" class="q">Touches d'origine</button><button id="tback" class="q">Retour</button></div></section>
 </main>
 <div id="load"><b>SFPS</b><div><i></i></div><span>Chargement</span></div>
-<script type="module" src="js/main.js?v=e94ce271"></script></body></html>
+<script type="module" src="js/main.js?v=aaab9145"></script></body></html>
