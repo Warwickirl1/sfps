@@ -1,7 +1,7 @@
 // Insectes : pièces modélisées dans Blender, pattes posées au sol par calcul, dessin groupé par pièce.
 // Repère d'un insecte : avant = -Z, haut = +Y, origine au sol sous le corps.
 import { MOBILE } from './ombres.js'; import * as THREE from 'three';
-import { gltf, texl } from './world.js'; import { Vers, hitVer } from './ver.js';
+import { colis, texl } from './world.js'; import { Vers, hitVer } from './ver.js';
 import { v3, lerp, clamp, smooth, damp, rnd, toward, R } from './core.js';
 const SP = ['fourmi', 'cafard', 'araignee', 'guepe'], X = v3(1, 0, 0), Y = v3(0, 1, 0), Z = v3(0, 0, 1);
 const MAX = { femur: 420, tibia: 420, tarsus: 420, scape: 120, funicle: 120, antenne: 240, mandR: 70, mandL: 70, aile: 120, ailb: 120 };
@@ -33,7 +33,7 @@ function wingGeo(l, w, y0) { const g = new THREE.PlaneGeometry(1, 1, 8, 4), p = 
 let loadP = null;
 export const loadBugs = () => loadP ||= Promise.all(SP.map(async n => {
   const T = (k, s) => { const t = texl.load(`assets/bugs/${n}_${k}.webp`); t.flipY = false; if (s) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const s = (await gltf.loadAsync(`assets/bugs/${n}.glb`)).scene, orm = T('orm'), o = { map: T('albedo', true), normalMap: T('normal'), roughnessMap: orm, aoMap: orm, roughness: 1, metalness: 0 }; s.updateMatrixWorld(true);
+  const s = (await colis(`assets/bugs/${n}.bin`)).scene, orm = T('orm'), o = { map: T('albedo', true), normalMap: T('normal'), roughnessMap: orm, aoMap: orm, roughness: 1, metalness: 0 }; s.updateMatrixWorld(true);
   const m = n === 'cafard' || n === 'fourmi' ? new THREE.MeshPhysicalMaterial({ ...o, clearcoat: n === 'cafard' ? .55 : .3, clearcoatRoughness: .22 }) : new THREE.MeshStandardMaterial(o); const g = G[n] = { m, parts: {} };
   s.traverse(q => { if (q.isMesh) { q.geometry.applyMatrix4(q.matrixWorld); g.parts[q.name] = q.geometry; } });
   if (n === 'guepe' || n === 'cafard') { const w = new THREE.MeshPhysicalMaterial({ map: wingTex(n), transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: .22, metalness: 0, iridescence: .9, iridescenceIOR: 1.5, iridescenceThicknessRange: [180, 420] }); g.wm = w; if (n === 'guepe') { g.parts.aile = wingGeo(2.5, 1.0, .25); g.parts.ailb = wingGeo(1.7, .8, .25); } else g.parts.aile = wingGeo(5.2, 3.6, .16); }

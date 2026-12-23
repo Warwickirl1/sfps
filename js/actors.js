@@ -1,6 +1,6 @@
 // Fusil, vue à la première personne et soldat animé.
 import * as THREE from 'three';
-import { gltf, tex } from './world.js';
+import { colis, tex } from './world.js';
 import { R, WEAPONS, v3, lerp, clamp, smooth, toward, wrap, rnd, damp, key, rad, COLORS } from './core.js';
 import { bake, skinMat } from './skins.js'; import { mobile, MOBILE } from './ombres.js'; import { Q } from './core.js'; import { CLASSES, figGeo, handCol, bx, bl, fuse, PLAST, Shatter, pieces } from './classes.js'; import { toySets } from './guns.js';
 const E = (x, y, z) => new THREE.Euler(x, y, z, 'YXZ'), qE = (x, y, z) => new THREE.Quaternion().setFromEuler(E(x, y, z));
@@ -8,7 +8,7 @@ const X = v3(1, 0, 0), Y = v3(0, 1, 0), BACK = v3(0, 0, 1);
 let G = {}, M = {};
 const GH = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export async function loadActors() {
-  const [s, r, l, a, b] = await Promise.all(['soldier', 'rifle', 'rifle_lo', 'arms', 'arms_lo'].map(n => gltf.loadAsync(`assets/models/${n}.glb`)));
+  const [s, r, l, a, b] = await Promise.all(['soldier', 'rifle', 'rifle_lo', 'arms', 'arms_lo'].map(n => colis(`assets/models/${n}.bin`)));
   G = { soldier: s.scene, rifle: r.scene, lo: l.scene, arms: a.scene, armslo: b.scene }; for (const k of ['rifle', 'lo', 'arms', 'armslo']) bake(G[k]);
   for (const t of ['gun', 'soldier', 'arms']) { const orm = tex(t + '_orm.webp'); M[t] = new THREE.MeshStandardMaterial({ map: tex(t + '_albedo.webp', true), normalMap: tex(t + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1 }); }
   // plastique vert d'un seul bloc : le relief du modèle reste, les couleurs disparaissent
