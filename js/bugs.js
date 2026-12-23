@@ -1,13 +1,14 @@
 // Insectes : pièces modélisées dans Blender, pattes posées au sol par calcul, dessin groupé par pièce.
 // Repère d'un insecte : avant = -Z, haut = +Y, origine au sol sous le corps.
 import { MOBILE } from './ombres.js'; import * as THREE from 'three';
-import { gltf, texl } from './world.js';
+import { gltf, texl } from './world.js'; import { Vers, hitVer } from './ver.js';
 import { v3, lerp, clamp, smooth, damp, rnd, toward, R } from './core.js';
 const SP = ['fourmi', 'cafard', 'araignee', 'guepe'], X = v3(1, 0, 0), Y = v3(0, 1, 0), Z = v3(0, 0, 1);
 const MAX = { femur: 420, tibia: 420, tarsus: 420, scape: 120, funicle: 120, antenne: 240, mandR: 70, mandL: 70, aile: 120, ailb: 120 };
 
 // H : hauteur du corps, hips / feet : attaches et appuis d'un côté (x, y, z), L : longueurs, k : taille de chaque paire, hit : ellipsoïdes touchables
 export const RIG = {
+  ver: { H: 1.5 },
   fourmi: { H: .44, stride: .55, lift: .16, head: [0, .04, -.26], abd: [0, -.01, .37], mand: [.045, -.05, -.345], mdir: 0, ant: [.055, .07, -.29], L: [.42, .38, .36], hips: [[.135, -.145, -.13], [.135, -.145, .02], [.135, -.145, .14]], feet: [[.50, 0, -.56], [.68, 0, .06], [.56, 0, .72]], k: [.92, .98, 1.22],
     hit: [['head', 0, .03, -.44, .19, .17, .24], ['torso', 0, .03, -.02, .15, .17, .32], ['torso', 0, .02, .67, .23, .22, .34]] },
   cafard: { H: 1.22, stride: 2.3, lift: .55, head: [0, .14, -1.62], abd: null, mand: [.14, -.98, -1.41], mdir: -1.08, ant: [.30, -.10, -1.36], L: [1.68, 2.0, 1.64], hips: [[1.28, -.56, -1.35], [1.34, -.56, -.35], [1.36, -.56, .65]], feet: [[2.35, 0, -3.1], [3.25, 0, .1], [2.75, 0, 3.5]], k: [.80, .98, 1.28], wing: [.10, .36, -1.45],
@@ -46,13 +47,13 @@ function seg(a, b, out, sx, len) { const y = a.clone().sub(b), l = y.length() ||
 
 export class Zoo {
   constructor(scene) { this.scene = scene; this.pool = {}; for (const n of SP) for (const k in G[n].parts) { const w = k.startsWith('ail'), o = new THREE.InstancedMesh(G[n].parts[k], w ? G[n].wm : G[n].m, MAX[k.replace('_lo', '')] || 70); o.layers.enable(MOBILE); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3).fill(1), 3); o.frustumCulled = false; o.castShadow = !w && !/^(funicle|antenne)/.test(k); o.receiveShadow = !w; o.count = 0; o.visible = false; if (w) o.renderOrder = 4; scene.add(o); this.pool[n + k] = o; } this.f = 0; }
-  begin() { for (const k in this.pool) this.pool[k].count = 0; this.f++; }
-  end() { for (const k in this.pool) { const o = this.pool[k]; o.visible = o.count > 0; if (o.count) { o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, o.count * 16); o.instanceMatrix.needsUpdate = true; o.instanceColor.clearUpdateRanges(); o.instanceColor.addUpdateRange(0, o.count * 3); o.instanceColor.needsUpdate = true; } } }
-  remove() { for (const k in this.pool) { this.pool[k].removeFromParent(); this.pool[k].dispose(); } }
+  begin() { this.ver?.begin(); for (const k in this.pool) this.pool[k].count = 0; this.f++; }
+  end() { this.ver?.end(); for (const k in this.pool) { const o = this.pool[k]; o.visible = o.count > 0; if (o.count) { o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, o.count * 16); o.instanceMatrix.needsUpdate = true; o.instanceColor.clearUpdateRanges(); o.instanceColor.addUpdateRange(0, o.count * 3); o.instanceColor.needsUpdate = true; } } }
+  remove() { this.ver?.remove(); for (const k in this.pool) { this.pool[k].removeFromParent(); this.pool[k].dispose(); } }
   put(n, k, m, c) { const o = this.pool[n + k + (this.lo && !k.startsWith('ail') ? '_lo' : '')]; if (!o || o.count >= o.instanceMatrix.count) return; o.setMatrixAt(o.count, m); o.setColorAt(o.count, c); o.count++; }
   // b : { T (type), p, q, v, st, stT, k (croissance), dead, curl, fl, ph, look } ; les valeurs d'animation restent dans b.a
   draw(b, dt, world, near, lo) {
-    this.lo = !!lo;
+    if (b.T.sp === 'ver') { (this.ver ||= new Vers(this.scene)).draw(b, dt); return; } this.lo = !!lo;
     const T = b.T, r = RIG[T.sp], n = T.sp, A = b.a ||= { crouch: 0, rear: 0, mand: .15, head: 0, hy: 0, abd: 0, wing: 0, lunge: 0, fold: 0, up: 0 }, s = T.s * (b.k ?? 1), t = b.stT, N = r.legs || 3, now = b.t = (b.t || rnd(9)) + dt, big = T.s > (n === 'fourmi' ? 2 : .7);
     // poses visées selon l'état
     const g = { crouch: 0, rear: 0, mand: .12 + .06 * Math.sin(now * 3 + b.id), head: 0, abd: Math.sin(now * 1.7) * .04, wing: 0, lunge: 0, fold: r.fly ? 1 : 0, up: 0 }; let kq = 9;
@@ -109,7 +110,7 @@ export class Zoo {
 }
 // tir contre un insecte : ellipsoïdes dans le repère du corps
 export function hitBug(b, o, d, max) {
-  if (!b.mb) return null; const r = RIG[b.T.sp], s = b.T.s * (b.k ?? 1), l = o.clone().applyMatrix4(b.mi), e = d.clone().transformDirection(b.mi); let best = null; const fat = b.T.fat || 1.12;
+  if (b.T.sp === 'ver') return hitVer(b, o, d, max); if (!b.mb) return null; const r = RIG[b.T.sp], s = b.T.s * (b.k ?? 1), l = o.clone().applyMatrix4(b.mi), e = d.clone().transformDirection(b.mi); let best = null; const fat = b.T.fat || 1.12;
   for (const [z, x, y, w, a, h, c] of r.hit) { const hs = (z === 'head' ? b.T.hs || 1 : w > 0 && r.abd ? b.T.as || 1 : 1) * fat, k = v3(a * hs, h * hs, c * hs * (w > .3 && r.abd ? b.T.al || 1 : 1)), u = v3(l.x - x, l.y - y, l.z - w).divide(k), v = e.clone().divide(k), A = v.dot(v), B = u.dot(v), C = u.dot(u) - 1, D = B * B - A * C; if (D < 0) continue; const t = (-B - Math.sqrt(D)) / A * s; if (t > 0 && t < max && (!best || t < best.d)) best = { d: t, part: z }; }
   return best;
 }

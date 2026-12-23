@@ -1,7 +1,7 @@
 // Mode mission, en coopération : vagues d'insectes et boss. L'hôte décide de tout, les autres joueurs affichent.
 import * as THREE from 'three';
 import { R, WEAPONS, COLORS, BUG, damage, v3, lerp, clamp, damp, rnd, pick, smooth, store, tlog, UP } from './core.js';
-import { RIG, Zoo, hitBug, loadBugs } from './bugs.js'; import { sfx } from './sfx.js';
+import { LONG, sorti } from './ver.js'; import { RIG, Zoo, hitBug, loadBugs } from './bugs.js'; import { sfx } from './sfx.js';
 export { loadBugs };
 // hp : vie, v : vitesse, dmg : dégâts, reach : portée, wind : temps d'armement, cd : pause entre deux attaques, heal : vie rendue, rad / hl : encombrement
 export const TYPES = {
@@ -14,21 +14,72 @@ export const TYPES = {
   araigneau: { sp: 'araignee', s: .25, c: 0xffe2c4, n: 'une petite araignée', hp: 66, v: 6.6, dmg: 13, reach: 1.5, wind: .28, cd: 1.1, heal: 8, rad: .34, hl: .2, fat: 1.3, jump: 1, ai: 'melee' },
   araignee: { sp: 'araignee', s: 1, n: 'l\'araignée-loup', hp: 4700, v: 6.6, dmg: 34, reach: 5.2, wind: .42, cd: 1.3, heal: 100, rad: 1.3, hl: 1.5, kb: 9, boss: 'Araignée-loup', add: 'araigneau', shot: 'toile', ai: 'araignee' },
   guepe: { sp: 'guepe', s: .62, n: 'une guêpe', hp: 72, v: 7.5, dmg: 15, reach: 1.25, wind: .5, cd: 2.6, heal: 9, rad: .4, hl: .4, fat: 1.25, fly: 1, ai: 'vol' },
-  frelon: { sp: 'guepe', s: 1.9, as: 1.12, al: 1.1, c: 0xffa56a, n: 'la reine des frelons', hp: 4300, v: 9.5, dmg: 38, reach: 2.6, wind: .7, cd: 1.7, heal: 100, rad: 1.1, hl: 1.6, kb: 12, fly: 1, boss: 'Reine des frelons', add: 'guepe', shot: 'dard', ai: 'frelon' }
+  frelon: { sp: 'guepe', s: 1.9, as: 1.12, al: 1.1, c: 0xffa56a, n: 'la reine des frelons', hp: 4300, v: 9.5, dmg: 38, reach: 2.6, wind: .7, cd: 1.7, heal: 100, rad: 1.1, hl: 1.6, kb: 12, fly: 1, boss: 'Reine des frelons', add: 'guepe', shot: 'dard', ai: 'frelon' },
+  ver: { sp: 'ver', s: 3, n: 'le ver de terre', hp: 5600, v: 9, dmg: 36, reach: LONG * .93, wind: .62, wind2: .85, cd: 1.2, heal: 100, rad: 1.2, hl: .3, kb: 11, boss: 'Ver de terre géant', tip: 'Il plonge sous terre : surveille la motte et écarte-toi. Tire quand il est couché.', add: 'ouvriere', shot: 'boue', ai: 'ver' }
 };
 export const MISSIONS = {
-  fourmis: { n: 'La colonne', ar: 'pot', d: 'Une armée de fourmis, puis leur reine', waves: [{ o: { ouvriere: 12 }, t: 'Les éclaireuses' }, { o: { ouvriere: 13, cracheuse: 4 }, t: 'Jets d\'acide' }, { o: { ouvriere: 14, soldat: 4 }, t: 'Les soldats' }, { o: { ouvriere: 18, cracheuse: 5, soldat: 5 }, t: 'Toute la colonie' }, { boss: ['reine'], o: { ouvriere: 6, soldat: 2 } }] },
-  cafard: { n: 'Le roi des restes', ar: 'cuisine', d: 'Le cafard géant et ses nymphes', waves: [{ o: { nymphe: 10 }, t: 'Les nymphes' }, { o: { nymphe: 15, ouvriere: 6 }, t: 'Ça grouille' }, { boss: ['cafard'], o: { nymphe: 3 } }] },
-  araignee: { n: 'Huit pattes', ar: 'bureau', d: 'Une araignée-loup et sa portée', waves: [{ o: { araigneau: 9 }, t: 'La portée' }, { o: { araigneau: 14, ouvriere: 6 }, t: 'Elles sautent' }, { boss: ['araignee'], o: { araigneau: 3 } }] },
-  guepes: { n: 'L\'essaim', ar: 'assiette', d: 'Des guêpes, puis la reine des frelons', waves: [{ o: { guepe: 6 }, t: 'Les pillardes' }, { o: { guepe: 9, nymphe: 5 }, t: 'Ciel et sol' }, { o: { guepe: 13 }, t: 'L\'essaim' }, { boss: ['frelon'], o: { guepe: 3 } }] },
-  invasion: { n: 'Invasion', ar: 'bureau', d: 'Toutes les espèces, deux boss à la fin', waves: [{ o: { ouvriere: 12, araigneau: 5 }, t: 'Première ligne' }, { o: { nymphe: 11, guepe: 6 }, t: 'De partout' }, { boss: ['reine'], o: { cracheuse: 4, soldat: 2 } }, { o: { soldat: 6, guepe: 7, araigneau: 8 }, t: 'Les élites' }, { boss: ['cafard', 'araignee'], o: { nymphe: 3, araigneau: 3 } }] }
+  fourmis: { n: 'La colonne', ar: 'pot', d: 'Huit vagues de fourmis, puis leur reine', waves: [
+    { o: { ouvriere: 16 }, t: 'Les éclaireuses' },
+    { o: { ouvriere: 18, cracheuse: 5 }, t: 'Jets d\'acide' },
+    { o: { ouvriere: 20, soldat: 5 }, t: 'Les soldats' },
+    { o: { cracheuse: 12, ouvriere: 12 }, t: 'Pluie acide' },
+    { o: { ouvriere: 36 }, t: 'Marée noire' },
+    { o: { soldat: 12, cracheuse: 6 }, t: 'La garde royale' },
+    { o: { ouvriere: 30, cracheuse: 8, soldat: 8 }, t: 'Toute la colonie' },
+    { boss: ['reine'], o: { ouvriere: 10, soldat: 3 }, t: 'La reine' }
+  ] },
+  cafard: { n: 'Le roi des restes', ar: 'cuisine', d: 'Six vagues, le cafard géant et ses nymphes', waves: [
+    { o: { nymphe: 14 }, t: 'Les nymphes' },
+    { o: { nymphe: 20, ouvriere: 9 }, t: 'Ça grouille' },
+    { o: { ouvriere: 22, cracheuse: 6 }, t: 'Les pilleuses' },
+    { o: { nymphe: 30 }, t: 'Sous la table' },
+    { o: { nymphe: 22, soldat: 6 }, t: 'Avant-garde' },
+    { boss: ['cafard'], o: { nymphe: 7 }, t: 'Le roi' }
+  ] },
+  araignee: { n: 'Huit pattes', ar: 'bureau', d: 'Six vagues, une araignée-loup et sa portée', waves: [
+    { o: { araigneau: 13 }, t: 'La portée' },
+    { o: { araigneau: 18, ouvriere: 8 }, t: 'Elles sautent' },
+    { o: { araigneau: 16, cracheuse: 7 }, t: 'Pris au piège' },
+    { o: { araigneau: 32 }, t: 'Le nid' },
+    { o: { araigneau: 20, nymphe: 14 }, t: 'Mauvais rêve' },
+    { boss: ['araignee'], o: { araigneau: 7 }, t: 'La mère' }
+  ] },
+  guepes: { n: 'L\'essaim', ar: 'assiette', d: 'Six vagues de guêpes, puis la reine des frelons', waves: [
+    { o: { guepe: 9 }, t: 'Les pillardes' },
+    { o: { guepe: 11, nymphe: 9 }, t: 'Ciel et sol' },
+    { o: { guepe: 18 }, t: 'L\'essaim' },
+    { o: { nymphe: 16, ouvriere: 16, guepe: 6 }, t: 'Le festin' },
+    { o: { guepe: 26 }, t: 'Le nid en colère' },
+    { boss: ['frelon'], o: { guepe: 6 }, t: 'La reine' }
+  ] },
+  ver: { n: 'Sous nos pieds', ar: 'pot', d: 'Sept vagues, puis un ver de terre géant', waves: [
+    { o: { ouvriere: 14, nymphe: 5 }, t: 'La terre bouge' },
+    { o: { nymphe: 20 }, t: 'Ça remonte' },
+    { o: { ouvriere: 18, cracheuse: 7 }, t: 'Le terrier' },
+    { o: { araigneau: 14, nymphe: 14 }, t: 'Tout ce qui rampe' },
+    { o: { soldat: 9, ouvriere: 16 }, t: 'Secousses' },
+    { o: { ouvriere: 22, nymphe: 14, araigneau: 8 }, t: 'Ils fuient quelque chose' },
+    { boss: ['ver'], o: { ouvriere: 8 }, t: 'Le ver de terre' }
+  ] },
+  invasion: { n: 'Invasion', ar: 'bureau', d: 'Dix vagues, toutes les espèces, quatre boss', waves: [
+    { o: { ouvriere: 16, araigneau: 7 }, t: 'Première ligne' },
+    { o: { nymphe: 15, guepe: 8 }, t: 'De partout' },
+    { o: { cracheuse: 9, ouvriere: 18 }, t: 'Acide et crocs' },
+    { boss: ['reine'], o: { cracheuse: 5, soldat: 3 }, t: 'La reine des fourmis' },
+    { o: { soldat: 9, guepe: 9, araigneau: 10 }, t: 'Les élites' },
+    { o: { guepe: 22, nymphe: 8 }, t: 'La nuée' },
+    { boss: ['cafard'], o: { nymphe: 6 }, t: 'Le roi des restes' },
+    { o: { ouvriere: 26, nymphe: 14, araigneau: 14 }, t: 'Sans fin' },
+    { o: { soldat: 12, cracheuse: 10, guepe: 12 }, t: 'Dernier rempart' },
+    { boss: ['cafard', 'araignee'], o: { nymphe: 4, araigneau: 4 }, t: 'Cafard et araignée' }
+  ] }
 };
 export const LEVELS = ['Normal', 'Difficile', 'Cauchemar'];
-const DIF = [{ hp: .75, dmg: .65, n: .8, lives: 4, heal: 1.4, tok: 2, cd: 1.25 }, { hp: 1, dmg: 1, n: 1, lives: 3, heal: 1.15, tok: 3, cd: 1 }, { hp: 1.3, dmg: 1.4, n: 1.3, lives: 0, heal: .8, tok: 5, cd: .78 }];
-const ST = ['walk', 'bite', 'spit', 'wind', 'charge', 'rear', 'slam', 'fly', 'dive', 'leap', 'stun', 'roar'], CAP = 42, r2 = x => Math.round(x * 100) / 100, r3 = x => Math.round(x * 1000) / 1000, $ = i => document.getElementById(i);
+const DIF = [{ hp: .75, dmg: .6, n: .8, heal: .6, tok: 2, cd: 1.3 }, { hp: 1, dmg: .9, n: 1, heal: .5, tok: 3, cd: 1 }, { hp: 1.3, dmg: 1.3, n: 1.3, heal: .35, tok: 5, cd: .78 }], REV = 3, REVR = 2.3;
+const ST = ['walk', 'bite', 'spit', 'wind', 'charge', 'rear', 'slam', 'fly', 'dive', 'leap', 'stun', 'roar', 'under', 'emerge', 'plonge'], CAP = 60, r2 = x => Math.round(x * 100) / 100, r3 = x => Math.round(x * 1000) / 1000, $ = i => document.getElementById(i);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const vec = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? v3(...a) : null, arr = v => [r2(v.x), r2(v.y), r2(v.z)], flat = v => v3(v.x, 0, v.z);
-const LYMPH = { c: [.50, .55, .09, .85], s0: .07, s1: .28, life: .5, v0: 1, v1: 3.4, g: -7, sp: 1.6 }, SHELL = { c: [.10, .035, .015, 1], s0: .05, s1: .035, life: .9, v0: 2, v1: 5.5, g: -14, sp: 1.4 }, HEAL = { c: [.35, 2.6, .7, .9], s0: .13, s1: .03, life: .8, v0: .5, v1: 2, g: 2.4, sp: 2 }, ACID = { c: [.9, 2.2, .15, .7], s0: .16, s1: .04, life: .4, v0: .1, v1: .7, g: -2, sp: 2 }, DUST = { c: [.62, .56, .47, .45], s0: .3, s1: 1.5, life: .9, v0: 1.5, v1: 5, g: .4, sp: .7 }, SILK = { c: [.9, .9, .92, .6], s0: .1, s1: .2, life: .4, v0: .1, v1: .6, g: -1, sp: 2 };
+const LYMPH = { c: [.50, .55, .09, .85], s0: .07, s1: .28, life: .5, v0: 1, v1: 3.4, g: -7, sp: 1.6 }, SHELL = { c: [.10, .035, .015, 1], s0: .05, s1: .035, life: .9, v0: 2, v1: 5.5, g: -14, sp: 1.4 }, HEAL = { c: [.35, 2.6, .7, .9], s0: .13, s1: .03, life: .8, v0: .5, v1: 2, g: 2.4, sp: 2 }, ACID = { c: [.9, 2.2, .15, .7], s0: .16, s1: .04, life: .4, v0: .1, v1: .7, g: -2, sp: 2 }, DUST = { c: [.62, .56, .47, .45], s0: .3, s1: 1.5, life: .9, v0: 1.5, v1: 5, g: .4, sp: .7 }, BOUE = { c: [.12, .07, .035, 1], s0: .12, s1: .05, life: .7, v0: .6, v1: 3.6, g: -12, sp: 1.5 }, SILK = { c: [.9, .9, .92, .6], s0: .1, s1: .2, life: .4, v0: .1, v1: .6, g: -1, sp: 2 };
 
 const _ry = new THREE.Ray(); function cast(W, o, d, far) { _ry.origin.copy(o); _ry.direction.copy(d); const h = W.bvh.raycastFirst(_ry, THREE.DoubleSide, 0, far); if (!h) return null; const n = h.face.normal.clone(), k = n.dot(d) > 0; return { p: h.point, n: k ? n.negate() : n, back: k, d: h.distance }; }
 class Bug {
@@ -47,18 +98,20 @@ class Bug {
 
 export class Mission {
   constructor(g, key, lvl) {
-    Object.assign(this, { g, key, M: MISSIONS[key], lvl, D: DIF[lvl], bugs: new Map(), gone: [], proj: new Map(), pools: [], waves: [], wv: -1, queue: [], state: 'intro', t: 3.2, sec: 0, nid: 1000, pid: 1, lives: 0, snap: 0, left: 0, tot: 0, w: g.world });
-    this.zoo = new Zoo(g.scene); const u = $('mi'); u.hidden = false; u.replaceChildren(...['top', 'boss', 'team'].map(c => el('div', c))); $('score').hidden = $('clock').hidden = true;
-    const sg = new THREE.SphereGeometry(1, 14, 10), M = (c, e, o = 1) => new THREE.MeshStandardMaterial({ color: c, emissive: e, roughness: .15, transparent: o < 1, opacity: o }); this.pm = { acide: M(0xb8e02a, 0x5a8a00, .85), toile: M(0xf4f4f0, 0x555550), dard: M(0x140c06, 0x000000) }; this.pg = { acide: sg, toile: new THREE.IcosahedronGeometry(1, 1), dard: new THREE.ConeGeometry(.5, 5, 8).rotateX(-Math.PI / 2) }; this.gm = new THREE.MeshStandardMaterial({ color: 0x9cc81a, emissive: 0x3c6400, roughness: .06, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }); this.gg = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
+    Object.assign(this, { g, key, M: MISSIONS[key], lvl, D: DIF[lvl], bugs: new Map(), gone: [], proj: new Map(), pools: [], waves: [], wv: -1, queue: [], state: 'intro', t: 3.2, sec: 0, nid: 1000, pid: 1, graves: new Map(), rev: new Map(), snap: 0, left: 0, tot: 0, w: g.world });
+    this.zoo = new Zoo(g.scene); const u = $('mi'); u.hidden = false; u.replaceChildren(...['top', 'boss', 'team', 'rev'].map(c => el('div', c))); u.lastChild.append(el('span'), el('div')); u.lastChild.lastChild.append(el('i')); u.lastChild.hidden = true; $('score').hidden = $('clock').hidden = true;
+    const sg = new THREE.SphereGeometry(1, 14, 10), M = (c, e, o = 1) => new THREE.MeshStandardMaterial({ color: c, emissive: e, roughness: .15, transparent: o < 1, opacity: o }); this.pm = { acide: M(0xb8e02a, 0x5a8a00, .85), toile: M(0xf4f4f0, 0x555550), dard: M(0x140c06, 0x000000), boue: M(0x3b2415, 0x080402) }; this.pg = { boue: new THREE.IcosahedronGeometry(1, 1), acide: sg, toile: new THREE.IcosahedronGeometry(1, 1), dard: new THREE.ConeGeometry(.5, 5, 8).rotateX(-Math.PI / 2) }; this.gm = new THREE.MeshStandardMaterial({ color: 0x9cc81a, emissive: 0x3c6400, roughness: .06, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }); this.gg = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
     this.wm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { o: { value: 1 } }, vertexShader: 'varying float h;void main(){h=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float o;varying float h;void main(){float a=pow(1.-h,1.6);gl_FragColor=vec4(vec3(1.9,.62,.16)*a*o,a*o);}' }); this.wg = new THREE.CylinderGeometry(1, 1, 1, 64, 1, true).translate(0, .5, 0);
     this.ent = null; this.hud();
   }
   get host() { return this.g.isHost; }
   players(all) { return [...this.g.fighters.values()].filter(f => all || f.alive); }
-  remove() { this.zoo.remove(); for (const p of this.proj.values()) p.m.removeFromParent(); for (const p of this.pools) p.m.removeFromParent(); for (const p of this.waves) p.m.removeFromParent(); this.bugs.clear(); $('mi').hidden = true; $('score').hidden = $('clock').hidden = false; }
+  remove() { this.zoo.remove(); for (const p of this.proj.values()) p.m.removeFromParent(); for (const p of this.pools) p.m.removeFromParent(); for (const p of this.waves) p.m.removeFromParent(); this.bugs.clear(); for (const q of this.graves.values()) q.m.removeFromParent(); this.graves.clear(); $('mi').hidden = true; $('score').hidden = $('clock').hidden = false; }
 
   // ---------- hôte : déroulement ----------
-  begin() { this.lives = this.D.lives + this.players(true).length; this.send({ t: 'mi', lives: this.lives }); }
+  begin() {}
+  // nombre de joueurs qui compte pour la difficulté : un bot vaut un demi-joueur
+  nj() { const L = this.players(true), h = L.filter(f => f.id < 100).length; return Math.max(1, h + (L.length - h) * .5); }
   send(m, fast) { this.g.send(m, fast); }
   // apparition d'un joueur : près des autres, loin des insectes
   place() {
@@ -68,13 +121,12 @@ export class Mission {
   // entrées : les bords de la map, loin des joueurs
   entry(far = 15) { const W = this.w; this.rim ||= W.goodL.filter(i => { const p = W.pos(i); return !W.inside(p.x, p.z, 4) && p.y < 7; }); const P = this.players(true).map(f => f.p), big = Math.max(...W.goodL.filter((_, i) => i % 50 === 0).map(i => Math.abs(W.pos(i).x))) > 40, L = !big && this.rim.length > 8 ? this.rim : W.goodL; let best = null, bs = -1e9; for (let i = 0; i < (big ? 220 : 40); i++) { const p = W.pos(pick(L)), d = Math.min(200, ...P.map(q => q.distanceTo(p))), s = Math.min(d, far + 6) - Math.max(d - 32, 0) + rnd(9); if (s > bs) { bs = s; best = p; } } return best; }
   next() {
-    const w = this.M.waves[++this.wv], n = this.players(true).length, k = this.D.n * (1 + .7 * (n - 1)); this.queue = []; for (const t in w.o) for (let i = 0; i < Math.max(1, Math.round(w.o[t] * k)); i++) this.queue.push(t); this.queue.sort(() => rnd() - .5); if (w.boss) this.queue.unshift(...w.boss);
+    const w = this.M.waves[++this.wv], k = this.D.n * (w.boss ? 1 + .5 * (this.nj() - 1) : this.nj()); this.queue = []; for (const t in w.o) for (let i = 0; i < Math.max(1, Math.round(w.o[t] * k)); i++) this.queue.push(t); this.queue.sort(() => rnd() - .5); if (w.boss) this.queue.unshift(...w.boss);
     this.ents = Array.from({ length: Math.min(1 + this.wv, 3) }, () => this.entry()); this.state = 'fight'; this.qt = w.boss ? 2.2 : 1; this.adds = 0; this.tot = this.queue.length;
-    // les joueurs à terre reviennent à chaque vague
-    for (const f of this.players(true)) if (!f.alive && !f.back) f.back = performance.now() + 500; this.send({ t: 'mw', w: this.wv, n: this.tot, lives: this.lives });
+    this.send({ t: 'mw', w: this.wv, n: this.tot });
   }
   add(ty, p, d) {
-    const T = TYPES[ty], pl = this.players(true).length, dir = d || flat(this.near(p)?.p.clone().sub(p) || v3(0, 0, -1)).normalize(), q = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-dir.x, -dir.z)), id = this.nid++, hp = Math.round(T.hp * this.D.hp * (T.boss ? 1 + .75 * (pl - 1) : 1 + .12 * (pl - 1))); if (T.fly) p = p.clone().add(v3(0, 7, 0));
+    const T = TYPES[ty], dir = d || flat(this.near(p)?.p.clone().sub(p) || v3(0, 0, -1)).normalize(), q = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-dir.x, -dir.z)), id = this.nid++, hp = Math.round(T.hp * this.D.hp * (T.boss ? this.nj() : 1)); if (T.fly) p = p.clone().add(v3(0, 7, 0));
     this.send({ t: 'bn', b: [id, ty, arr(p), [q.x, q.y, q.z, q.w].map(r3), hp, hp] }); return this.bugs.get(id);
   }
   near(p) { let b = null, d = 1e9; for (const f of this.players()) { const q = f.p.distanceTo(p); if (q < d) { d = q; b = f; } } return b; }
@@ -82,25 +134,31 @@ export class Mission {
     if (this.g.phase !== 'play') return; this.sec += dt; this.t -= dt;
     if (this.state === 'intro' || this.state === 'pause') { if (this.t <= 0) this.next(); }
     else if (this.state === 'fight') {
-      if ((this.qt -= dt) <= 0 && this.queue.length && this.bugs.size < CAP) { const ty = this.queue.shift(), T = TYPES[ty]; this.add(ty, (T.boss ? this.entry(18) : pick(this.ents)).clone().add(v3(rnd(-.5, .5), 0, rnd(-.5, .5)))); this.qt = T.boss ? 1.5 : this.M.waves[this.wv].boss ? .9 : rnd(.18, .5); if (rnd() < .06) this.ents[Math.floor(rnd(this.ents.length))] = this.entry(); }
+      if ((this.qt -= dt) <= 0 && this.queue.length && this.bugs.size < CAP) { const ty = this.queue.shift(), T = TYPES[ty]; this.add(ty, (T.boss ? this.entry(18) : pick(this.ents)).clone().add(v3(rnd(-.5, .5), 0, rnd(-.5, .5)))); this.qt = T.boss ? 1.5 : this.M.waves[this.wv].boss ? .9 : rnd(.18, .5) / Math.sqrt(this.nj()); if (rnd() < .06) this.ents[Math.floor(rnd(this.ents.length))] = this.entry(); }
       const w = this.M.waves[this.wv], boss = [...this.bugs.values()].some(b => b.T.boss) || this.queue.some(t => TYPES[t].boss);
       if (w.boss ? !boss : !this.queue.length && !this.bugs.size) {
         this.queue = []; for (const b of [...this.bugs.values()]) this.slay(b, null, v3(rnd(-1, 1), 1, rnd(-1, 1)));
-        if (this.wv + 1 >= this.M.waves.length) this.finish(true); else { this.state = 'pause'; this.t = 6.5; this.send({ t: 'mp', s: 6 }); }
+        if (this.wv + 1 >= this.M.waves.length) this.finish(true); else { this.state = 'pause'; this.t = 7; this.send({ t: 'mp', s: 6 }); for (const f of this.players(true)) if (!f.alive) f.back = performance.now() + 1200; else if (f.hp < f.max) this.send({ t: 'mh', id: f.id, hp: Math.min(f.max, f.hp + 40), a: Math.min(40, f.max - f.hp) }); }
       }
       const l = this.queue.length + this.bugs.size; if (l !== this.sentL && (this.lt = (this.lt || 0) - dt) <= 0) { this.lt = .25; this.sentL = l; this.send({ t: 'ml', l }); }
     }
-    for (const b of this.bugs.values()) this.think(b, dt); this.shots(dt);
+    this.revive(dt); for (const b of this.bugs.values()) this.think(b, dt); this.shots(dt);
     if ((this.snap -= dt) <= 0) { this.snap = 1 / 14; if (this.g.net.links.size) { const a = [...this.bugs.values()].map(b => [b.id, r2(b.p.x), r2(b.p.y), r2(b.p.z), r3(b.q.x), r3(b.q.y), r3(b.q.z), r3(b.q.w), ST.indexOf(b.st)]), k = Math.round(performance.now()); for (let i = 0; i < a.length; i += 13) this.g.net.all({ t: 'bs', k, b: a.slice(i, i + 13) }, true); } }
   }
   finish(ok) { if (this.state === 'end') return; this.state = 'end'; this.g.phase = 'end'; this.g.t1 = performance.now() + 12000; this.send({ t: 'me', ok, s: Math.round(this.sec), w: this.wv, k: this.players(true).map(f => [f.id, f.kills]) }); }
-  // un joueur tombe : la réserve d'équipe paie son retour
+  // un joueur tombe : ses amis peuvent le réanimer, sinon il attend la fin de la vague
   down(v, by, part, d) {
-    v.back = 0; if (this.lives > 0) { this.lives--; v.back = performance.now() + 4500; } else v.back = 0; this.send({ t: 'mi', lives: this.lives }); this.send({ t: 'kill', id: v.id, by: by ? by.id : -1, k: part, d: arr(d), sc: [] });
-    if (!this.players(true).some(f => f !== v && f.alive || f.back)) this.finish(false);
+    v.back = 0; const c = this.w.cell(v.p, true), q = part === 'chute' || c < 0 ? this.place()[0] : this.w.pos(c); this.send({ t: 'mi', id: v.id, p: arr(q) }); this.send({ t: 'kill', id: v.id, by: by ? by.id : -1, k: part, d: arr(d), sc: [] });
+    if (this.state !== 'fight') v.back = performance.now() + 1500; else if (!this.players(true).some(f => f !== v && f.alive)) this.finish(false);
   }
+  // à côté d'un ami tombé, sans bouger
+  near3(f) { if (!f.alive) return null; for (const [id, q] of this.graves) if (id !== f.id && Math.hypot(q.p.x - f.p.x, q.p.z - f.p.z) < REVR && Math.abs(q.p.y - f.p.y) < 1.6) return id; return null; }
+  revive(dt) { for (const f of this.players()) { const id = this.near3(f), r = this.rev.get(f.id) || { t: 0 }; this.rev.set(f.id, r); if (id === null || id !== r.id || f.speed() > .7) { r.id = id; r.t = 0; continue; } if ((r.t += dt) < REV) continue; r.t = 0; const v = this.g.fighters.get(id), q = this.graves.get(id); if (!v || v.alive || this.state !== 'fight') continue; v.back = 0; this.send({ t: 'spawn', id, p: arr(q.p), y: f.yaw, hp: Math.round(v.nextMax() * .5) }); } }
+  // les bots vont chercher les joueurs tombés quand personne ne les serre de près
+  job(f) { if (!this.graves.size || this.state !== 'fight') return null; let b = null, d = 70; for (const [id, q] of this.graves) { if (id === f.id) continue; const l = q.p.distanceTo(f.p), o = this.players().find(x => x !== f && x.id >= 100 && x.p.distanceTo(q.p) < l); if (l < d && !o) { d = l; b = q; } } if (!b) return null; return { p: b.p, use: d < REVR * .8 }; }
+  up(f) { const q = this.graves.get(f.id); if (q) { q.m.removeFromParent(); this.graves.delete(f.id); this.g.fx.ring(f.p, 2.2, f.slot, false, .5); } }
   hurt(f, dmg, by, dir, kb = 0, up = 0, slow = 0) {
-    if (!f.alive || f.protect > 0 || this.g.phase !== 'play') return; const a = Math.max(1, Math.round(dmg * this.D.dmg * (1 + .12 * (this.players(true).length - 1)))), hp = f.hp - a; this.send({ t: 'hp', id: f.id, hp: Math.max(hp, 0), by: by?.id ?? -1, k: 'torso', a }); if (hp <= 0) { this.g.kill(f, by, 'torso', dir); return; }
+    if (!f.alive || f.protect > 0 || this.g.phase !== 'play') return; const a = Math.max(1, Math.round(dmg * this.D.dmg * (1 + .08 * (this.nj() - 1)))), hp = f.hp - a; this.send({ t: 'hp', id: f.id, hp: Math.max(hp, 0), by: by?.id ?? -1, k: 'torso', a }); if (hp <= 0) { this.g.kill(f, by, 'torso', dir); return; }
     if (kb || up || slow) this.send({ t: 'mf', id: f.id, v: arr(flat(dir).normalize().multiplyScalar(kb).setY(up)), s: slow });
   }
   // tirs annoncés par un joueur : contrôle, dégâts, vol de vie
@@ -112,20 +170,20 @@ export class Mission {
       if (!Array.isArray(h) || !h[1]) continue; const b = this.bugs.get(h[0]), d = vec(h[2]); if (!b || !b.alive || !d) continue; d.normalize(); if (f.kind === 'remote' && b.c.sub(o).cross(d).length() > 3 + b.T.s * 4) continue;
       const ds = o.distanceTo(b.p); let a = 0, k = 'torso'; for (const q of ['head', 'torso']) { const n = clamp(Math.floor(+h[1][q]) || 0, 0, left); left -= n; if (!n) continue; const t = damage(m.w, 'torso', ds), hd = Math.min(damage(m.w, 'head', ds), t * (b.T.boss ? 1.6 : 2.6)); a += n * (q === 'head' ? Math.max(hd, t) : t); if (q === 'head' && (!W.pel || n > 3)) k = 'head'; }
       if (b.st === 'stun') a *= 1.5; a = Math.round(a); if (!a) continue; const hp = b.hp - a; if (hp <= 0) { this.slay(b, f, d, k, a); continue; } this.send({ t: 'bh', id: b.id, hp, by: f.id, k, a });
-      if (b.T.boss) { const s = b.steal[f.id] = (b.steal[f.id] || 0) + a; if (s > 200) { b.steal[f.id] = 0; this.heal(f, 8); } }
+      if (b.T.boss) { const s = b.steal[f.id] = (b.steal[f.id] || 0) + a; if (s > 200) { b.steal[f.id] = 0; this.heal(f, 9); } }
     }
   }
-  heal(f, n) { if (!f.alive || f.hp >= 100) return; const a = Math.min(Math.round(n * this.D.heal), 100 - f.hp); this.send({ t: 'mh', id: f.id, hp: f.hp + a, a }); }
-  slay(b, f, d, k = 'torso', a = 0) { if (!b.alive) return; if (f) f.kills++; this.send({ t: 'bk', id: b.id, by: f ? f.id : -1, d: arr(d), k, a }); if (f) this.heal(f, b.T.heal); if (b.T.boss) for (const o of this.players()) this.heal(o, 100); }
+  heal(f, n) { if (!f.alive || f.hp >= f.max) return; const a = Math.min(Math.round(n * this.D.heal), f.max - f.hp); this.send({ t: 'mh', id: f.id, hp: f.hp + a, a }); }
+  slay(b, f, d, k = 'torso', a = 0) { if (!b.alive) return; if (f) f.kills++; this.send({ t: 'bk', id: b.id, by: f ? f.id : -1, d: arr(d), k, a }); if (f) this.heal(f, b.T.heal); if (b.T.boss) for (const o of this.players()) this.heal(o, 70); }
   // nouvel arrivant en cours de mission
-  hello(id) { const S = m => this.g.net.to(id, m); S({ t: 'mw', w: this.wv, n: this.tot, lives: this.lives, late: 1 }); for (const b of this.bugs.values()) S({ t: 'bn', b: [b.id, b.ty, arr(b.p), [b.q.x, b.q.y, b.q.z, b.q.w].map(r3), b.hp, b.max] }); }
+  hello(id) { const S = m => this.g.net.to(id, m); S({ t: 'mw', w: this.wv, n: this.tot, late: 1 }); for (const [i, q] of this.graves) S({ t: 'mi', id: i, p: arr(q.p) }); for (const b of this.bugs.values()) S({ t: 'bn', b: [b.id, b.ty, arr(b.p), [b.q.x, b.q.y, b.q.z, b.q.w].map(r3), b.hp, b.max] }); }
 
   // ---------- hôte : intelligence ----------
   think(b, dt) {
     const T = b.T; b.stT += dt; b.act -= dt; if (b.stT < 0) return; if (!b.tg?.alive || (b.tgT = (b.tgT || 0) - dt) <= 0) { b.tg = T.boss ? pick(this.players()) || null : this.near(b.b); b.tgT = T.boss ? 6 : rnd(1, 2); } const t = b.tg;
     if (b.air) { this.ball(b, dt); this.pose(b, dt); return; }
     const to = t ? v3(t.p.x, t.p.y + .8, t.p.z).sub(b.b) : v3(b.d.x, 0, b.d.z), dist = to.length(), dir = to.clone().divideScalar(dist || 1); b.look = t ? v3(t.p.x, t.p.y + 1.1, t.p.z) : null;
-    if (T.ai === 'vol' || T.ai === 'frelon') this.fly(b, t, to, dist, dir, dt); else if (T.boss) this.boss(b, t, to, dist, dir, dt); else this.small(b, t, to, dist, dir, dt); this.pose(b, dt);
+    if (T.ai === 'vol' || T.ai === 'frelon') this.fly(b, t, to, dist, dir, dt); else if (T.ai === 'ver') this.ver(b, t, to, dist, dir, dt); else if (T.boss) this.boss(b, t, to, dist, dir, dt); else this.small(b, t, to, dist, dir, dt); this.pose(b, dt);
   }
   // corps affiché : suit le corps physique en douceur
   pose(b, dt) {
@@ -173,7 +231,7 @@ export class Mission {
   }
   unstick(b, dist, dt) { if (dist < b.T.reach + 6 || dist < (b.best ?? 1e9) - 1) { b.lost = 0; b.best = dist; } else { b.lost = (b.lost || 0) + dt; b.best = Math.min(b.best + dt * .3, dist); } if (b.lost > (b.T.boss ? 14 : 8)) { b.lost = 0; if (!b.T.boss || this.near(b.b)?.p.distanceTo(b.b) > 12) { this.relocate(b); return; } } if ((b.prog += dt) < 1.6) return; const m = b.b.distanceTo(b.lp); b.prog = 0; b.lp.copy(b.b); if (m > 1.4 || dist < b.T.reach + 2.2) { b.stuck = Math.max(b.stuck - .5, 0); return; } b.stuck++; b.det = rnd(.6, 1.3); b.dv = v3(rnd(-1, 1), rnd(0, .4), rnd(-1, 1)).normalize(); if (b.stuck > 4 && dist > 7) this.relocate(b); }
   ring(b, r, dmg, v = 14, p) { p = p || b.b; this.send({ t: 'br', p: arr(p), r, v, d: dmg, by: b.id }); }
-  summon(b, n) { const k = Math.round(n * (1 + .4 * (this.players(true).length - 1)) * this.D.n); for (let i = 0; i < k && this.bugs.size < CAP; i++) { const a = i / k * 6.28 + rnd(.5), T = TYPES[b.T.add]; let p; if (T.fly) p = b.b.clone().add(v3(Math.cos(a) * 3, -6, Math.sin(a) * 3)); else { const h = this.w.ray(b.b.clone().add(v3(Math.cos(a) * 3.4, 3.5, Math.sin(a) * 3.4)), v3(0, -1, 0), 9); p = h && h.n.y > .5 ? h.p : b.b.clone().add(v3(0, .2, 0)); } if (this.w.inside(p.x, p.z, .4)) { const o = this.add(b.T.add, p, v3(Math.cos(a), 0, Math.sin(a))); if (o) o.act = rnd(.6, 1.6); } } }
+  summon(b, n) { const k = Math.round(n * (1 + .4 * (this.nj() - 1)) * this.D.n); for (let i = 0; i < k && this.bugs.size < CAP; i++) { const a = i / k * 6.28 + rnd(.5), T = TYPES[b.T.add]; let p; if (T.fly) p = b.b.clone().add(v3(Math.cos(a) * 3, -6, Math.sin(a) * 3)); else { const h = this.w.ray(b.b.clone().add(v3(Math.cos(a) * 3.4, 3.5, Math.sin(a) * 3.4)), v3(0, -1, 0), 9); p = h && h.n.y > .5 ? h.p : b.b.clone().add(v3(0, .2, 0)); } if (this.w.inside(p.x, p.z, .4)) { const o = this.add(b.T.add, p, v3(Math.cos(a), 0, Math.sin(a))); if (o) o.act = rnd(.6, 1.6); } } }
   hitLine(b, T, r) { for (const f of this.players()) { if (b.hitS?.has(f.id)) continue; const a = f.p.clone().add(v3(0, .8, 0)).sub(b.b), k = clamp(a.dot(b.d), -T.hl, T.hl * 1.3), q = a.addScaledVector(b.d, -k); if (q.length() < r) { b.hitS.add(f.id); const s = b.d.clone().cross(UP).multiplyScalar(Math.sign(q.dot(b.d.clone().cross(UP))) || 1); this.hurt(f, T.dmg, b, b.d.clone().add(s.multiplyScalar(.7)), T.kb, 6); } } }
   boss(b, t, to, dist, dir, dt) {
     const T = b.T, f = b.hp / b.max, ph = f < .33 ? 2 : f < .67 ? 1 : 0, cd = this.D.cd * (1 - ph * .15); if (ph > b.phz && (b.st === 'walk' || b.st === 'stun')) { b.phz = ph; b.set('roar', 1.7); return; }
@@ -201,6 +259,21 @@ export class Mission {
     }
     const w = dir.clone(); if (b.det > 0) { b.det -= dt; w.copy(b.dv); } else if (dist < T.reach * .7) { this.turn(b, dir, 6, dt); return; } this.crawl(b, w, T.v * (1 + ph * .14), dt, 5); this.unstick(b, dist, dt);
   }
+  // ver de terre : il suit sa proie sous terre, jaillit, s'abat de tout son long, puis replonge
+  ver(b, t, to, dist, dir, dt) {
+    const T = b.T, f = b.hp / b.max, ph = f < .33 ? 2 : f < .67 ? 1 : 0, cd = this.D.cd * (1 - ph * .15), d = Math.hypot(to.x, to.z); b.n.set(0, 1, 0);
+    switch (b.st) {
+      case 'under': { if (t && (b.goT = (b.goT || 0) - dt) <= 0) { b.goT = .6; const a = rnd(6.28), r = rnd(1.5), c = this.w.cell(t.p.clone().addScaledVector(flat(t.v), .5).add(v3(Math.cos(a) * r, 0, Math.sin(a) * r)), true); if (c >= 0) b.go = this.w.pos(c); } const g = b.go || b.b, m = flat(g.clone().sub(b.b)), l = m.length(), s = (T.v + ph * 2) * dt; if (l > .1) { this.turn(b, m, 6, dt); b.b.addScaledVector(m, Math.min(s, l) / l); } const h = this.w.ray(v3(b.b.x, Math.max(g.y, b.b.y) + 1.5, b.b.z), v3(0, -1, 0), 12, this.w.W); if (h) b.b.y = lerp(b.b.y, h.p.y, damp(10, dt)); if ((l < 1.2 && b.stT > 1.1) || b.stT > 7) { b.b.y = h ? h.p.y : g.y; b.set('wind'); sfx.at('b_hiss', b.p, 3, 12); } return; }
+      case 'wind': if (b.stT > T.wind2 - ph * .12) { b.set('emerge'); this.ring(b, 9 + ph * 1.5, 22, 13); for (const o of this.players()) if (Math.hypot(o.p.x - b.b.x, o.p.z - b.b.z) < 2.7 && Math.abs(o.p.y - b.b.y) < 3) this.hurt(o, T.dmg, b, o.p.clone().sub(b.b), 8, 10); } return;
+      case 'emerge': this.turn(b, dir, 8, dt); if (b.stT > .6) { if (ph > b.phz) { b.phz = ph; b.set('roar', 1.7); } else { b.set('walk'); b.act = .45; b.nc = 0; } } return;
+      case 'roar': if (b.stT > .6 && !b.did) { b.did = true; this.summon(b, 5 + b.phz * 2); } if (b.stT > b.dur) { b.set('walk'); b.act = .3; b.nc = 0; } return;
+      case 'bite': this.turn(b, dir, b.stT < T.wind * .75 ? 7 : 0, dt); if (b.stT > T.wind + .12 && !b.did) { b.did = true; const s = v3(-b.d.z, 0, b.d.x); for (const o of this.players()) { const a = o.p.clone().sub(b.b), k = a.dot(b.d), q = a.dot(s); if (k > 0 && k < LONG + .5 && Math.abs(q) < 2.1 && Math.abs(a.y) < 2.4) this.hurt(o, T.dmg, b, s.clone().multiplyScalar(Math.sign(q) || 1), T.kb, 6); } this.ring(b, 6 + ph, 16, 13, b.b.clone().addScaledVector(b.d, LONG * .75)); } if (b.stT > T.wind + .3) b.set('stun', 1.9 - ph * .3); return;
+      case 'stun': if (b.stT > b.dur) b.set(ph === 2 && rnd() < .5 && dist < LONG ? 'walk' : 'plonge'); return;
+      case 'spit': this.turn(b, dir, 6, dt); if (b.stT > .5 + b.nb * .3 && b.nb < b.nt) { b.nb++; const o = pick(this.players()); if (o) for (let i = -1; i <= 1; i++) this.fire(b, o, 'boue', 14, .6, i * .13); } if (b.stT > .7 + b.nt * .3) { b.set('walk'); b.act = T.cd * cd * .6; } return;
+      case 'plonge': if (b.stT > .65) { b.set('under'); b.goT = 0; } return;
+    }
+    this.turn(b, dir, 5, dt); if (!t || b.act > 0) return; if (b.nc >= 2 || d > 30) { b.set('plonge'); return; } b.nc = (b.nc || 0) + 1; if (d < LONG * .95 && rnd() < .72) b.set('bite'); else { b.nb = 0; b.nt = 2 + ph; b.set('spit'); }
+  }
   fly(b, t, to, dist, dir, dt) {
     const T = b.T, W = this.w, B = T.boss, f = b.hp / b.max, ph = B ? f < .33 ? 2 : f < .67 ? 1 : 0 : 0, acc = (w, sp, k) => { const l = w.length(); if (l > sp) w.multiplyScalar(sp / l); b.vel.lerp(w, damp(k, dt)); }; b.n.set(0, 1, 0);
     if (b.st === 'stun') { b.vel.set(0, b.vel.y - 19 * dt, 0); const h = W.ray(b.b.clone().add(v3(0, .5, 0)), v3(0, -1, 0), 1 - b.vel.y * dt); if (h) { b.b.copy(h.p); b.vel.y = 0; } else b.b.addScaledVector(b.vel, dt); if (b.stT > b.dur) { b.set('walk'); b.act = 1; b.vel.y = 6; } if (b.b.y < W.cfg.kill) this.relocate(b); return; }
@@ -217,7 +290,7 @@ export class Mission {
     b.b.addScaledVector(b.vel, dt); const z = b.vel.clone(); W.bound(b.b, z); this.turn(b, b.st === 'charge' ? flat(b.cd3) : face, 7, dt); b.pit = lerp(b.pit || 0, b.st === 'charge' ? Math.asin(clamp(b.cd3.y, -.9, .9)) * .7 : clamp(-b.vel.dot(b.d) * .035, -.4, .4), damp(8, dt));
   }
   fire(b, t, kind, dmg, sp = .25, fan = 0) {
-    const o = b.c.addScaledVector(b.d, b.T.boss ? b.T.hl : .4), a = v3(t.p.x + rnd(-sp, sp) * 1.4, t.p.y + (kind === 'acide' ? .5 : .95), t.p.z + rnd(-sp, sp) * 1.4), S = { acide: 15, toile: 21, dard: 19 }[kind], G = { acide: 13, toile: 4, dard: 0 }[kind], d = a.distanceTo(o), T = Math.max(d / S, .15); a.addScaledVector(flat(t.v), T * .55); const v = a.sub(o).divideScalar(T); v.y += .5 * G * T; if (fan) v.applyAxisAngle(UP, fan);
+    const o = b.T.sp === 'ver' && b.head ? b.head.clone() : b.c.addScaledVector(b.d, b.T.boss ? b.T.hl : .4), a = v3(t.p.x + rnd(-sp, sp) * 1.4, t.p.y + (kind === 'acide' ? .5 : .95), t.p.z + rnd(-sp, sp) * 1.4), S = { acide: 15, toile: 21, dard: 19, boue: 17 }[kind], G = { acide: 13, toile: 4, dard: 0, boue: 15 }[kind], d = a.distanceTo(o), T = Math.max(d / S, .15); a.addScaledVector(flat(t.v), T * .55); const v = a.sub(o).divideScalar(T); v.y += .5 * G * T; if (fan) v.applyAxisAngle(UP, fan);
     this.send({ t: 'bp', id: this.pid++, k: kind, o: arr(o), v: arr(v), g: G, d: dmg, by: b.id });
   }
   shots() {
@@ -229,18 +302,18 @@ export class Mission {
   // ---------- chez tout le monde ----------
   apply(m) {
     const g = this.g, fx = g.fx, my = g.my, H = g.ui;
-    if (m.t === 'bn') { const [id, ty, p, q, hp, max] = m.b || [], P = vec(p); if (!TYPES[ty] || !P || this.bugs.has(id)) return; const b = new Bug(id, ty, P, new THREE.Quaternion(...q)); b.hp = hp; b.max = max; this.bugs.set(id, b); if (b.T.boss) { H.msg(b.T.boss, 'Tir à la tête et quand il est sonné : plus de dégâts', true); setTimeout(() => g.phase === 'play' && H.msg(), 3200); sfx.play('b_boss', -5); sfx.at('b_roar', P, 4, 14); g.shake(1); this.hud(); } else if (!b.T.fly) fx.a.emit(6, P, UP, DUST); }
+    if (m.t === 'bn') { const [id, ty, p, q, hp, max] = m.b || [], P = vec(p); if (!TYPES[ty] || !P || this.bugs.has(id)) return; const b = new Bug(id, ty, P, new THREE.Quaternion(...q)); b.hp = hp; b.max = max; if (ty === 'ver') b.st = 'under'; this.bugs.set(id, b); if (b.T.boss) { H.msg(b.T.boss, b.T.tip || 'Tir à la tête et quand il est sonné : plus de dégâts', true); setTimeout(() => g.phase === 'play' && H.msg(), b.T.tip ? 4600 : 3200); sfx.play('b_boss', -5); sfx.at('b_roar', P, 4, 14); g.shake(1); this.hud(); } else if (!b.T.fly) fx.a.emit(6, P, UP, DUST); }
     else if (m.t === 'bs') { if (!this.host) for (const s of m.b || []) { const b = this.bugs.get(s[0]); if (!b || s.length < 9 || !s.every(Number.isFinite)) continue; const o = performance.now() - m.k; if (b.off === null || Math.abs(o - b.off) > 500) { b.off = o; b.buf = []; } else b.off = o < b.off ? o : lerp(b.off, o, .01); if (b.buf.length && m.k <= b.buf[b.buf.length - 1].k) continue; b.buf.push({ k: m.k, p: v3(s[1], s[2], s[3]), q: new THREE.Quaternion(s[4], s[5], s[6], s[7]).normalize(), st: ST[s[8]] || 'walk' }); if (b.buf.length > 20) b.buf.shift(); } }
     else if (m.t === 'bh') { const b = this.bugs.get(m.id); if (!b) return; b.hp = m.hp; b.fl = 1; this.touch(b, m, false); }
     else if (m.t === 'bk') { const b = this.bugs.get(m.id); if (!b) return; const by = g.fighters.get(m.by); if (by && !this.host) by.kills++; b.hp = 0; this.touch(b, m, true); this.bugs.delete(b.id); this.corpse(b, vec(m.d) || UP); if (b.T.boss) { this.hud(); g.shake(1.3); } }
     else if (m.t === 'mh') { const f = g.fighters.get(m.id); if (!f) return; f.hp = m.hp; const p = f.vis.clone().add(v3(0, .9, 0)); if (f === my) { H.healed(m.a); sfx.play('b_heal', -13, .05); } else fx.b.emit(14, p, v3(0, .6, 0), HEAL); }
     else if (m.t === 'mf') { const f = g.fighters.get(m.id), v = vec(m.v); if (!f || !v || f.kind === 'remote') return; f.v.x += v.x; f.v.z += v.z; if (v.y > 0) { f.v.y = Math.max(f.v.y, v.y); f.grounded = false; f.slide = 0; } if (m.s > 0) f.slowT = Math.min(m.s, 4); }
-    else if (m.t === 'bp') { const o = vec(m.o), v = vec(m.v); if (!o || !v || !this.pm[m.k]) return; const q = new THREE.Mesh(this.pg[m.k], this.pm[m.k]), s = { acide: .2, toile: .24, dard: .13 }[m.k]; q.scale.setScalar(s); q.position.copy(o); g.scene.add(q); this.proj.set(m.id, { id: m.id, k: m.k, p: o, v, g: +m.g || 0, d: m.d, by: m.by, m: q, t: 0 }); sfx.at({ acide: 'b_spit', toile: 'b_web', dard: 'b_dart' }[m.k], o, -4, 7, .1); }
+    else if (m.t === 'bp') { const o = vec(m.o), v = vec(m.v); if (!o || !v || !this.pm[m.k]) return; const q = new THREE.Mesh(this.pg[m.k], this.pm[m.k]), s = { acide: .2, toile: .24, dard: .13, boue: .34 }[m.k]; q.scale.setScalar(s); q.position.copy(o); g.scene.add(q); this.proj.set(m.id, { id: m.id, k: m.k, p: o, v, g: +m.g || 0, d: m.d, by: m.by, m: q, t: 0 }); sfx.at({ acide: 'b_spit', boue: 'b_spit', toile: 'b_web', dard: 'b_dart' }[m.k], o, -4, 7, .1); }
     else if (m.t === 'bx') { const p = this.proj.get(m.id); if (p) this.splat(p, null); }
     else if (m.t === 'br') { const p = vec(m.p); if (!p) return; const q = new THREE.Mesh(this.wg, this.wm.clone()); q.position.copy(p); g.scene.add(q); this.waves.push({ p, R: +m.r || 5, sp: +m.v || 12, c: .6, d: m.d, by: m.by, m: q, hit: new Set() }); fx.a.emit(26, p.clone().add(v3(0, .2, 0)), v3(0, .35, 0), DUST); sfx.at('b_slam', p, m.d ? 2 : -3, 9); if (my?.alive) g.shake(clamp(1.6 - my.p.distanceTo(p) / 14, 0, 1.2)); }
-    else if (m.t === 'mw') { this.wv = m.w; this.lives = m.lives; this.tot = this.left = m.n; this.state = 'fight'; const w = this.M.waves[m.w]; if (w && !m.late && !w.boss) { H.msg(`Vague ${m.w + 1} sur ${this.M.waves.length}`, w.t || '', true); setTimeout(() => g.phase === 'play' && H.msg(), 2200); sfx.play('b_wave', -9); } this.hud(); }
-    else if (m.t === 'mp') { H.msg('Vague repoussée', 'La suite arrive', true); setTimeout(() => g.phase === 'play' && H.msg(), 2600); sfx.play('win', -15); this.state = 'pause'; this.hud(); }
-    else if (m.t === 'ml') { this.left = m.l; this.hud(); } else if (m.t === 'mi') { this.lives = m.lives; this.hud(); }
+    else if (m.t === 'mw') { this.wv = m.w; this.tot = this.left = m.n; this.state = 'fight'; const w = this.M.waves[m.w]; if (w && !m.late && !w.boss) { H.msg(`Vague ${m.w + 1} sur ${this.M.waves.length}`, w.t || '', true); setTimeout(() => g.phase === 'play' && H.msg(), 2200); sfx.play('b_wave', -9); } this.hud(); }
+    else if (m.t === 'mp') { H.msg('Vague repoussée', my && !my.alive ? 'Tu reviens en jeu' : 'La suite arrive', true); setTimeout(() => g.phase === 'play' && H.msg(), 2600); sfx.play('win', -15); this.state = 'pause'; this.hud(); }
+    else if (m.t === 'ml') { this.left = m.l; this.hud(); } else if (m.t === 'mi') { const p = vec(m.p), f = g.fighters.get(m.id); if (!p || !f) return; this.graves.get(m.id)?.m.removeFromParent(); const q = this.stele(f); q.position.copy(p); g.scene.add(q); this.graves.set(m.id, { p, m: q }); }
     else if (m.t === 'me') this.over(m);
   }
   over(m) {
@@ -254,31 +327,37 @@ export class Mission {
   // mort : l'insecte est projeté, retombe sur le dos et replie ses pattes
   corpse(b, d) { const T = b.T; b.alive = false; b.dead = true; b.cc = b.c; b.dvv = T.boss ? v3(0, 3, 0) : b.v.clone().multiplyScalar(.4).addScaledVector(d, T.elite ? 2.5 : 4.5).add(v3(0, rnd(2.5, 4.5), 0)); b.v.set(0, 0, 0); b.q0 = b.q.clone(); b.fk = 0; b.sgn = rnd() < .5 ? 1 : -1; b.life = T.boss ? 14 : 6; b.look = null; this.gone.push(b); if (this.gone.length > 22) this.gone.shift(); if (T.boss) { const f = this.g.fx; for (let i = 0; i < 6; i++) setTimeout(() => { const p = b.cc.clone().add(v3(rnd(-2, 2), rnd(-.5, .8), rnd(-2, 2))); f.a.emit(24, p, v3(0, .7, 0), LYMPH); f.a.emit(20, p, v3(0, .8, 0), SHELL); f.ring(p, 3, BUG, true, .4); sfx.at('b_die', p, 3, 10, .2); }, i * 170); } }
   fallen(b, dt) {
+    if (b.T.sp === 'ver') { b.life -= dt; return b.life > 0; }
     b.life -= dt; const s = b.T.s, r = RIG[b.T.sp], rb = r.H * s * .42; b.dvv.y -= 19 * dt; const m = b.dvv.clone().multiplyScalar(dt), l = m.length(), h = this.w.ray(b.cc, m.clone().normalize(), l + rb * .8); if (h) { b.dvv.addScaledVector(h.n, -1.25 * b.dvv.dot(h.n)).multiplyScalar(.55); } else b.cc.add(m); const g = this.w.ray(b.cc.clone().add(v3(0, .3, 0)), v3(0, -1, 0), rb + .32); if (g) { b.cc.y = g.p.y + rb; b.dvv.x *= .8; b.dvv.z *= .8; b.dvv.y = Math.max(b.dvv.y, 0); b.gn = g.n; }
     b.fk = Math.min(b.fk + dt / (b.T.boss ? 1.3 : .45), 1); b.curl = smooth(.35, 1, b.fk) * .92; b.q.copy(b.q0).multiply(new THREE.Quaternion().setFromAxisAngle(v3(0, 0, 1), b.sgn * Math.PI * smooth(0, 1, b.fk))); b.k = b.life < .7 ? Math.max(b.life / .7, .01) : 1; const u = v3(0, 1, 0).applyQuaternion(b.q); b.p.copy(b.cc).addScaledVector(u, -r.H * s * b.k); return b.life > 0;
   }
-  splat(p, h) { const fx = this.g.fx; this.proj.delete(p.id); p.m.removeFromParent(); fx.b.emit(p.k === 'acide' ? 16 : 0, p.p, v3(0, .5, 0), ACID); if (p.k === 'toile') fx.a.emit(16, p.p, v3(0, .3, 0), SILK); sfx.at('b_splat', p.p, -7, 5, .1); if (p.k === 'acide' && h && h.n.y > .6) { const m = new THREE.Mesh(this.gg, this.gm); m.position.copy(h.p).addScaledVector(h.n, .025); m.quaternion.setFromUnitVectors(UP, h.n); m.receiveShadow = true; this.g.scene.add(m); this.pools.push({ p: h.p, r: 1.15, t: 3.6, by: p.by, m }); if (this.pools.length > 16) this.pools.shift().m.removeFromParent(); } else if (p.k === 'dard' && h) fx.impact(h.p, h.n, h.surf); }
+  splat(p, h) { const fx = this.g.fx; this.proj.delete(p.id); p.m.removeFromParent(); fx.b.emit(p.k === 'acide' ? 16 : 0, p.p, v3(0, .5, 0), ACID); if (p.k === 'boue') fx.a.emit(18, p.p, v3(0, .5, 0), BOUE); if (p.k === 'toile') fx.a.emit(16, p.p, v3(0, .3, 0), SILK); sfx.at('b_splat', p.p, -7, 5, .1); if (p.k === 'acide' && h && h.n.y > .6) { const m = new THREE.Mesh(this.gg, this.gm); m.position.copy(h.p).addScaledVector(h.n, .025); m.quaternion.setFromUnitVectors(UP, h.n); m.receiveShadow = true; this.g.scene.add(m); this.pools.push({ p: h.p, r: 1.15, t: 3.6, by: p.by, m }); if (this.pools.length > 16) this.pools.shift().m.removeFromParent(); } else if (p.k === 'dard' && h) fx.impact(h.p, h.n, h.surf); }
   // les joueurs ne traversent pas les insectes
-  block(f) { for (const b of this.bugs.values()) { const T = b.T, H = RIG[T.sp].H * T.s; if (Math.abs(b.p.x - f.p.x) > 6 || f.p.y > b.p.y + H + .5 || f.p.y + 1.7 < b.p.y + (T.fly ? H * .3 : 0)) continue; const d = v3(0, 0, -1).applyQuaternion(b.q), x = f.p.x - b.p.x, z = f.p.z - b.p.z, k = clamp(x * d.x + z * d.z, -T.hl, T.hl), a = x - d.x * k, c = z - d.z * k, l = Math.hypot(a, c), r = T.rad + .3; if (l < r && l > 1e-3) { const q = Math.min(r - l, .09); f.p.x += a / l * q; f.p.z += c / l * q; } } }
+  block(f) { for (const b of this.bugs.values()) { if (b.T.sp === 'ver' && sorti(b) < .3) continue; const T = b.T, H = RIG[T.sp].H * T.s; if (Math.abs(b.p.x - f.p.x) > 6 || f.p.y > b.p.y + H + .5 || f.p.y + 1.7 < b.p.y + (T.fly ? H * .3 : 0)) continue; const d = v3(0, 0, -1).applyQuaternion(b.q), x = f.p.x - b.p.x, z = f.p.z - b.p.z, k = clamp(x * d.x + z * d.z, -T.hl, T.hl), a = x - d.x * k, c = z - d.z * k, l = Math.hypot(a, c), r = T.rad + .3; if (l < r && l > 1e-3) { const q = Math.min(r - l, .09); f.p.x += a / l * q; f.p.z += c / l * q; } } }
   tick(dt) {
     const g = this.g, cam = g.cam.position; if (this.host) this.hostTick(dt); const S = performance.now();
     for (const b of this.bugs.values()) {
       b.k = Math.min(b.k + dt / .45, 1); b.fl = Math.max(b.fl - dt * 7, 0);
       if (!this.host && b.buf.length) { const B = b.buf, t = S - b.off - 130; while (B.length > 2 && B[1].k <= t) B.shift(); const a = B[0], c = B[1] || a, k = a === c ? 0 : clamp((t - a.k) / Math.max(c.k - a.k, 1), 0, 1.3), p0 = b.p.clone(), far = a.p.distanceTo(c.p) > 5; b.p.lerpVectors(a.p, c.p, far ? 1 : k); b.q.slerpQuaternions(a.q, c.q, Math.min(k, 1)); if (dt && !far) b.v.lerp(b.p.clone().sub(p0).divideScalar(dt), damp(18, dt)); if (a.st !== b.st) { b.st = a.st; b.stT = 0; } else b.stT += dt; const n = this.near(b.p); b.look = n ? n.vis.clone().add(v3(0, 1.1, 0)) : null; }
-      this.voice(b, dt);
+      this.voice(b, dt); if (b.T.sp === 'ver') this.terre(b, dt);
     }
     this.gone = this.gone.filter(b => this.fallen(b, dt));
-    for (const p of [...this.proj.values()]) { p.t += dt; p.v.y -= p.g * dt; const s = p.v.clone().multiplyScalar(dt), l = s.length(), h = this.w.ray(p.p, s.clone().normalize(), l + .1); if (h || p.t > 5) { if (h) p.p.copy(h.p); this.splat(p, h); continue; } p.p.add(s); p.m.position.copy(p.p); p.m.quaternion.setFromUnitVectors(v3(0, 0, -1), p.v.clone().normalize()); if (p.k !== 'dard') { const z = p.k === 'acide' ? .2 : .24; p.m.scale.set(z * .9, z * .9, z * 1.5); (p.k === 'acide' ? g.fx.b : g.fx.a).emit(1, p.p, v3(0, .1, 0), p.k === 'acide' ? ACID : SILK); } }
+    for (const p of [...this.proj.values()]) { p.t += dt; p.v.y -= p.g * dt; const s = p.v.clone().multiplyScalar(dt), l = s.length(), h = this.w.ray(p.p, s.clone().normalize(), l + .1); if (h || p.t > 5) { if (h) p.p.copy(h.p); this.splat(p, h); continue; } p.p.add(s); p.m.position.copy(p.p); p.m.quaternion.setFromUnitVectors(v3(0, 0, -1), p.v.clone().normalize()); if (p.k !== 'dard') { const z = p.k === 'acide' ? .2 : p.k === 'boue' ? .34 : .24; p.m.scale.set(z * .9, z * .9, z * 1.5); (p.k === 'acide' ? g.fx.b : g.fx.a).emit(1, p.p, v3(0, .1, 0), p.k === 'acide' ? ACID : p.k === 'boue' ? BOUE : SILK); } }
     for (const q of this.pools) { q.t -= dt; const k = Math.min((3.6 - q.t) * 5, 1) * Math.min(q.t * 1.5, 1); q.m.scale.setScalar(Math.max(q.r * k, .01)); if (q.t <= 0) q.m.removeFromParent(); } this.pools = this.pools.filter(q => q.t > 0);
     for (const w of this.waves) { w.c += w.sp * dt; const k = w.c / w.R; w.m.scale.set(w.c, .85 * (1 - k * .5), w.c); w.m.material.uniforms.o.value = clamp((1 - k) * 2.4, 0, 1); if (k >= 1) { w.m.removeFromParent(); w.m.material.dispose(); w.end = true; } } this.waves = this.waves.filter(w => !w.end);
-    const Z = this.zoo; Z.begin(); for (const L of [this.bugs.values(), this.gone]) for (const b of L) { const d = cam.distanceTo(b.p), f = { fourmi: 6, cafard: 26, araignee: 24, guepe: 11 }[b.T.sp] * b.T.s; Z.draw(b, dt, this.w, d < 32, d > f); } Z.end(); this.hudT = (this.hudT || 0) - dt; if (this.hudT <= 0) { this.hudT = .2; this.bars(); }
+    const Z = this.zoo; Z.begin(); for (const L of [this.bugs.values(), this.gone]) for (const b of L) { const d = cam.distanceTo(b.p), f = { ver: 99, fourmi: 6, cafard: 26, araignee: 24, guepe: 11 }[b.T.sp] * b.T.s; Z.draw(b, dt, this.w, d < 32, d > f); } Z.end(); this.hudT = (this.hudT || 0) - dt; if (this.hudT <= 0) { this.hudT = .2; this.bars(); } this.soin(dt);
   }
+  // mottes et poussière du ver
+  terre(b, dt) { const fx = this.g.fx, p = b.p; if (b.st !== b.vt) { b.vt = b.st; if (b.st === 'emerge' || b.st === 'plonge') { fx.a.emit(60, p.clone().add(v3(0, .5, 0)), v3(0, 1.4, 0), { ...BOUE, s0: .22, s1: .1, life: 1.2, v0: 3, v1: 11 }); fx.a.emit(20, p, v3(0, .5, 0), DUST); sfx.at('b_slam', p, 2, 12); if (this.g.my?.alive) this.g.shake(clamp(1.8 - this.g.my.p.distanceTo(p) / 12, 0, 1.3)); } } if (b.st === 'under' || b.st === 'wind') { if (rnd() < dt * 50) fx.a.emit(b.st === 'wind' ? 3 : 1, p.clone().add(v3(rnd(-1, 1), .4, rnd(-1, 1))), v3(0, 1, 0), { ...BOUE, v1: 5 }); if ((b.vr = (b.vr || 0) - dt) <= 0) { b.vr = .22; sfx.at('b_step', p, 0, 9, .2); } } }
+  // repère d'un joueur tombé : son casque sur un cercle à sa couleur
+  stele(f) { const g = new THREE.Group(), c = new THREE.Color(COLORS[f.slot]), r = new THREE.Mesh(new THREE.RingGeometry(REVR - .14, REVR, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .8, depthWrite: false })), m = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x2ee06a, emissiveIntensity: .9, roughness: .3 }), a = new THREE.Mesh(new THREE.BoxGeometry(.24, .8, .2), m), b = new THREE.Mesh(new THREE.BoxGeometry(.8, .24, .2), m); r.position.y = .06; a.position.y = b.position.y = 1.5; const q = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 60, 6, 1, true).translate(0, 30, 0), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .3, depthWrite: false })); g.add(r, a, b, q); g.traverse(o => o.layers.enable(3)); return g; }
+  soin(dt) { const my = this.g.my, u = $('mi').lastChild, id = my ? this.near3(my) : null; for (const q of this.graves.values()) q.m.rotation.y += dt * 1.6; u.hidden = id === null || this.state !== 'fight'; if (u.hidden) { this.rt = 0; return; } this.rt = my.speed() < .7 ? (this.rt || 0) + dt : 0; u.firstChild.textContent = this.rt ? `Tu réanimes ${this.g.fighters.get(id)?.name || ''}` : `Ne bouge plus pour réanimer ${this.g.fighters.get(id)?.name || ''}`; u.lastChild.firstChild.style.width = clamp(this.rt / REV, 0, 1) * 100 + '%'; }
   voice(b, dt) { const me = this.g.my; if (!me || (b.vo = (b.vo ?? rnd(2)) - dt) > 0) return; const d = me.vis.distanceTo(b.p), T = b.T; if (T.fly) { b.vo = .32; if (d < 30) sfx.at('b_buzz', b.p, T.boss ? 0 : -9, 3.5, b.st === 'charge' || b.st === 'wind' ? .02 : .07); return; } if (b.speed() > 1 && d < 20) { b.vo = T.boss ? .16 : .24; sfx.at('b_step', b.p, T.boss ? -4 : -15, T.boss ? 7 : 3, .2); if (rnd() < .05) sfx.at('b_chit', b.p, T.boss ? 0 : -12, 5, .15); } else b.vo = .3; if (b.st !== b.vs) { b.vs = b.st; if (b.st === 'roar') sfx.at('b_roar', b.p, 3, 12); else if (b.st === 'wind' || b.st === 'rear') sfx.at('b_hiss', b.p, 0, 9); } }
 
   // ---------- affichage ----------
-  hud() { const [t, b, m] = $('mi').children, w = this.M.waves[Math.max(this.wv, 0)]; t.replaceChildren(el('b', '', this.M.n), el('span', '', this.wv < 0 ? 'Prépare-toi' : `Vague ${this.wv + 1} sur ${this.M.waves.length}`), el('span', '', this.state === 'fight' && !w.boss ? `${this.left} ennemi${this.left > 1 ? 's' : ''}` : ''), el('span', this.lives ? '' : 'z', `Renforts : ${this.lives}`)); const B = [...this.bugs.values()].filter(b => b.T.boss); b.replaceChildren(...B.map(x => { const d = el('div'); d.append(el('span', '', x.T.boss), el('div')); d.lastChild.append(el('i')); d.dataset.i = x.id; return d; })); this.bars(); }
+  hud() { const [t, b, m] = $('mi').children, w = this.M.waves[Math.max(this.wv, 0)]; t.replaceChildren(el('b', '', this.M.n), el('span', '', this.wv < 0 ? 'Prépare-toi' : `Vague ${this.wv + 1} sur ${this.M.waves.length}`), el('span', '', this.state === 'fight' && !w.boss ? `${this.left} ennemi${this.left > 1 ? 's' : ''}` : '')); const B = [...this.bugs.values()].filter(b => b.T.boss); b.replaceChildren(...B.map(x => { const d = el('div'); d.append(el('span', '', x.T.boss), el('div')); d.lastChild.append(el('i')); d.dataset.i = x.id; return d; })); this.bars(); }
   bars() {
     const [, b, m] = $('mi').children; for (const d of b.children) { const x = this.bugs.get(+d.dataset.i); if (x) d.lastChild.firstChild.style.width = clamp(x.hp / x.max * 100, 0, 100) + '%'; }
-    const F = this.players(true); if (m.children.length !== F.length) m.replaceChildren(...F.map(f => { const d = el('div'); d.append(el('span', '', f.name), el('em'), el('div')); d.lastChild.append(el('i')); d.lastChild.firstChild.style.background = COLORS[f.slot]; return d; })); F.forEach((f, i) => { const d = m.children[i]; d.className = f.alive ? '' : 'no'; d.children[1].textContent = f.kills; d.lastChild.firstChild.style.width = (f.alive ? f.hp : 0) + '%'; });
+    const F = this.players(true); if (m.children.length !== F.length) m.replaceChildren(...F.map(f => { const d = el('div'); d.append(el('span', '', f.name), el('em'), el('div')); d.lastChild.append(el('i')); d.lastChild.firstChild.style.background = COLORS[f.slot]; return d; })); F.forEach((f, i) => { const d = m.children[i]; d.className = f.alive ? '' : 'no'; d.children[1].textContent = f.kills; d.lastChild.firstChild.style.width = (f.alive ? f.hp / f.max * 100 : 0) + '%'; });
   }
 }

@@ -141,7 +141,7 @@ export class Bot {
   }
   // tâche prioritaire : réanimer un allié, poser ou désamorcer
   job(dt) {
-    const j = this.g.job?.(this.f); if (!j) return false; const f = this.f, d = Math.hypot(j.p.x - f.p.x, j.p.z - f.p.z); if (this.t?.alive && this.seen > P[this.l][0] && d > 1.2) return false;
+    const j = this.g.job?.(this.f); if (!j) return false; const f = this.f, d = Math.hypot(j.p.x - f.p.x, j.p.z - f.p.z); if (this.t?.alive && this.seen > P[this.l][0] && d > 1.2 && !(this.g.mi && (this.t.T?.boss || this.t.p.distanceTo(f.p) > 5))) return false;
     if (d < 1.1 && Math.abs(j.p.y - f.p.y) < 1.2) { f.ix = f.iz = 0; f.isprint = f.jump = false; f.iuse = j.use; f.icrouch = !!j.use; if (this.t?.alive && !j.use) { this.fight(dt); f.ix = f.iz = 0; f.jump = false; } else f.ifire = false; return true; }
     if ((this.jt = (this.jt || 0) - dt) <= 0) { this.jt = 1.6; this.go(j.p); } this.lost = Math.max(this.lost, 4); if (this.t) { this.seen += dt; } if (this.i < this.path.length) { this.travel(dt); f.isprint = !!this.sprintOk; this.sprintOk = false; return true; } return false;
   }
