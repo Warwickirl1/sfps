@@ -1,0 +1,43 @@
+// Choix des touches : une touche du clavier ou un bouton de souris par action, gardé dans le navigateur.
+import { store, TEST } from './core.js';
+// action, nom, touche d'origine, touche de secours (active tant qu'aucune action ne la prend)
+export const ACTIONS = [
+  ['av', 'Avancer', 'KeyW', 'ArrowUp'], ['re', 'Reculer', 'KeyS', 'ArrowDown'], ['ga', 'Aller à gauche', 'KeyA', 'ArrowLeft'], ['dr', 'Aller à droite', 'KeyD', 'ArrowRight'],
+  ['saut', 'Sauter', 'Space'], ['course', 'Courir', 'ShiftLeft', 'ShiftRight'], ['acc', 'S\'accroupir, glisser', 'KeyC', 'ControlLeft'], ['all', 'S\'allonger, plonger', 'KeyX'],
+  ['tir', 'Tirer', 'm0'], ['vise', 'Viser', 'm2'], ['rech', 'Recharger', 'KeyR'], ['a1', 'Arme 1', 'Digit1'], ['a2', 'Arme 2', 'Digit2'], ['prec', 'Arme précédente', 'KeyQ']
+];
+const def = () => Object.fromEntries(ACTIONS.map(a => [a[0], a[2]])), saved = TEST ? {} : store.get('touches', {}), seen = store.get('touchesNoms', {});
+let map = def(); for (const k in map) if (typeof saved?.[k] === 'string') map[k] = saved[k];
+if (new Set(Object.values(map)).size < ACTIONS.length) map = def();   // réglage abîmé : retour à l'origine
+const back = a => a[3] && !Object.values(map).includes(a[3]) ? a[3] : null, by = Object.fromEntries(ACTIONS.map(a => [a[0], a]));
+export const held = (keys, id) => keys.has(map[id]) || !!back(by[id]) && keys.has(back(by[id]));
+export const action = code => { for (const a of ACTIONS) if (map[a[0]] === code) return a[0]; for (const a of ACTIONS) if (back(a) === code) return a[0]; return null; };
+
+// nom affiché : disposition réelle du clavier si le navigateur la donne, sinon AZERTY
+const FR = { KeyW: 'Z', KeyA: 'Q', KeyQ: 'A', KeyZ: 'W', Semicolon: 'M', KeyM: ',', Comma: ';', Period: ':', Slash: '!', Backquote: '@', Minus: ')', Equal: '=', BracketLeft: '^', BracketRight: '$', Quote: 'ù', Backslash: '`', IntlBackslash: '<' };
+const NOM = { Space: 'Espace', ShiftLeft: 'Maj', ShiftRight: 'Maj droite', ControlLeft: 'Ctrl', ControlRight: 'Ctrl droite', AltLeft: 'Alt', AltRight: 'Alt droite', MetaLeft: 'Cmd', MetaRight: 'Cmd droite', Tab: 'Tab', Enter: 'Entrée', Backspace: 'Retour arrière', Delete: 'Suppr', CapsLock: 'Verr. maj', ArrowUp: 'Flèche haut', ArrowDown: 'Flèche bas', ArrowLeft: 'Flèche gauche', ArrowRight: 'Flèche droite', m0: 'Clic gauche', m1: 'Clic molette', m2: 'Clic droit', m3: 'Souris 4', m4: 'Souris 5' };
+let lay = null; const subs = []; navigator.keyboard?.getLayoutMap?.().then(m => { lay = m; draw(); }).catch(() => {});
+export const nom = c => { if (NOM[c]) return NOM[c]; let m = /^Digit(\d)$/.exec(c); if (m) return m[1]; m = /^Numpad(.+)$/.exec(c); if (m) return 'Pavé ' + m[1]; const k = lay?.get(c) || seen[c] || FR[c]; return k ? k.toUpperCase() : c.replace(/^Key/, ''); };
+export const touche = id => nom(map[id]);
+
+let wait = null, box, info; const $ = id => document.getElementById(id);
+const say = t => { info.textContent = t; };
+function set(code, key) {
+  const id = wait; wait = null; if (key && key.length === 1 && key !== ' ' && !/^Digit/.test(code)) { seen[code] = key; store.set('touchesNoms', seen); }
+  const o = Object.keys(map).find(k => k !== id && map[k] === code), old = map[id]; map[id] = code; if (o) map[o] = old; store.set('touches', map); draw(id);
+  say(o ? `${by[id][1]} : ${nom(code)}. ${by[o][1]} passe sur ${nom(old)}.` : `${by[id][1]} : ${nom(code)}.`);
+}
+function draw(focus) {
+  if (box) { box.textContent = ''; for (const [id, n] of ACTIONS) { const r = document.createElement('div'), s = document.createElement('span'), b = document.createElement('button'); s.textContent = n; b.textContent = wait === id ? 'Appuie…' : touche(id); b.className = wait === id ? 'on' : ''; b.setAttribute('aria-label', `${n} : ${touche(id)}. Changer`); b.onclick = () => { wait = id; draw(id); say('Appuie sur une touche ou un bouton de la souris. Échap pour annuler.'); }; r.append(s, b); box.append(r); if (focus === id) b.focus(); } }
+  const h = document.querySelector('.keys'); if (h) { h.textContent = ''; const mv = ['av', 'ga', 're', 'dr'].map(touche); for (const [k, t] of [[mv.join(' '), 'bouger'], [touche('saut'), 'sauter, 2 fois en l\'air'], [touche('course'), 'courir'], [touche('acc'), 's\'accroupir, glisser à genoux en courant'], [touche('all'), 's\'allonger, plonger en courant'], [touche('vise'), 'viser'], [touche('rech'), 'recharger'], [touche('a1') + ' ' + touche('a2'), 'ou molette : arme']]) { const s = document.createElement('span'), b = document.createElement('kbd'); b.textContent = k; s.append(b, ' ' + t); h.append(s, ' '); } }
+}
+export function initTouches() {
+  box = $('tlist'); info = $('tinfo'); $('treset').onclick = () => { wait = null; map = def(); store.set('touches', map); draw(); say('Touches d\'origine remises.'); };
+  // en capture : la touche choisie ne doit rien déclencher d'autre
+  addEventListener('keydown', e => { if (!wait) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (e.code === 'Escape') { const i = wait; wait = null; draw(i); say(''); return; } if (/^F\d+$/.test(e.code) || !e.code) { say('Cette touche est réservée au navigateur. Choisis-en une autre.'); return; } set(e.code, e.key); }, true);
+  addEventListener('keyup', e => { if (e.target.closest?.('#tlist') && ['Space', 'Enter'].includes(e.code)) e.preventDefault(); }, true);
+  addEventListener('mousedown', e => { if (!wait) return; e.preventDefault(); e.stopImmediatePropagation(); mute = performance.now(); set('m' + e.button); }, true);
+  let mute = -1e9; for (const t of ['click', 'auxclick', 'contextmenu', 'mouseup']) addEventListener(t, e => { if (performance.now() - mute < 600) { e.preventDefault(); e.stopImmediatePropagation(); if (t === 'click' || t === 'auxclick') mute = -1e9; } }, true);
+  draw();
+}
+export const cancelTouches = () => { if (wait) { wait = null; draw(); } if (info) say(''); };

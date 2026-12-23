@@ -1,0 +1,39 @@
+// Écran « Armes et skins » : quatre sets de deux armes, un skin par arme, et l'arme choisie qui tourne à l'écran.
+import * as THREE from 'three';
+import { WEAPONS, lerp, damp, v3 } from './core.js';
+import { GunRig } from './actors.js'; import { SKINS, kits, saveKits, art } from './skins.js';
+const $ = i => document.getElementById(i), btn = (on, f, ...kids) => { const b = document.createElement('button'); b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); b.append(...kids); b.onclick = f; return b; };
+const tx = (t, s) => { const e = document.createElement(t); e.textContent = s; return e; };
+let G, slot = 0, pv = null, drag = null;
+const SW = [-.038, -.003, -.038, .017]; // début du morceau montré en vignette
+function swatch(id, w) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 132; c.height = 88;
+  if (id === 'origine') { const l = g.createLinearGradient(0, 0, 0, 88); l.addColorStop(0, '#4a4e53'); l.addColorStop(.35, '#2b2e32'); l.addColorStop(1, '#17191b'); g.fillStyle = l; g.fillRect(0, 0, 132, 88); }
+  else if (id === 'france') ['#10309a', '#f3f4f2', '#e02436'].forEach((k, i) => { g.fillStyle = k; g.fillRect(i * 44, 0, 44, 88); });
+  else { const s = 1700, f = SW[w], h = .078, wd = h * 1.5; g.drawImage(art(id, w).cv, (f + .34) * s, (.17 - .076) * s, wd * s, h * s, 0, 0, 132, 88); }
+  return c;
+}
+export function showKits() {
+  const K = kits.list[kits.cur], w = K.g[slot], put = (id, a) => { const i = [...$(id).children].indexOf(document.activeElement); $(id).replaceChildren(...a); if (i >= 0) $(id).children[i]?.focus(); }, done = () => { saveKits(); showKits(); };
+  put('ksets', kits.list.map((k, i) => btn(i === kits.cur, () => { kits.cur = i; done(); }, k.n)));
+  put('kslots', K.g.map((g, i) => btn(i === slot, () => { slot = i; showKits(); }, tx('small', i ? 'Arme secondaire' : 'Arme principale'), tx('span', WEAPONS[g].n), tx('small', SKINS[K.s[i]].n))));
+  $('kt1').textContent = slot ? 'Changer l\'arme secondaire' : 'Changer l\'arme principale';
+  // prendre l'arme de l'autre emplacement échange les deux
+  put('kguns', WEAPONS.map((a, i) => btn(i === w, () => { if (i === w) return; if (K.g[1 - slot] === i) { K.g.reverse(); K.s.reverse(); } else { K.g[slot] = i; } done(); }, a.n)));
+  $('kt2').textContent = `Skin : ${WEAPONS[w].n}`;
+  put('kskins', Object.keys(SKINS).map(id => btn(K.s[slot] === id, () => { K.s[slot] = id; done(); }, swatch(id, w), tx('span', SKINS[id].n))));
+  $('kinfo').textContent = G.my ? 'Ton nouveau set sera en main à ta prochaine apparition.' : '';
+  if (pv) { pv.rig.setKit(K); pv.rig.setW(w); }
+}
+export function initKits(g) { G = g; const c = $('c'); c.addEventListener('pointerdown', e => { if (!$('kits').hidden) drag = e.clientX; }); addEventListener('pointermove', e => { if (drag !== null && pv) { pv.a += (e.clientX - drag) * .01; pv.hold = 2.5; drag = e.clientX; } }); addEventListener('pointerup', () => drag = null); }
+export function drawPreview(g, dt) {
+  if (!pv) {
+    const scene = new THREE.Scene(), rig = new GunRig(true, 0), cam = new THREE.PerspectiveCamera(30, 1, .05, 10), key = new THREE.DirectionalLight(0xfff1dc, 1.5), rim = new THREE.DirectionalLight(0xbfd6ff, 1.6), piv = new THREE.Group(); key.position.set(.6, 1.2, 1.5); rim.position.set(-1.2, .8, -1.4);
+    for (const h of [rig.hl, rig.hr]) h.visible = false; piv.add(rig); scene.add(piv, key, rim); pv = { scene, rig, cam, piv, a: 0, t: 0, hold: 0 }; showKits();
+  }
+  const { rig, cam, piv } = pv, w = innerWidth, h = innerHeight, s = rig.sets[rig.w], len = s.muzzle.z; pv.t += dt; if ((pv.hold -= dt) < 0 && drag === null) pv.a = lerp(pv.a, Math.sin(pv.t * .5) * .55, damp(2, dt));
+  pv.scene.environment = g.world.hdr; pv.scene.environmentIntensity = .55; pv.scene.background = g.world.hdr; pv.scene.backgroundBlurriness = .55; pv.scene.backgroundIntensity = .45; rig.position.lerp(v3(0, -.01, -(len + .31) / 2), damp(12, dt)); rig.glass.visible = false; piv.rotation.set(.10, Math.PI / 2 * -1 + pv.a, 0, 'XYZ');
+  // l'arme occupe la partie de l'écran laissée libre par le menu
+  const L = w > 900 ? 480 : 0; cam.aspect = w / h; const span = (Math.abs(len) + .34) * 1.12, free = Math.max(w - L, 300) / h; cam.position.set(0, 0, Math.max(span / free, .42) / 2 / Math.tan(Math.PI / 12)); cam.setViewOffset(w, h, -L / 2, w > 900 ? 0 : h * .32, w, h); cam.updateProjectionMatrix();
+  g.r.clear(); g.r.render(pv.scene, cam);
+}

@@ -1,0 +1,141 @@
+// Arène : image, lumière précalculée, collisions (BVH), tirs et carte de déplacement des bots.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { MeshBVH } from 'three-mesh-bvh';
+import { R, Q, v3, clamp, tlog } from './core.js'; import { morceaux, FIXE } from './ombres.js';
+export const gltf = new GLTFLoader(), texl = new THREE.TextureLoader();
+export const tex = (n, srgb) => { const t = texl.load('assets/tex/' + n); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+// Objets fixes : la lumière diffuse vient de la carte cuite ; l'environnement ne donne que les reflets, atténués à l'ombre.
+const maps = THREE.ShaderChunk.lights_fragment_maps;
+function baked(m) {
+  m.onBeforeCompile = s => {
+    let c = maps.replace(/irradiance \+= getIBLIrradiance\([^;]*;/, '');
+    // plancher de lumière : l'intérieur des tunnels reste lisible sans éclaircir le reste
+    c = c.replace(/irradiance \+= lightMapIrradiance;/, 'irradiance += sqrt( lightMapIrradiance * lightMapIrradiance + vec3( .30, .27, .24 ) );');
+    c += '\n#if defined(USE_LIGHTMAP) && defined(RE_IndirectSpecular)\n radiance *= clamp(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * uSpec, mix(.06, .5, metalnessFactor), 1.);\n#endif\n';
+    s.uniforms.uSpec = { value: .9 };
+    s.fragmentShader = 'uniform float uSpec;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', c);
+  };
+  m.customProgramCacheKey = () => 'baked';
+}
+
+export class World {
+  async load(name, renderer, onp) {
+    const base = 'assets/arenas/' + name; this.name = name;
+    const cfg = this.cfg = await (await fetch(base + '.json')).json();
+    const [g, lm, hdr] = await Promise.all([gltf.loadAsync(base + '.glb', e => onp?.(e.total ? e.loaded / e.total : .5)), texl.loadAsync(base + '_light.webp'), new HDRLoader().loadAsync('assets/' + cfg.hdri + '.hdr')]);
+    lm.flipY = false; lm.channel = 1; lm.colorSpace = THREE.SRGBColorSpace; lm.anisotropy = 4;
+    hdr.mapping = THREE.EquirectangularReflectionMapping; this.hdr = hdr; this.lm = lm;
+    this.group = new THREE.Group(); this.mats = new Set(); const cols = [], walk = [];
+    g.scene.updateMatrixWorld(true);
+    g.scene.traverse(o => { if (o.isMesh) o.geometry.applyMatrix4(o.matrixWorld); });
+    const list = []; g.scene.traverse(o => o.isMesh && list.push(o));
+    for (const o of list) {
+      const nm = o.name.startsWith('COL_') ? o.name : o.parent?.name || '';
+      const id = o.name.startsWith('COL_') || nm.startsWith('COL_') ? 'col' : (o.name + nm).includes('Foliage') ? 'fol' : 'st';
+      if (/^WALK_/.test(o.name) || /^WALK_/.test(o.parent?.name || '')) { walk.push([(o.name.startsWith('WALK_') ? o.name : o.parent.name).slice(5).split(/[._]/)[0], o.geometry]); continue; }
+      if (id === 'col') { cols.push([(o.name.startsWith('COL_') ? o.name : nm).slice(4).split(/[._]/)[0], o.geometry]); continue; }
+      const m = o.material; this.mats.add(m); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
+      for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;
+      if (id === 'st') { m.lightMap = lm; m.lightMapIntensity = Math.PI * cfg.lm; baked(m); o.castShadow = o.receiveShadow = true; }
+      else { m.alphaTest = .45; m.transparent = false; m.depthWrite = true; m.side = THREE.DoubleSide; m.envMapIntensity = .85; o.castShadow = o.receiveShadow = true; }
+      o.matrixAutoUpdate = false; o.updateMatrix(); for (const q of Q.has('entier') ? [o] : morceaux(o, 14)) { q.layers.enable(FIXE); this.group.add(q); }
+    }
+    // deux collisions : les balles touchent la vraie forme (C), les joueurs marchent sur des murs verticaux et des sols plats (W)
+    this.C = merge(cols); this.W = walk.length ? merge(walk) : this.C; this.bvh = this.C.bvh; this.cg = this.C.g; this.surf = this.C.surf;
+    const b = cfg.bounds; this.b = b.r ? { r: b.r } : { x0: b.min[0], x1: b.max[0], z0: -b.max[1], z1: -b.min[1] };
+    this.buildNav(); return this;
+  }
+  dispose() { this.group.traverse(o => o.geometry?.dispose()); for (const m of this.mats) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) m[k]?.dispose(); m.dispose(); } this.lm.dispose(); this.hdr.dispose(); this.C.g.dispose(); this.W.g.dispose(); }
+  inside(x, z, m = 0) { const b = this.b; return b.r ? x * x + z * z < (b.r - m) ** 2 : x > b.x0 + m && x < b.x1 - m && z > b.z0 + m && z < b.z1 - m; }
+  bound(p, v) {
+    const b = this.b;
+    if (b.r) { const l = Math.hypot(p.x, p.z); if (l > b.r) { const nx = p.x / l, nz = p.z / l; p.x = nx * b.r; p.z = nz * b.r; const d = v.x * nx + v.z * nz; if (d > 0) { v.x -= nx * d; v.z -= nz * d; } } }
+    else { if (p.x < b.x0) { p.x = b.x0; v.x = Math.max(v.x, 0); } if (p.x > b.x1) { p.x = b.x1; v.x = Math.min(v.x, 0); } if (p.z < b.z0) { p.z = b.z0; v.z = Math.max(v.z, 0); } if (p.z > b.z1) { p.z = b.z1; v.z = Math.min(v.z, 0); } }
+  }
+  ray(o, d, far = 300, c = this.C) {
+    _r.origin.copy(o); _r.direction.copy(d); const h = c.bvh.raycastFirst(_r, THREE.DoubleSide, 0, far); if (!h) return null;
+    const n = h.face.normal.clone(), back = n.dot(d) > 0; if (back) n.negate(); const t = Math.floor(c.g.index.getX(h.faceIndex * 3) / 3); let s = 'concrete'; for (const [e, q] of c.surf) if (t < e) { s = q; break; }
+    return { d: h.distance, p: h.point, n, surf: s, back };
+  }
+  see(a, b) { const d = _a.subVectors(b, a), l = d.length(); return !this.ray(a, d.divideScalar(l).clone(), l - .02); }
+  // sol sous les pieds : le plus haut des 9 rayons, si la pente est praticable
+  ground(p, up, down) {
+    let best = null;
+    for (const [x, z] of FEET) { _b.set(p.x + x, p.y + up, p.z + z); const h = this.ray(_b, DOWN, up + down, this.W); if (h && !h.back && h.n.y > .62 && (!best || h.p.y > best.p.y)) best = h; }
+    return best;
+  }
+  // repousse la capsule hors des murs
+  push(p, h, lift, v) {
+    let moved = 0;
+    for (let it = 0; it < 3; it++) {
+      _s.start.set(p.x, p.y + lift + R.RADIUS, p.z); _s.end.set(p.x, p.y + Math.max(h - R.RADIUS, lift + R.RADIUS + .01), p.z);
+      _bx.makeEmpty().expandByPoint(_s.start).expandByPoint(_s.end).expandByScalar(R.RADIUS); let any = false; const x0 = _s.start.x, y0 = _s.start.y, z0 = _s.start.z;
+      this.W.bvh.shapecast({
+        intersectsBounds: b => b.intersectsBox(_bx),
+        intersectsTriangle: t => {
+          const d = t.closestPointToSegment(_s, _a, _b); if (d >= R.RADIUS) return;
+          _n.subVectors(_b, _a); let l = _n.length(); if (l < 1e-5) { t.getNormal(_n); l = 1; } _n.divideScalar(l);
+          const q = R.RADIUS - d + 1e-4; _s.start.addScaledVector(_n, q); _s.end.addScaledVector(_n, q); any = true; if (v) { const k = v.dot(_n); if (k < 0) v.addScaledVector(_n, -k); }
+        }
+      });
+      if (!any) break; const dx = _s.start.x - x0, dy = _s.start.y - y0, dz = _s.start.z - z0; p.x += dx; p.y += dy; p.z += dz; moved += Math.hypot(dx, dy, dz);
+    }
+    return moved;
+  }
+  // debout ici, sans toucher un mur ni être à l'intérieur d'un objet
+  free(x, y, z, tol = .12) {
+    _p.set(x, y, z); if (this.push(_p, 1.8, R.STEP) > tol) return false;
+    _r.origin.set(x, y + .9, z); _r.direction.copy(UP); let n = 0; for (const h of this.W.bvh.raycast(_r, THREE.DoubleSide)) n += h.face.normal.y > 0 ? 1 : -1; return n <= 0;
+  }
+  // plusieurs niveaux par case : les bots passent aussi sous les ponts et dans les tunnels
+  buildNav() {
+    const C = .8, b = this.b, x0 = b.r ? -b.r : b.x0, x1 = b.r ? b.r : b.x1, z0 = b.r ? -b.r : b.z0, z1 = b.r ? b.r : b.z1, nx = Math.ceil((x1 - x0) / C), nz = Math.ceil((z1 - z0) / C), N = nx * nz, H = [], K = [], at = Array.from({ length: N }, () => []);
+    for (let k = 0; k < N; k++) {
+      const x = x0 + (k % nx + .5) * C, z = z0 + (Math.floor(k / nx) + .5) * C; if (!this.inside(x, z, .3)) continue;
+      for (let y = 24, n = 0; n < 12; n++) { const h = this.ray(_c.set(x, y, z), DOWN, y + 5, this.W); if (!h) break; y = h.p.y - .02; if (h.back || h.n.y < .62 || h.p.y > 12) continue; if (this.free(x, h.p.y, z)) { at[k].push(H.length); H.push(h.p.y); K.push(k); } }
+    }
+    const M = H.length, E = Array.from({ length: M }, () => []), RE = Array.from({ length: M }, () => []);
+    const reach = (k, y) => { for (const j of at[k]) if (H[j] <= y + .95) return j; return -1; };
+    for (let i = 0; i < M; i++) for (const [dx, dz] of DIR) {
+      const k = K[i], ix = k % nx, iz = Math.floor(k / nx), cx = ix + dx, cz = iz + dz; if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) continue; const j = reach(cz * nx + cx, H[i]); if (j < 0) continue; const dh = H[j] - H[i]; if (dh < -9) continue;
+      if (dx && dz) { const a = reach(k + dx, H[i]), c = reach(k + dz * nx, H[i]); if (a < 0 || c < 0 || Math.abs(H[a] - H[i]) > .6 || Math.abs(H[c] - H[i]) > .6) continue; }
+      const y = Math.max(H[i], H[j]), x = x0 + (ix + .5) * C, z = z0 + (iz + .5) * C; if (!this.free(x + dx * C / 2, y, z + dz * C / 2, .2) || Math.abs(dh) > .4 && !(dh > 0 ? this.free(x, y, z, .2) : this.free(x + dx * C, y, z + dz * C, .2))) continue;
+      E[i].push([j, Math.hypot(dx, dz) * C + (dh > .4 ? 2.5 : 0) + Math.max(0, -dh) * .4, dh > .4]); RE[j].push(i);
+    }
+    this.nav = { C, x0, z0, nx, nz, H, K, at, E };
+    const sp = this.cfg.spawns; let best = null;
+    const flood = (s, G) => { const S = new Set([s]), q = [s]; while (q.length) for (const e of G[q.pop()]) { const j = Array.isArray(e) ? e[0] : e; if (!S.has(j)) { S.add(j); q.push(j); } } return S; };
+    for (const s of sp) { const c = this.cell(v3(...s)); if (c < 0) continue; const A = flood(c, E), B = flood(c, RE), g = [...A].filter(x => B.has(x)); if (!best || g.length > best.length) best = g; }
+    this.good = new Set(best); this.goodL = best;
+    this.spawns = sp.map(s => { const c = this.cell(v3(...s), true), p = this.pos(c); return [p, s[3] * Math.PI / 180]; });
+    tlog('NAV', this.name, 'cases', M, 'reliées', best.length, 'apparitions', this.spawns.map((s, i) => s[0].toArray().map(x => +x.toFixed(1)).join('/') + ' écart ' + Math.hypot(s[0].x - sp[i][0], s[0].z - sp[i][2]).toFixed(1)));
+  }
+  pos(i) { const n = this.nav, k = n.K[i]; return v3(n.x0 + (k % n.nx + .5) * n.C, n.H[i], n.z0 + (Math.floor(k / n.nx) + .5) * n.C); }
+  cell(p, good) {
+    const n = this.nav; let b = -1, bd = 1e9; const cx = Math.floor((p.x - n.x0) / n.C), cz = Math.floor((p.z - n.z0) / n.C), w = good ? 14 : 3;
+    for (let z = cz - w; z <= cz + w; z++) for (let x = cx - w; x <= cx + w; x++) { if (x < 0 || z < 0 || x >= n.nx || z >= n.nz) continue; for (const i of n.at[z * n.nx + x]) { if (good && !this.good.has(i)) continue; const d = Math.hypot(n.x0 + (x + .5) * n.C - p.x, (n.H[i] - p.y) * 1.5, n.z0 + (z + .5) * n.C - p.z); if (d < bd) { bd = d; b = i; } } }
+    return b;
+  }
+  // passage raté par un bot : on ne le repropose plus
+  block(a, b) { const n = this.nav, t = this.cell(b); if (t < 0) return; const o = this.pos(t); for (let i = 0; i < n.E.length; i++) if (n.E[i].some(e => e[0] === t)) { const q = this.pos(i); if (Math.hypot(q.x - a.x, q.z - a.z) < 1.3 || Math.hypot(q.x - o.x, q.z - o.z) < .1) n.E[i] = n.E[i].filter(e => e[0] !== t); } this.blocked = (this.blocked || 0) + 1; }
+  path(a, b) {
+    const n = this.nav, s = this.cell(a), t = this.cell(b); if (s < 0 || t < 0) return []; const g = new Map([[s, 0]]), from = new Map(), tp = this.pos(t), h = [[0, s]], done = new Set();
+    const up = e => { h.push(e); let i = h.length - 1; while (i) { const p = i - 1 >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } };
+    const pop = () => { const r = h[0], l = h.pop(); if (h.length) { h[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= h.length) break; if (c + 1 < h.length && h[c + 1][0] < h[c][0]) c++; if (h[i][0] <= h[c][0]) break; [h[c], h[i]] = [h[i], h[c]]; i = c; } } return r; };
+    while (h.length) { const [, i] = pop(); if (i === t) break; if (done.has(i)) continue; done.add(i); const gi = g.get(i); for (const [j, c, jump] of n.E[i]) { const q = gi + c; if (q < (g.get(j) ?? 1e9)) { g.set(j, q); from.set(j, [i, jump]); const p = this.pos(j); up([q + Math.hypot(p.x - tp.x, p.z - tp.z), j]); } } }
+    if (!from.has(t)) return []; const out = []; let i = t; while (i !== s) { const f = from.get(i), p = this.pos(i); p.jump = f[1]; out.push(p); i = f[0]; } return out.reverse();
+  }
+}
+const _r = new THREE.Ray(), _a = v3(), _b = v3(), _c = v3(), _n = v3(), _s = new THREE.Line3(), _bx = new THREE.Box3(), DOWN = v3(0, -1, 0);
+const _p = v3(), UP = v3(0, 1, 0), FEET = [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3], [.21, .21], [-.21, .21], [.21, -.21], [-.21, -.21]], DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+// l'index sert au BVH : on garde les triangles d'origine pour retrouver la matière
+export function merge(L) {
+  let n = 0; for (const [, q] of L) n += q.index ? q.index.count : q.attributes.position.count;
+  const P = new Float32Array(n * 3), surf = [], g = new THREE.BufferGeometry(); let k = 0;
+  for (const [s, q] of L) { const a = q.attributes.position, ix = q.index, c = ix ? ix.count : a.count; for (let i = 0; i < c; i++) { const j = ix ? ix.getX(i) : i; P[k++] = a.getX(j); P[k++] = a.getY(j); P[k++] = a.getZ(j); } surf.push([k / 9, s]); }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); const I = new Uint32Array(n); for (let i = 0; i < n; i++) I[i] = i; g.setIndex(new THREE.BufferAttribute(I, 1));
+  return { g, surf, bvh: new MeshBVH(g, { targetLeafSize: 6 }) };
+}

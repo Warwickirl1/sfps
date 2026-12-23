@@ -1,0 +1,15 @@
+// Sons spatialisés (Web Audio). Les tests restent muets.
+import { Q, TEST, rnd, store } from './core.js';
+const N = 'smg_0 smg_1 pump_0 pump_1 snipe_0 snipe_1 rack swap slide jump2 combo ads ambience body bolt casing_0 casing_1 dry flesh_0 flesh_1 flesh_2 go headshot hit_concrete_0 hit_concrete_1 hit_concrete_2 hit_metal_0 hit_metal_1 hit_metal_2 hit_wood_0 hit_wood_1 hit_wood_2 hitmarker kill land lose mag_in mag_out shot_0 shot_1 shot_2 shot_far_0 shot_far_1 step_concrete_0 step_concrete_1 step_concrete_2 step_concrete_3 step_metal_0 step_metal_1 step_metal_2 step_metal_3 tick whiz_0 whiz_1 whiz_2 win b_step_0 b_step_1 b_step_2 b_chit_0 b_chit_1 b_chit_2 b_bite_0 b_bite_1 b_hurt_0 b_hurt_1 b_die_0 b_die_1 b_die_2 b_spit b_splat b_web b_dart b_leap b_hiss b_roar b_slam b_buzz b_dive b_heal b_wave b_boss'.split(' ');
+let cx, out; const lib = {};
+export const sfx = {
+  start() {
+    if (TEST || Q.has('muet') || cx) { cx?.resume(); return; }
+    cx = new AudioContext(); const c = cx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; out = cx.createGain(); this.volume(store.get('vol', .6)); out.connect(c).connect(cx.destination);
+    for (const n of N) fetch(`assets/audio/${n}.m4a`).then(r => r.arrayBuffer()).then(b => cx.decodeAudioData(b)).then(b => { const k = n.replace(/_\d$/, ''); (lib[k] ||= []).push(b); }).catch(() => {});
+  },
+  volume(v) { store.set('vol', v); if (out) out.gain.value = v * v * 1.4; },
+  ear(p, f) { if (!cx) return; const l = cx.listener; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; l.upY.value = 1; l.upZ.value = 0; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, 0, 1, 0); } },
+  play(n, db = 0, vr = 0, node) { const a = lib[n]; if (!cx || !a) return; const s = cx.createBufferSource(), g = cx.createGain(); s.buffer = a[Math.floor(Math.random() * a.length)]; s.playbackRate.value = rnd(1 - vr, 1 + vr); g.gain.value = 10 ** (db / 20); s.connect(g); if (node) g.connect(node).connect(out); else g.connect(out); s.start(); },
+  at(n, p, db = 0, unit = 6, vr = .04) { if (!cx) return; const k = cx.createPanner(); k.panningModel = 'HRTF'; k.distanceModel = 'inverse'; k.refDistance = unit; k.rolloffFactor = 1; k.positionX.value = p.x; k.positionY.value = p.y; k.positionZ.value = p.z; this.play(n, db, vr, k); }
+};

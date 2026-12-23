@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Mini Duel</title><meta name="viewport" content="width=device-width">
+<meta name="description" content="Un FPS en ligne où l'on mesure 9 mm : bureau de collégien, assiette pleine, pot de fleurs, table de cuisine.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/","three-mesh-bvh":"./lib/three-mesh-bvh.js"}}</script>
+<script src="lib/peerjs.min.js"></script></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="score"></div><div id="clock"></div><div id="feed"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="speed"></div><div id="scope" hidden><i></i><i></i></div><div id="nums"></div><div id="hit"><i></i><i></i><i></i><i></i></div><div id="pulse"></div><div id="medal"><b></b><span></span></div><div id="dmg"></div><div id="hurt"></div>
+  <div id="mi" hidden></div><div id="heal"><b></b></div>
+  <div id="msg"><b></b><span></span></div>
+  <div id="hp"><b>100</b><div><i></i></div></div><div id="arms"></div><div id="ammo"><b>30</b><span>/ 30</span></div><div id="perf"></div>
+</div>
+<main id="ui">
+  <section id="home">
+    <h1>Mini Duel</h1><p class="lead">Tu mesures 9 millimètres. Ton adversaire aussi.</p>
+    <label class="f">Ton pseudo<input id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
+    <button id="create" class="big">Créer une partie en ligne</button>
+    <form id="joinf"><label for="code">Rejoindre avec un code</label><div><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Rejoindre</button></div></form>
+    <div class="row"><button id="solo" class="q">Jouer contre des bots</button><button id="opt" class="q">Réglages</button></div>
+    <div class="row eq"><button id="miss" class="q">Missions</button><button id="kitb" class="q">Armes et skins</button></div>
+    <p id="err" role="alert"></p>
+    <p class="keys"><span><kbd>Z Q S D</kbd> bouger</span> <span><kbd>Espace</kbd> sauter, 2 fois en l'air</span> <span><kbd>Maj</kbd> courir</span> <span><kbd>C</kbd> s'accroupir, glisser à genoux en courant</span> <span><kbd>X</kbd> s'allonger, plonger en courant</span> <span><kbd>Clic droit</kbd> viser</span> <span><kbd>R</kbd> recharger</span> <span><kbd>1 2</kbd> ou molette : arme</span></p>
+  </section>
+  <section id="lobby" hidden>
+    <div id="codebox"><span>Code de la partie</span><strong id="bigcode"></strong><button id="copy" class="q">Copier le lien</button></div>
+    <h2 id="lt">Joueurs</h2><ul id="players"></ul>
+    <button id="kitb2" class="q">Armes et skins</button>
+    <div id="modes" class="seg two" role="group" aria-label="Mode de jeu"></div>
+    <h2 id="ah">Arène</h2><div id="arenas"></div><div id="missions" hidden></div>
+    <div id="hostopt"><label><span id="botst">Bots</span><select id="bots"><option>0</option><option>1</option><option>2</option><option>3</option></select></label><label><span id="lvlt">Niveau des bots</span><select id="lvl"><option value="0">Recrue</option><option value="1">Vétéran</option><option value="2">Élite</option></select></label></div>
+    <button id="go" class="big">Lancer la partie</button><p id="wait"></p><button id="leave" class="q">Quitter</button>
+  </section>
+  <section id="pause" hidden><h2>Pause</h2><p id="ptxt"></p><button id="resume" class="big">Reprendre</button><button id="kitb3" class="q">Armes et skins</button><div class="row eq"><button id="opt2" class="q">Réglages</button><button id="quit" class="q">Quitter la partie</button></div></section>
+  <section id="kits" hidden><h2>Armes et skins</h2>
+    <div id="ksets" class="seg" role="group" aria-label="Set"></div>
+    <div id="kslots" role="group" aria-label="Emplacement"></div>
+    <h3 id="kt1"></h3><div id="kguns" class="seg" role="group" aria-labelledby="kt1"></div>
+    <h3 id="kt2"></h3><div id="kskins" role="group" aria-labelledby="kt2"></div>
+    <p id="kinfo"></p><button id="kback" class="big">Équiper</button></section>
+  <section id="settings" hidden><h2>Réglages</h2>
+    <label class="f">Sensibilité de la souris <output></output><input type="range" id="sens" min=".2" max="4" step=".05"></label>
+    <label class="f">Champ de vision <output></output><input type="range" id="fov" min="55" max="80" step="1"></label>
+    <label class="f">Volume <output></output><input type="range" id="vol" min="0" max="1" step=".02"></label>
+    <label class="f">Qualité de l'image<select id="qual"><option value="0">Rapide</option><option value="1">Équilibrée</option><option value="2">Belle</option></select></label>
+    <button id="tbtn" class="q">Choisir mes touches</button>
+    <button id="back" class="big">Retour</button></section>
+  <section id="touches" hidden><h2>Touches</h2><div id="tlist"></div><p id="tinfo" role="status"></p>
+    <div class="row eq"><button id="treset" class="q">Touches d'origine</button><button id="tback" class="q">Retour</button></div></section>
+</main>
+<div id="load"><b>Mini Duel</b><div><i></i></div><span>Chargement</span></div>
+<script type="module" src="js/main.js"></script></body></html>
