@@ -1,6 +1,6 @@
 // Liaison directe entre navigateurs (WebRTC). Le service public PeerJS sert seulement à se trouver grâce au code.
 import { tlog } from './core.js';
-const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'mini-duel-v1-'; export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'sfps-v1-'; export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), x => AL[x % AL.length]).join('');
 export class Net {
   constructor() { this.role = 'solo'; this.links = new Map(); this.on = {}; this.next = 1; this.ping = 0; }
