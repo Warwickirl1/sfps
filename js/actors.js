@@ -8,9 +8,9 @@ const X = v3(1, 0, 0), Y = v3(0, 1, 0), BACK = v3(0, 0, 1);
 let G = {}, M = {};
 const GH = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export async function loadActors() {
-  const [s, r, l, a, b] = await Promise.all(['soldier', 'rifle', 'rifle_lo', 'arms', 'arms_lo'].map(n => colis(`assets/models/${n}.bin`)));
-  G = { soldier: s.scene, rifle: r.scene, lo: l.scene, arms: a.scene, armslo: b.scene }; for (const k of ['rifle', 'lo', 'arms', 'armslo']) bake(G[k]);
-  for (const t of ['gun', 'soldier', 'arms']) { const orm = tex(t + '_orm.webp'); M[t] = new THREE.MeshStandardMaterial({ map: tex(t + '_albedo.webp', true), normalMap: tex(t + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1 }); }
+  const [s, r, l, a, b, a2, b2] = await Promise.all(['soldier', 'rifle', 'rifle_lo', 'arms', 'arms_lo', 'arms2', 'arms2_lo'].map(n => colis(`assets/models/${n}.bin`)));
+  G = { soldier: s.scene, rifle: r.scene, lo: l.scene, arms: a.scene, armslo: b.scene, arms2: a2.scene, arms2lo: b2.scene }; for (const k of ['rifle', 'lo', 'arms', 'armslo', 'arms2', 'arms2lo']) bake(G[k]);
+  for (const t of ['gun', 'soldier', 'arms', 'arms2']) { const orm = tex(t + '_orm.webp'); M[t] = new THREE.MeshStandardMaterial({ map: tex(t + '_albedo.webp', true), normalMap: tex(t + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1 }); }
   // plastique vert d'un seul bloc : le relief du modèle reste, les couleurs disparaissent
   const VERT = 0x3f7d2c; M.vert = new THREE.MeshStandardMaterial({ color: VERT, normalMap: M.soldier.normalMap, roughness: .42, metalness: 0 }); M.vertM = new THREE.MeshStandardMaterial({ color: VERT, normalMap: M.gun.normalMap, roughness: .42, metalness: 0 }); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
   M.lens = new THREE.MeshStandardMaterial({ color: 0x030405, roughness: .06 });
@@ -33,9 +33,10 @@ export class GunRig extends THREE.Group {
     f('Casing').visible = false; this.glass = f('Glass'); this.hl = f('HandL'); this.hr = f('HandR'); this.hl.rotation.order = 'YXZ'; this.H0 = this.hl.position.clone(); this.g0 = this.glass.position.clone(); this.wr = f('WristR').position.clone(); this.wl0 = f('WristL').position.clone();
     // les quatre armes partagent les mains et la lentille du fusil ; une seule est visible
     const q = (fp ? G.arms : G.armslo).clone(true); this.add(q); const g = n => q.getObjectByName(n); for (const m of meshes(q)) { m.material = m.material.name.includes('lens') ? M.lens : M.arms; m.castShadow = !fp; m.receiveShadow = !fp; m.frustumCulled = !fp; }
+    const q2 = (fp ? G.arms2 : G.arms2lo).clone(true); this.add(q2); const g2 = n => q2.getObjectByName(n); for (const m of meshes(q2)) { m.material = M.arms2; m.castShadow = m.receiveShadow = !fp; m.frustumCulled = !fp; }
     for (const h of [this.hl, this.hr]) h.traverse(m => { if (m.isMesh) m.userData.hand = 1; });
     const P = (body, mag, bolt, mz, st, ej, gr) => ({ body, mag, bolt, m0: mag.position.clone(), b0: bolt.position.clone(), muzzle: mz.position.clone(), sight: st.position.clone(), eject: ej.position.clone(), grip: gr ? gr.position.clone() : v3() });
-    this.sets = [P(f('Rifle'), f('Mag'), f('Bolt'), f('Muzzle'), f('Sight'), f('Eject')), ...['Smg', 'Pump', 'Snipe'].map(n => P(g(n), g(n + 'Mag'), g(n + 'Bolt'), g(n + 'Muzzle'), g(n + 'Sight'), g(n + 'Eject'), g(n + 'Grip'))), ...toySets(fp)]; for (const s of this.sets.slice(4)) this.add(s.body, s.mag, s.bolt); for (const s of this.sets) s.mag.rotation.order = 'YXZ'; this.muzzle = v3(); this.cy = 9; this.cyk = 0;
+    this.sets = [P(f('Rifle'), f('Mag'), f('Bolt'), f('Muzzle'), f('Sight'), f('Eject')), ...['Smg', 'Pump', 'Snipe'].map(n => P(g(n), g(n + 'Mag'), g(n + 'Bolt'), g(n + 'Muzzle'), g(n + 'Sight'), g(n + 'Eject'), g(n + 'Grip'))), ...toySets(fp), ...['Raf', 'Duo', 'Lev', 'Arb', 'Gat', 'Pet'].map(n => P(g2(n), g2(n + 'Mag'), g2(n + 'Bolt'), g2(n + 'Muzzle'), g2(n + 'Sight'), g2(n + 'Eject'), g2(n + 'Grip')))]; for (const s of this.sets.slice(4, 8)) this.add(s.body, s.mag, s.bolt); for (const s of this.sets) s.mag.rotation.order = 'YXZ'; this.muzzle = v3(); this.cy = 9; this.cyk = 0; this.sp = 0; this.vide = false;
     this.fl = [.2, .13].map((z, i) => { const q = new THREE.Sprite(M.flash); q.position.copy(this.muzzle).add(v3(0, 0, i ? -.10 : -.045)); q.userData.s = z; q.visible = false; this.add(q); return q; });
     this.boltT = 1; this.flashT = 0; this.flash = 0; this.setW(w); if (kit) this.setKit(kit);
   }
@@ -50,18 +51,19 @@ export class GunRig extends THREE.Group {
     }
   }
   // la cartouche du fusil à pompe et les verres gardent leur matière
-  skin(w, id) { if (w > 3) return; const s = this.sets[w]; for (const o of w === 2 ? [s.body, s.bolt] : [s.body, s.mag, s.bolt]) for (const m of meshes(o)) { const b = w ? M.arms : M.gun, c = m.userData.m || m.material; if (c === M.lens || c === M.reticle) continue; const n = skinMat(b, id, w); if (m.material !== GH) m.material = n; if (m.userData.m) m.userData.m = n; } }
+  skin(w, id) { if (WEAPONS[w].toy) return; const s = this.sets[w]; for (const o of WEAPONS[w].cart ? [s.body, s.bolt] : [s.body, s.mag, s.bolt]) for (const m of meshes(o)) { const b = !w ? M.gun : w < 4 ? M.arms : M.arms2, c = m.userData.m || m.material; if (c === M.lens || c === M.reticle) continue; const n = skinMat(b, id, w); if (m.material !== GH) m.material = n; if (m.userData.m) m.userData.m = n; } }
   setW(w) {
-    this.w = w; this.cy = 9; this.cyk = 0; this.sets.forEach((s, i) => { for (const o of [s.body, s.mag, s.bolt]) o.visible = i === w; }); const s = this.sets[w]; Object.assign(this, { mag: s.mag, bolt: s.bolt, m0: s.m0, b0: s.b0, sight: s.sight, eject: s.eject }); this.muzzle.copy(s.muzzle); this.h0 = this.H0.clone().add(s.grip);
-    this.glass.position.copy(this.g0); this.glass.position.z += s.sight.z - this.sets[0].sight.z; this.glass.scale.setScalar(w > 2 ? 0 : 1); this.fl?.forEach((q, i) => { q.position.copy(this.muzzle).add(v3(0, 0, i ? -.10 : -.045)); }); this.bolt.position.copy(this.b0); this.reload(-1);
+    this.w = w; this.W = WEAPONS[w]; this.cy = 9; this.cyk = 0; this.vide = false; this.sets.forEach((s, i) => { for (const o of [s.body, s.mag, s.bolt]) o.visible = i === w; }); const s = this.sets[w]; Object.assign(this, { mag: s.mag, bolt: s.bolt, m0: s.m0, b0: s.b0, sight: s.sight, eject: s.eject }); this.muzzle.copy(s.muzzle); this.h0 = this.H0.clone().add(s.grip);
+    this.glass.position.copy(this.g0); this.glass.position.z += s.sight.z - this.sets[0].sight.z; this.glass.scale.setScalar(w === 3 || this.W.toy ? 0 : 1); this.fl?.forEach((q, i) => { q.position.copy(this.muzzle).add(v3(0, 0, i ? -.10 : -.045)); }); this.bolt.position.copy(this.b0); this.reload(-1);
   }
-  fire(size = 1) { this.boltT = 0; this.cy = 0; if (WEAPONS[this.w].melee) return; this.flashT = this.w > 1 ? .065 : .045; const s = rnd(.8, 1.2) * size * [1, .75, 2.1, 2, .8, 1.5, 1.2, 1][this.w]; M.flash.rotation = rnd(6.28); for (const q of this.fl) { q.visible = true; q.scale.setScalar(q.userData.s * s * rnd(.85, 1.15)); } this.flash = 1; }
-  tick(dt) { this.boltT = Math.min(this.boltT + dt / .075, 1); const cyc = WEAPONS[this.w].cyc; this.cy += dt; this.cyk = 0; if (cyc) { const [a, b] = cyc, m = (a + b) / 2; this.cyk = key(this.cy, [[a, 0], [m - .05, 1], [m + .05, 1], [b, 0]]); this.bolt.position.z = this.b0.z + (this.w === 2 ? .085 : .075) * this.cyk; if (this.w === 2 && this.cy < b + .1) this.hl.position.z = this.h0.z + .085 * this.cyk; } else this.bolt.position.z = this.b0.z + .045 * Math.sin(this.boltT * Math.PI); this.flashT -= dt; if (this.flashT <= 0) for (const q of this.fl) q.visible = false; this.flash = Math.max(this.flash - dt * 15, 0); }
+  fire(size = 1) { this.boltT = 0; this.cy = 0; const W = this.W; if (W.melee) return; this.sp = 1; if (W.fleche) { this.vide = true; return; } this.flashT = W.sh > .4 ? .065 : .045; const s = rnd(.8, 1.2) * size * (W.fl ?? 1); M.flash.rotation = rnd(6.28); for (const q of this.fl) { q.visible = true; q.scale.setScalar(q.userData.s * s * rnd(.85, 1.15)); } this.flash = 1; }
+  tick(dt) { this.boltT = Math.min(this.boltT + dt / .075, 1); const W = this.W, cyc = W.cyc; this.cy += dt; this.cyk = 0; this.sp = Math.max(this.sp - dt / .8, 0); if (W.spin) { this.bolt.rotation.z -= this.sp * 30 * dt; this.bolt.position.z = this.b0.z; } else if (W.fleche || W.casse) this.bolt.position.z = this.b0.z; else if (W.levier) { const [a, b] = cyc, m = (a + b) / 2; this.cyk = key(this.cy, [[a, 0], [m - .03, 1], [m + .03, 1], [b, 0]]); this.bolt.rotation.x = .95 * this.cyk; } else if (cyc) { const [a, b] = cyc, m = (a + b) / 2; this.cyk = key(this.cy, [[a, 0], [m - .05, 1], [m + .05, 1], [b, 0]]); this.bolt.position.z = this.b0.z + (this.w === 2 ? .085 : .075) * this.cyk; if (this.w === 2 && this.cy < b + .1) this.hl.position.z = this.h0.z + .085 * this.cyk; } else this.bolt.position.z = this.b0.z + .045 * Math.sin(this.boltT * Math.PI); this.flashT -= dt; if (this.flashT <= 0) for (const q of this.fl) q.visible = false; this.flash = Math.max(this.flash - dt * 15, 0); }
   reload(t) {
     const { hl, mag } = this;
-    if (t < 0) { hl.position.copy(this.h0); hl.rotation.set(0, 0, 0); mag.position.copy(this.m0); mag.rotation.set(0, 0, 0); mag.visible = this.w !== 2; return; }
+    if (t < 0) { hl.position.copy(this.h0); hl.rotation.set(0, 0, 0); mag.position.copy(this.m0); mag.rotation.set(0, 0, 0); mag.visible = this.W.fleche ? !this.vide : !this.W.cart; if (this.W.casse) this.bolt.rotation.x = 0; if (this.W.fleche) this.bolt.scale.z = this.vide ? .12 : 1; return; }
+    if (this.W.casse) this.bolt.rotation.x = -.62 * key(t, [[.08, 0], [.3, 1], [1.45, 1], [1.65, 0]]); if (this.W.fleche) { this.bolt.scale.z = key(t, [[.15, .12], [.55, 1]]); if (t > 1) this.vide = false; }
     const H = this.H0, h0 = this.h0;
-    const d = key(t, [[.28, 0], [.52, 1], [.7, 1], [1.02, 0]]); mag.position.copy(this.m0).add(v3(-.05 * d, -.34 * d, .1 * d)); mag.rotation.set(-.5 * d, 0, .25 * d); mag.visible = this.w === 2 ? t > .64 && t < 1.02 : !(t > .56 && t < .66);
+    const d = key(t, [[.28, 0], [.52, 1], [.7, 1], [1.02, 0]]); mag.position.copy(this.m0).add(v3(-.05 * d, -.34 * d, .1 * d)); mag.rotation.set(-.5 * d, 0, .25 * d); mag.visible = this.W.fleche ? t > .64 : this.W.cart ? t > .64 && t < 1.02 : !(t > .56 && t < .66);
     const a = key(t, [[0, 0], [.26, 1], [1.12, 1], [1.4, 0]]), b = key(t, [[1.12, 0], [1.48, 1], [1.7, 1], [2.05, 0]]), p = key(t, [[1.52, 0], [1.6, 1], [1.68, 0]]);
     hl.position.copy(h0).add(v3(-.05 * d, -.135 - .34 * d, .235 + .1 * d).add(H).sub(h0).multiplyScalar(a)).add(v3(-.035, .055, .345 + .05 * p).add(H).sub(h0).multiplyScalar(b)); hl.rotation.set(-.35 * a + .2 * b, -.25 * a, .35 * a - .7 * b);
   }
@@ -92,7 +94,7 @@ export class ViewModel {
     const lv = f.v.clone().applyAxisAngle(Y, -f.yaw); this.tx = lerp(this.tx, lv.x / R.RUN, damp(8, dt)); this.tz = lerp(this.tz, lv.z / R.RUN, damp(8, dt)); this.air = lerp(this.air, f.grounded ? 0 : clamp(-f.v.y * .006, -.03, .04), damp(8, dt));
     const n = Math.ceil(dt / .004), h = dt / n;
     for (let i = 0; i < n; i++) { this.kv.addScaledVector(this.k, -420 * h).multiplyScalar(1 - 30 * h); this.k.addScaledVector(this.kv, h); this.rv.addScaledVector(this.r, -340 * h).multiplyScalar(1 - 24 * h); this.r.addScaledVector(this.rv, h); this.dv += (-this.dip * 150 - this.dv * 17) * h; this.dip += this.dv * h; }
-    const g = this.rig, p = HIP.clone().lerp(v3(0, -g.sight.y, -.165), a), q = Math.sin(a * Math.PI);
+    const g = this.rig; if (f.W.spin) g.sp = Math.max(g.sp, f.spin); const p = HIP.clone().lerp(v3(0, -g.sight.y, -.165), a), q = Math.sin(a * Math.PI);
     p.x += bx + Math.sin(now * .9) * .001 * br - s[0] * .022 * lerp(1, .12, a) + this.k.x - this.tx * .01 * hip;
     p.y += -.02 * q + by + Math.sin(now * 1.7) * .0016 * br + s[1] * .018 * lerp(1, .12, a) + this.k.y + this.dip * lerp(1, .35, a) + this.air * hip - (.006 * Math.abs(this.tz) + .012 * f.crouch) * hip;
     p.z += .015 * q + this.k.z + (this.tz * .01 + .01 * f.crouch) * hip;

@@ -7,7 +7,11 @@ export const KITS = [
   { n: 'Assaut', g: [0, 2], s: ['origine', 'origine'] },
   { n: 'Raid', g: [1, 2], s: ['origine', 'origine'] },
   { n: 'Tireur', g: [3, 1], s: ['origine', 'origine'] },
-  { n: 'Polyvalent', g: [0, 3], s: ['origine', 'origine'] }
+  { n: 'Polyvalent', g: [0, 3], s: ['origine', 'origine'] },
+  { n: 'Éclair', g: [8, 9], s: ['origine', 'origine'] },
+  { n: 'Chasseur', g: [10, 11], s: ['origine', 'origine'] },
+  { n: 'Lourd', g: [12, 4], s: ['origine', 'origine'] },
+  { n: 'Artificier', g: [13, 1], s: ['origine', 'origine'] }
 ];
 export const okKit = k => {
   const g = Array.isArray(k?.g) ? k.g.slice(0, 2) : [], s = Array.isArray(k?.s) ? k.s : [];
@@ -28,17 +32,30 @@ const RAW = [
   [[-.4, .8, .0725, .2], [.424, .8, -.2, .2], [-.4, -.297, -.2, .2], [-.108, -.030, -.2, -.008], [-.034, .038, -.2, -.0045]],
   [[-.4, .8, .0735, .2], [.301, .8, -.2, .2], [-.225, -.096, -.2, .2], [-.108, -.030, -.2, -.008], [-.034, .038, -.2, -.0045]],
   [[-.4, .8, .0765, .2], [.129, .236, -.2, .2], [.394, .8, -.2, .2], [-.4, -.294, -.2, .2], [-.108, -.030, -.2, -.008], [-.034, .062, -.2, -.0045]],
-  [[-.4, .8, .0745, .2], [.161, .8, .0445, .2], [.412, .8, -.2, .2], [-.4, -.300, -.2, .2], [-.108, -.030, -.2, -.008], [-.034, .038, -.2, -.0045]]
+  [[-.4, .8, .0745, .2], [.161, .8, .0445, .2], [.412, .8, -.2, .2], [-.4, -.300, -.2, .2], [-.108, -.030, -.2, -.008], [-.034, .038, -.2, -.0045]],
+  [[-.4, .8, .0755, .2], [.363, .8, -.2, .2], [-.225, -.101, -.2, .2], [-.4, -.268, -.2, .2], [-.108, -.030, -.2, -.008], [-.034, .038, -.2, -.0045]],
+  [[-.4, .8, .0755, .2], [.095, .8, .0405, .2], [.316, .8, -.2, .2], [-.4, -.270, -.2, .2], [-.108, -.030, -.2, -.008], [-.034, .038, -.2, -.0045]],
+  [[-.4, .8, .0755, .2], [.374, .8, -.2, .2], [.121, .8, .061, .2], [-.4, -.292, -.2, .2], [-.13, .05, -.2, -.0045]],
+  [[-.4, .8, .0665, .2], [.298, .8, -.2, .2], [-.4, -.262, -.2, .2], [-.108, -.030, -.2, -.008], [-.034, .038, -.2, -.0045]],
+  [[-.4, .8, .0775, .2], [.136, .8, -.2, .2], [-.4, -.128, -.2, .2], [-.108, -.034, -.2, -.026], [-.034, .036, -.2, -.0275]],
+  [[-.4, .8, .0755, .2], [.408, .8, -.2, .2], [-.152, -.090, -.2, .2], [-.4, -.258, -.2, .2], [-.108, -.030, -.2, -.008], [-.034, .038, -.2, -.0045]]
 ];
+const ri = w => w < 4 ? w : w - 4;   // les armes-jouets, au milieu de la liste, n'ont pas de skin
 // emblèmes : [f, y, taille] sur les grandes surfaces planes de chaque arme
 const SPOTS = [
   [[.020, .036, .058], [-.235, .046, .040]],
   [[.055, .038, .052], [.255, .052, .024]],
   [[.020, .036, .060], [-.225, .018, .062]],
-  [[.075, .016, .046], [-.215, .032, .046]]
+  [[.075, .016, .046], [-.215, .032, .046]],
+  [[.020, .034, .052], [-.235, .040, .034]],
+  [[.010, .037, .046], [-.215, .008, .050]],
+  [[.020, .034, .054], [-.240, -.008, .056]],
+  [[-.010, .030, .044], [-.215, .016, .046]],
+  [[.020, .030, .064], [.050, -.078, .050]],
+  [[.250, .040, .040], [-.220, .030, .046]]
 ];
 // limites haute et basse du corps, pour poser des bandes parallèles au canon
-const BODY = [[.0725, -.002], [.0735, -.002], [.0765, -.002], [.0745, -.002]];
+const BODY = [[.0725, -.002], [.0735, -.002], [.0765, -.002], [.0745, -.002], [.0735, -.002], [.0735, -.002], [.0735, -.002], [.064, 0], [.0755, -.02], [.0745, -.002]];
 
 function star(g, f, y, r, col, lw) { g.strokeStyle = col; g.lineWidth = lw * S; g.lineJoin = 'miter'; for (const o of [0, Math.PI]) { g.beginPath(); for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + o + i * Math.PI * 2 / 3; g.lineTo(px(f) + Math.cos(a) * r * S, py(y) + Math.sin(a) * r * S); } g.closePath(); g.stroke(); } }
 function blobs(g, R, cols, n, r0, r1, sx = 1.7) { for (const c of cols) for (let i = 0; i < n; i++) { const x = R() * W, y = R() * H, r = (r0 + R() * (r1 - r0)) * S, k = 9; g.fillStyle = c; g.beginPath(); const P = Array.from({ length: k }, (_, j) => { const a = j / k * 6.283, q = r * (.55 + R() * .6); return [x + Math.cos(a) * q * sx, y + Math.sin(a) * q]; }); for (let j = 0; j < k; j++) { const a = P[j], b = P[(j + 1) % k], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; j ? g.quadraticCurveTo(...a, ...m) : g.moveTo(...m); } g.quadraticCurveTo(...P[0], (P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2); g.fill(); } }
@@ -49,7 +66,7 @@ export const SKINS = {
   israel: {
     n: 'Israël', r: .42, m: 0, w: 1, per: true,
     // champ blanc, deux bandes bleues le long du canon, étoile de David sur la carcasse et la crosse
-    draw(g, w) { const B = '#0038b8', [t, b] = BODY[w], h = t - b; fill(g, '#f3f4f2'); band(g, B, t - h * .24, t - h * .07); band(g, B, b + h * .02, b + h * .17); if (w !== 1) band(g, B, -.075, -.055, -.4, -.12); band(g, B, -.125, -.105, .03, .16); for (const [f, y, s] of SPOTS[w]) { g.fillStyle = '#f3f4f2'; g.beginPath(); g.arc(px(f), py(y), s * .62 * S, 0, 7); g.fill(); star(g, f, y, s * .47, B, s * .085); } }
+    draw(g, w) { w = ri(w); const B = '#0038b8', [t, b] = BODY[w], h = t - b; fill(g, '#f3f4f2'); band(g, B, t - h * .24, t - h * .07); band(g, B, b + h * .02, b + h * .17); if (w !== 1) band(g, B, -.075, -.055, -.4, -.12); band(g, B, -.125, -.105, .03, .16); for (const [f, y, s] of SPOTS[w]) { g.fillStyle = '#f3f4f2'; g.beginPath(); g.arc(px(f), py(y), s * .62 * S, 0, 7); g.fill(); star(g, f, y, s * .47, B, s * .085); } }
   },
   france: { n: 'France', r: .4, m: 0, w: 1, draw(g) { fill(g, '#f3f4f2'); band(g, '#10309a', -1, 1, F0, -.01); band(g, '#e02436', -1, 1, .155, F1); } },
   foret: { n: 'Forêt', r: .72, m: 0, w: .8, top: 1, draw(g) { const R = rng(7); fill(g, '#59643a'); blobs(g, R, ['#2f3b22', '#7d7a4c', '#1b2016'], 70, .014, .040); } },
@@ -62,16 +79,16 @@ export const SKINS = {
 };
 
 // réglages gardés dans le navigateur
-export const kits = { list: KITS.map((d, i) => { const k = store.get('kits', [])?.[i]; return { n: d.n, ...okKit(k || d) }; }), cur: Math.min(Math.max(store.get('kit', 0) | 0, 0), 3) };
+export const kits = { list: KITS.map((d, i) => { const k = store.get('kits', [])?.[i]; return { n: d.n, ...okKit(k || d) }; }), cur: Math.min(Math.max(store.get('kit', 0) | 0, 0), KITS.length - 1) };
 export const myKit = () => { const { g, s } = kits.list[kits.cur]; return { g: [...g], s: [...s], c: okClass(store.get('classe', 'soldat')) }; };
 export const saveKits = () => { store.set('kits', kits.list.map(({ g, s }) => ({ g, s }))); store.set('kit', kits.cur); };
-export const botKit = () => { const g = [...pick(KITS).g], n = Object.keys(SKINS); return { g, s: g.map(() => pick(n)), c: pick(FIGS) }; };
+export const botKit = () => { const g = [...pick(KITS.slice(0, -1)).g], n = Object.keys(SKINS); return { g, s: g.map(() => pick(n)), c: pick(FIGS) }; };
 
 // ---------- matières ----------
 const texs = new Map(), mats = new Map(); let masks = null;
 const toTex = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
 export function art(id, w) { const s = SKINS[id], k = s.per ? id + w : id; let c = texs.get(k); if (!c) { const cv = canvas(); s.draw(cv.getContext('2d'), w); texs.set(k, c = { cv, tex: toTex(cv, true) }); } return c; }
-const mask = w => (masks ||= RAW.map(z => { const c = canvas(W >> 1, H >> 1), g = c.getContext('2d'); g.scale(.5, .5); fill(g, '#fff'); for (const [a, b, y0, y1] of z) band(g, '#000', y0, y1, a, b); return toTex(c); }))[w];
+const mask = w => (masks ||= RAW.map(z => { const c = canvas(W >> 1, H >> 1), g = c.getContext('2d'); g.scale(.5, .5); fill(g, '#fff'); for (const [a, b, y0, y1] of z) band(g, '#000', y0, y1, a, b); return toTex(c); }))[ri(w)];
 
 // position et normale dans le repère de l'arme, une fois pour toutes : les pièces mobiles gardent leur dessin
 export function bake(root) { root.updateMatrixWorld(true); root.traverse(o => { if (!o.isMesh || o.geometry.attributes.gp) return; const p = o.geometry.attributes.position.clone(), n = o.geometry.attributes.normal.clone(); p.applyMatrix4(o.matrixWorld); n.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(o.matrixWorld)); o.geometry.setAttribute('gp', p); o.geometry.setAttribute('gn', n); }); }

@@ -10,7 +10,7 @@ function swatch(id, w) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 132; c.height = 88;
   if (id === 'origine') { const l = g.createLinearGradient(0, 0, 0, 88); l.addColorStop(0, '#4a4e53'); l.addColorStop(.35, '#2b2e32'); l.addColorStop(1, '#17191b'); g.fillStyle = l; g.fillRect(0, 0, 132, 88); }
   else if (id === 'france') ['#10309a', '#f3f4f2', '#e02436'].forEach((k, i) => { g.fillStyle = k; g.fillRect(i * 44, 0, 44, 88); });
-  else { const s = 1700, f = SW[w], h = .078, wd = h * 1.5; g.drawImage(art(id, w).cv, (f + .34) * s, (.17 - .076) * s, wd * s, h * s, 0, 0, 132, 88); }
+  else { const s = 1700, f = SW[w] ?? -.038, h = .078, wd = h * 1.5; g.drawImage(art(id, w).cv, (f + .34) * s, (.17 - .076) * s, wd * s, h * s, 0, 0, 132, 88); }
   return c;
 }
 export function showKits() {

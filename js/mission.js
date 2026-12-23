@@ -218,6 +218,8 @@ export class Mission {
       if (b.T.boss) { const s = b.steal[f.id] = (b.steal[f.id] || 0) + a; if (s > 200) { b.steal[f.id] = 0; this.heal(f, 9); } }
     }
   }
+  // pétard d'un joueur : souffle sur tous les insectes autour
+  souffle(f, p, B) { for (const b of [...this.bugs.values()]) { if (!b.alive) continue; const l = Math.max(b.c.distanceTo(p) - b.T.rad - (b.T.boss ? 1.5 : .2), 0); if (l > B.r) continue; const c = b.c.clone(), d = c.clone().sub(p).normalize(); let a = B.d * 1.25 * (1 - .65 * l / B.r) * (b.T.arm || 1); if (b.st === 'stun') a *= 1.5; a = Math.round(a); const hp = b.hp - a; if (hp <= 0) this.slay(b, f, d, 'torso', a); else this.send({ t: 'bh', id: b.id, hp, by: f.id, k: 'torso', a }); } }
   heal(f, n) { if (!f.alive || f.hp >= f.max) return; const a = Math.min(Math.round(n * this.D.heal), f.max - f.hp); this.send({ t: 'mh', id: f.id, hp: f.hp + a, a }); }
   slay(b, f, d, k = 'torso', a = 0) { if (!b.alive) return; if (f) f.kills++; this.send({ t: 'bk', id: b.id, by: f ? f.id : -1, d: arr(d), k, a }); if (f) this.heal(f, b.T.heal); if (b.T.boss) for (const o of this.players()) this.heal(o, 70); if (b.T.boum) this.boum(b, f); }
   // fourmi explosive : elle blesse tout ce qui l'entoure, joueurs comme insectes
