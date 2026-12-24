@@ -34,12 +34,12 @@ class Game {
   }
   size() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); for (const c of [this.cam, this.vcam]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
   async arena(n, vite) {
-    if (this.world?.name === n) return; if (this.loading?.n === n) return this.loading.p; const prev = this.loading?.p; const p = (async () => {
-      await prev; if (this.world?.name === n) return; const w = await new World().load(n, this.r, k => bar(.15 + k * .8), LOOK[n], vite); if (this.world) { this.scene.remove(this.world.group); this.world.dispose(); } for (const d of this.dead) d.remove(); this.dead = [];
+    if (this.world?.name === n && !this.loading) return; /* une autre arène encore en chargement prendrait sinon sa place après coup */ if (this.loading?.n === n) return this.loading.p; const prev = this.loading?.p; const p = (async () => {
+      await prev?.catch(() => {}); if (this.world?.name === n) return; const w = await new World().load(n, this.r, k => bar(.15 + k * .8), LOOK[n], vite); if (this.world) { this.scene.remove(this.world.group); this.world.dispose(); } for (const d of this.dead) d.remove(); this.dead = [];
       this.world = w; const c = w.cfg, L = LOOK[n]; this.scene.add(w.group); this.scene.environment = w.hdr; this.scene.environmentIntensity = c.sky * L.env; this.scene.backgroundIntensity = c.sky * (L.bg || 1); this.scene.environmentRotation.y = Math.PI; this.r.toneMappingExposure = L.ex; this.scene.fog = L.brume ? new THREE.FogExp2(0x88a0b0, .0008) : null; for (const m of w.mats) if (m.lightMap) m.lightMapIntensity = Math.PI * c.lm * L.lm;
       const d = this.sd = v3(...c.sun_dir).normalize(), s = this.sun; s.color.setRGB(...c.sun_color); s.intensity = c.sun * (L.sun || 1); this.sx = Math.round(c.spawns[0][0] / 24) * 24; w.neuf = () => this.refait(); w.prep = g => { const r = this.r, t = r.getRenderTarget(); r.setRenderTarget(this.im ? this.im.m : null); const p = r.compileAsync(g, this.cam, this.scene).catch(() => {}); r.setRenderTarget(t); return p; }; this.sunBox(n); this.fx?.clear();
       w.eclaire = () => { if (this.world !== w) return; this.scene.environment = w.hdr; if (this.view) this.lightView(); }; const vm = this.view; if (vm) this.lightView(); this.orbit = 0;
-    })(); this.loading = { n, p }; await p; if (this.loading?.p === p) this.loading = null;
+    })(); this.loading = { n, p }; try { await p; } finally { if (this.loading?.p === p) this.loading = null; }
   }
   lightView() { const c = this.world.cfg, s = this.view.scene; s.environment = this.world.hdr; s.environmentIntensity = c.sky * LOOK[this.world.name].env; this.view.sun.color.setRGB(...c.sun_color); }
 
