@@ -37,7 +37,7 @@ function baked(m) {
     let c = maps.replace(/irradiance \+= getIBLIrradiance\([^;]*;/, '');
     // plancher de lumière : l'intérieur des tunnels reste lisible sans éclaircir le reste
     c = c.replace(/irradiance \+= lightMapIrradiance;/, 'irradiance += sqrt( lightMapIrradiance * lightMapIrradiance + vec3( .92, .95, 1. ) * uPl ) * uNoir;');
-    c += '\n#if defined(USE_LIGHTMAP) && defined(RE_IndirectSpecular)\n radiance *= clamp(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * uSpec * uNoir, mix(.06, .5, metalnessFactor) * uNoir, 1.);\n#endif\n';
+    c += '\n#if defined(USE_LIGHTMAP) && defined(RE_IndirectSpecular)\n radiance *= clamp(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * uSpec * uNoir, mix(.06, .5, metalnessFactor) * uNoir, 1.);\n radiance = max(radiance, metalnessFactor * (min(lightMapTexel.rgb * lightMapIntensity * .06, vec3(.04)) + vec3(.075, .072, .066)) * uNoir); /* métal dans une ombre : il reflète quand même les objets voisins */\n#endif\n';
     s.uniforms.uSpec = { value: m.userData.spec ?? .9 }; s.uniforms.uNoir = NOIR; s.uniforms.uPl = PLANCHER;
     // grain fin de la matière, visible seulement de près et sur ce qui est mat
     s.uniforms.uGr = GRAIN; s.uniforms.uRo = ROCHE; s.uniforms.uRk = { value: m.userData.roche ?? 0 }; s.uniforms.uGk = { value: m.userData.grain ?? (FIL[m.name] && FIL[m.name][1] < 2 ? .3 : 1) }; s.uniforms.uBo = BOIS; s.uniforms.uBk = { value: new THREE.Vector2(...FIL[m.name] ?? [0, 0]) };
