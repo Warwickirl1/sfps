@@ -1,6 +1,6 @@
 // La mission d'horreur : le jardin dans le noir complet, une lampe torche, des bruits dans le dos, des sursauts et de la musique par moments.
 import * as THREE from 'three';
-import { v3, lerp, clamp, rnd, pick, damp, fwd } from './core.js'; import { sfx } from './sfx.js'; import { NOIR, tex } from './world.js'; import { touche as nomT } from './touches.js';
+import { v3, lerp, clamp, smooth, rnd, pick, damp, fwd } from './core.js'; import { sfx } from './sfx.js'; import { NOIR, tex } from './world.js'; import { touche as nomT } from './touches.js';
 const NUIT = new THREE.Color(.0016, .0024, .0042), LUNE = new THREE.Color(.40, .55, 1), PORTEE = 46, AMIS = 2;
 export class Nuit {
   constructor(g) {
@@ -25,6 +25,8 @@ export class Nuit {
     const g = this.g, me = g.my, d = v3(0, 0, -1).applyQuaternion(cam.quaternion), t = this.t; this.dir.lerp(d, damp(16, dt)).normalize(); this.cou -= dt;
     const panne = this.cou > 0, vac = panne ? (Math.sin(t * 61) * Math.sin(t * 37 + 1) > .55 ? .5 : 0) : 1 - .10 * Math.max(0, Math.sin(t * 7.3) * Math.sin(t * 2.1) - .6); this.lv = this.k * (this.on || !me?.alive ? vac : 0);
     const l = this.l[0], c = Math.sin(t * 5) * .004 * (me?.speed?.() || 0), r = v3(1, 0, 0).applyQuaternion(cam.quaternion); l.intensity = 125 * this.lv; l.position.copy(cam.position).addScaledVector(r, -.30).add(v3(0, -.12, 0)).addScaledVector(d, .10); l.target.position.copy(cam.position).addScaledVector(this.dir, 12).addScaledVector(r, c * 12); l.target.updateMatrixWorld();
+    // la surface éclairée renvoie un peu de lumière sur l'arme et les mains
+    const V = g.view?.scene; if (V) { const b = this.reb ||= new THREE.PointLight(0xffdfb0, 0, 5, 1.1); if (b.parent !== V) { V.add(b); b.position.set(-.42, .40, .12); } const h = g.world.ray(cam.position, this.dir, 12)?.d ?? 12; this.rd = lerp(this.rd ?? h, h, damp(7, dt)); b.intensity = this.lv * (.05 + .42 * smooth(9, 1, this.rd)); }
     const A = [...g.fighters.values()].filter(f => f !== me && f.alive).sort((a, b) => a.vis.distanceToSquared(cam.position) - b.vis.distanceToSquared(cam.position));
     for (let i = 1; i <= AMIS; i++) { const f = A[i - 1], q = this.l[i]; q.intensity = f ? 60 * this.k : 0; if (!f) continue; const u = fwd(f.aimYaw(), f.aimPitch()), p = f.eyePos().addScaledVector(u, .35); q.position.copy(p); q.target.position.copy(p).add(u); q.target.updateMatrixWorld(); }
     this.s.forEach((p, i) => { const f = A[i]; p.visible = !!f && this.k > .3; if (!f) return; const u = fwd(f.aimYaw(), f.aimPitch()); p.position.copy(f.eyePos()).addScaledVector(u, .34); const w = Math.max(0, u.dot(v3().subVectors(cam.position, p.position).normalize())); p.scale.setScalar(.10 + w ** 6 * 1.5); });

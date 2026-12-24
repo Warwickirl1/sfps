@@ -50,6 +50,8 @@ const vec3 MD[10]=vec3[10](vec3(.72,1.,0.),vec3(0.,0.,.4),vec3(0.,0.,0.),vec3(0.
  float ve=mi==9?n3(vec3(vOb.xy*620.,vOb.z*5.))*.6+n3(vec3(vOb.xy*1500.,vOb.z*11.))*.4:n3(vec3(vOb.x*330.,vOb.y*210.,vOb.z*26.)+n3(vOb*30.)*2.2);
  vec3 mcol=mc.rgb*(.86+.28*nz); mcol=mix(mcol,mc.rgb*(mi==9?mix(.72,1.2,ve):mix(.42,1.45,smoothstep(.2,.8,ve))),bois);
  diffuseColor.rgb=mix(mcol,mi==5||mi==9?mc.rgb*1.7:vec3(.42,.41,.39),use*.8)*mix(.35,1.,ao);`)
+      // repères de visée phosphorescents : visibles dans le noir, imperceptibles au soleil
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if(mi==2)totalEmissiveRadiance+=vec3(.10,.34,.14);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(mc.a+(nz-.5)*.14+(nf-.5)*.08-use*.14+(1.-ao)*.12+bois*(.5-ve)*.25,.05,1.);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor=mix(md.x,.85,use*step(.5,md.y));')
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance*=mix(.3,1.,ao); radiance*=mix(.12,1.,ao);')
