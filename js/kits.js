@@ -27,13 +27,15 @@ export function showKits() {
   if (pv) { pv.rig.setKit(K); pv.rig.setW(w); }
 }
 export function initKits(g) { G = g; $('ongp').onclick = () => onglet('p'); $('onga').onclick = () => onglet('a'); const c = $('c'); c.addEventListener('pointerdown', e => { if (!$('kits').hidden && ong === 'a') drag = e.clientX; }); addEventListener('pointermove', e => { if (drag !== null && pv) { pv.a += (e.clientX - drag) * .01; pv.hold = 2.5; drag = e.clientX; } }); addEventListener('pointerup', () => drag = null); }
+// fond de studio : une lumière douce derrière l'arme, le reste dans l'ombre
+let fond; const studio = () => { if (fond) return fond; const c = document.createElement('canvas'); c.width = 1024; c.height = 576; const x = c.getContext('2d'), d = x.createRadialGradient(680, 250, 20, 680, 270, 620); d.addColorStop(0, '#6d7069'); d.addColorStop(.35, '#474a45'); d.addColorStop(.7, '#232623'); d.addColorStop(1, '#111311'); x.fillStyle = d; x.fillRect(0, 0, 1024, 576); const i = x.getImageData(0, 0, 1024, 576), q = i.data; for (let k = 0; k < q.length; k += 4) { const n = (Math.random() - .5) * 3; q[k] += n; q[k + 1] += n; q[k + 2] += n; } x.putImageData(i, 0, 0); fond = new THREE.CanvasTexture(c); fond.colorSpace = THREE.SRGBColorSpace; return fond; };
 export function drawPreview(g, dt) {
   if (!pv) {
-    const scene = new THREE.Scene(), rig = new GunRig(true, 0), cam = new THREE.PerspectiveCamera(30, 1, .05, 10), key = new THREE.DirectionalLight(0xfff1dc, 1.5), rim = new THREE.DirectionalLight(0xbfd6ff, 1.6), piv = new THREE.Group(); key.position.set(.6, 1.2, 1.5); rim.position.set(-1.2, .8, -1.4);
+    const scene = new THREE.Scene(), rig = new GunRig(true, 0), cam = new THREE.PerspectiveCamera(30, 1, .05, 10), key = new THREE.DirectionalLight(0xfff1dc, 3.4), rim = new THREE.DirectionalLight(0xbfd6ff, 4.2), piv = new THREE.Group(); key.position.set(.6, 1.2, 1.5); rim.position.set(-1.2, .8, -1.4);
     for (const h of [rig.hl, rig.hr]) h.visible = false; piv.add(rig); scene.add(piv, key, rim); pv = { scene, rig, cam, piv, a: 0, t: 0, hold: 0 }; showKits();
   }
   const { rig, cam, piv } = pv, w = innerWidth, h = innerHeight, s = rig.sets[rig.w], len = s.muzzle.z; pv.t += dt; if ((pv.hold -= dt) < 0 && drag === null) pv.a = lerp(pv.a, Math.sin(pv.t * .5) * .55, damp(2, dt));
-  pv.scene.environment = g.world.hdr; pv.scene.environmentIntensity = .55; pv.scene.background = g.world.hdr; pv.scene.backgroundBlurriness = .55; pv.scene.backgroundIntensity = .45; rig.position.lerp(v3(0, -.01, -(len + .31) / 2), damp(12, dt)); rig.glass.visible = false; piv.rotation.set(.10, Math.PI / 2 * -1 + pv.a, 0, 'XYZ');
+  pv.scene.environment = g.world.hdr; pv.scene.environmentIntensity = 1.05; pv.scene.background = studio(); rig.position.lerp(v3(0, -.01, -(len + .31) / 2), damp(12, dt)); rig.glass.visible = false; piv.rotation.set(.10, Math.PI / 2 * -1 + pv.a, 0, 'XYZ');
   // l'arme occupe la partie de l'écran laissée libre par le menu
   const L = w > 900 ? 520 : 0; cam.aspect = w / h; const span = (Math.abs(len) + .34) * 1.12, free = Math.max(w - L, 300) / h; cam.position.set(0, 0, Math.max(span / free, .42) / 2 / Math.tan(Math.PI / 12)); cam.setViewOffset(w, h, -L / 2, w > 900 ? 0 : h * .32, w, h); cam.updateProjectionMatrix();
   g.r.clear(); g.r.render(pv.scene, cam);
