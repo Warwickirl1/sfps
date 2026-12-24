@@ -16,43 +16,52 @@ addEventListener('DOMContentLoaded', async () => { try { const v = t => t.match(
 </div>
 <main id="ui">
   <section id="home">
-    <h1>SFPS</h1><p class="lead">Small First Person Shooter. Tu mesures 9 millimètres, tes adversaires aussi.</p>
-    <label class="f">Ton pseudo<input id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
-    <button id="create" class="big">Créer une partie en ligne</button>
-    <form id="joinf"><label for="code">Rejoindre avec un code</label><div><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Rejoindre</button></div></form>
-    <div class="row"><button id="solo" class="q">Jouer contre des bots</button><button id="opt" class="q">Réglages</button></div>
-    <div class="row eq"><button id="miss" class="q">Mode histoire</button><button id="kitb" class="q">Personnage et armes</button></div>
+    <h1 class="logo">SFPS<small>9 mm</small></h1>
+    <nav class="liste" aria-label="Menu principal">
+      <button id="jouer" aria-expanded="false" aria-controls="enligne">Jouer en ligne</button>
+      <div id="enligne" hidden>
+        <button id="create" class="big">Créer une partie</button>
+        <form id="joinf"><label for="code">Rejoindre avec un code</label><div><input id="code" maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Rejoindre</button></div></form>
+      </div>
+      <button id="miss">Histoire</button>
+      <button id="solo">Contre des bots</button>
+      <button id="kitb">Équipement</button>
+      <button id="opt">Réglages</button>
+    </nav>
     <p id="err" role="alert"></p>
-    <p class="keys"><span><kbd>Z Q S D</kbd> bouger</span> <span><kbd>Espace</kbd> sauter, 2 fois en l'air</span> <span><kbd>Maj</kbd> courir</span> <span><kbd>C</kbd> s'accroupir, glisser à genoux en courant</span> <span><kbd>X</kbd> s'allonger, plonger en courant</span> <span><kbd>Clic droit</kbd> viser</span> <span><kbd>R</kbd> recharger</span> <span><kbd>1 2</kbd> ou molette : arme</span></p>
+    <label class="nom">Pseudo<input id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
   </section>
   <section id="lobby" hidden>
-    <div id="codebox"><span>Code de la partie</span><strong id="bigcode"></strong><button id="copy" class="q">Copier le lien</button></div>
-    <h2 id="lt">Joueurs</h2><ul id="players"></ul>
-    <h2>Ton personnage</h2><div id="persos" class="persos" role="group" aria-label="Personnage"></div><p class="pdesc"></p>
-    <button id="kitb2" class="q">Armes et skins</button>
-    <h2>Mode de jeu</h2><div id="modes" class="seg two" role="group" aria-label="Mode de jeu"></div><p id="mdesc" class="pdesc2"></p>
-    <h2 id="ah">Arène</h2><div id="arenas"></div><div id="missions" hidden></div>
-    <div id="hostopt"><label><span id="botst">Bots</span><select id="bots"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label><span id="lvlt">Niveau des bots</span><select id="lvl"><option value="0">Recrue</option><option value="1">Vétéran</option><option value="2">Élite</option></select></label></div>
-    <button id="go" class="big">Lancer la partie</button><p id="wait"></p><button id="leave" class="q">Quitter</button>
+    <header class="tete"><button id="leave" class="ret">Quitter</button><div id="modes" role="group" aria-label="Mode de jeu"></div>
+      <div id="codebox"><span>Code</span><strong id="bigcode"></strong><button id="copy" class="q">Copier le lien</button></div></header>
+    <div class="infos"><p id="quand"></p><h2 id="ah"></h2><p id="mdesc" class="pdesc2"></p><p id="fait"></p>
+      <div id="hostopt"><label><span id="botst">Bots</span><select id="bots"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label><span id="lvlt">Niveau des bots</span><select id="lvl"><option value="0">Recrue</option><option value="1">Vétéran</option><option value="2">Élite</option></select></label></div></div>
+    <div class="equipe"><h3 id="lt">Joueurs</h3><ul id="players"></ul>
+      <div class="toi"><h3>Ton personnage</h3><div id="persos" class="persos" role="group" aria-label="Personnage"></div><button id="kitb2" class="q">Armes et skins</button></div></div>
+    <div class="bas"><div class="choix"><div id="arenas" role="group" aria-label="Arène"></div><div id="missions" role="group" aria-label="Mission" hidden></div></div>
+      <div class="lance"><p id="wait"></p><button id="go" class="big">Lancer la partie</button></div></div>
   </section>
-  <section id="pause" hidden><h2>Pause</h2><p id="ptxt"></p><button id="resume" class="big">Reprendre</button><button id="kitb3" class="q">Armes et skins</button><button id="pback" class="q">Retour au lobby</button><div class="row eq"><button id="opt2" class="q">Réglages</button><button id="quit" class="q">Quitter la partie</button></div></section>
-  <section id="fin" hidden><button id="fback" class="big">Retour au lobby</button><button id="fagain" class="q">Rejouer</button><p id="ftxt" role="status"></p><button id="fquit" class="q">Quitter la partie</button></section>
-  <section id="kits" hidden><h2>Personnage</h2><div id="persos2" class="persos" role="group" aria-label="Personnage"></div><p class="pdesc"></p><h2>Armes et skins</h2>
-    <div id="ksets" class="seg" role="group" aria-label="Set"></div>
-    <div id="kslots" role="group" aria-label="Emplacement"></div>
-    <h3 id="kt1"></h3><div id="kguns" class="seg" role="group" aria-labelledby="kt1"></div>
-    <h3 id="kt2"></h3><div id="kskins" role="group" aria-labelledby="kt2"></div>
-    <p id="kinfo"></p><button id="kback" class="big">Équiper</button></section>
-  <section id="shop" hidden><header><h2>Boutique</h2><span id="shopt" role="timer"></span><strong id="shopor"></strong></header><div id="shopx"></div><div id="shopg"></div><p id="shopi"></p><button id="shopf" class="big">Retour au combat</button></section>
-  <section id="settings" hidden><h2>Réglages</h2>
-    <label class="f">Sensibilité de la souris <output></output><input type="range" id="sens" min=".2" max="4" step=".05"></label>
-    <label class="f">Champ de vision <output></output><input type="range" id="fov" min="55" max="80" step="1"></label>
-    <label class="f">Volume <output></output><input type="range" id="vol" min="0" max="1" step=".02"></label>
-    <label class="f">Qualité de l'image<select id="qual"><option value="0">Rapide</option><option value="1">Équilibrée</option><option value="2">Belle</option></select></label>
-    <button id="tbtn" class="q">Choisir mes touches</button>
-    <button id="back" class="big">Retour</button></section>
-  <section id="touches" hidden><h2>Touches</h2><div id="tlist"></div><p id="tinfo" role="status"></p>
-    <div class="row eq"><button id="treset" class="q">Touches d'origine</button><button id="tback" class="q">Retour</button></div></section>
+  <section id="pause" hidden><h2>Pause</h2><p id="ptxt"></p>
+    <nav class="liste" aria-label="Pause"><button id="resume">Reprendre</button><button id="kitb3">Armes et skins</button><button id="opt2">Réglages</button><button id="pback">Retour au salon</button><button id="quit">Quitter la partie</button></nav>
+    <p class="keys"></p></section>
+  <section id="fin" hidden><p id="ftxt" role="status"></p><div class="rang"><button id="fback" class="big">Retour au salon</button><button id="fagain" class="q">Rejouer</button><button id="fquit" class="q">Quitter la partie</button></div></section>
+  <section id="kits" hidden><header class="tete"><button id="kback" class="ret">Retour</button><div class="ongl" role="group" aria-label="Équipement"><button id="ongp">Personnage</button><button id="onga">Armes</button></div></header>
+    <div id="kperso"><div id="persos2" class="persos" role="group" aria-label="Personnage"></div><p class="pdesc"></p></div>
+    <div id="karmes">
+      <h3>Set</h3><div id="ksets" class="seg" role="group" aria-label="Set"></div>
+      <div id="kslots" role="group" aria-label="Emplacement"></div>
+      <h3 id="kt1"></h3><div id="kguns" class="seg" role="group" aria-labelledby="kt1"></div>
+      <h3 id="kt2"></h3><div id="kskins" role="group" aria-labelledby="kt2"></div></div>
+    <p id="kinfo"></p></section>
+  <section id="shop" hidden><header><h2>Ravitaillement</h2><span id="shopt" role="timer"></span><strong id="shopor"></strong></header><div id="shopx"></div><div id="shopg"></div><footer><p id="shopi"></p><button id="shopf" class="big">Retour au combat</button></footer></section>
+  <section id="settings" hidden><header class="tete"><button id="back" class="ret">Retour</button><h2>Réglages</h2></header>
+    <label class="f"><span>Sensibilité de la souris</span><output></output><input type="range" id="sens" min=".2" max="4" step=".05"></label>
+    <label class="f"><span>Champ de vision</span><output></output><input type="range" id="fov" min="55" max="80" step="1"></label>
+    <label class="f"><span>Volume</span><output></output><input type="range" id="vol" min="0" max="1" step=".02"></label>
+    <label class="f"><span>Qualité de l'image</span><select id="qual"><option value="0">Rapide</option><option value="1">Équilibrée</option><option value="2">Belle</option></select></label>
+    <button id="tbtn" class="q">Choisir mes touches</button></section>
+  <section id="touches" hidden><header class="tete"><button id="tback" class="ret">Retour</button><h2>Touches</h2></header><div id="tlist"></div><p id="tinfo" role="status"></p>
+    <button id="treset" class="q">Remettre les touches d'origine</button></section>
 </main>
-<div id="load"><b>SFPS</b><div><i></i></div><span>Chargement</span></div>
+<div id="load"><b class="logo">SFPS</b><div><i></i></div><span>Chargement</span><p class="keys"></p></div>
 <script type="module" src="js/main.js?v=1f0668b1"></script></body></html>
