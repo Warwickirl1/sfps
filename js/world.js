@@ -15,7 +15,10 @@ const maps = THREE.ShaderChunk.lights_fragment_maps;
 THREE.ShaderChunk.lights_physical_fragment = THREE.ShaderChunk.lights_physical_fragment.replace('material.roughness = min( material.roughness, 1.0 );', '{ vec3 dn = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) ); material.roughness = min( sqrt( material.roughness * material.roughness + min( dot( dn, dn ) * .7, .22 ) ), 1.0 ); }');
 const GRAIN = { value: null }, PRES = `{ float gd = length(vViewPosition), gk = uGk * (1. - smoothstep(4., 15., gd)) * smoothstep(.42, .75, roughnessFactor) * (1. - metalnessFactor); if (gk > .02) {
  vec3 an = abs(inverseTransformDirection(nonPerturbedNormal, viewMatrix)), t1 = vec3(1., 0., 0.), t2 = vec3(0., 0., 1.); vec2 gu = vGw.xz; if (an.x > an.y && an.x > an.z) { gu = vGw.zy; t1 = vec3(0., 0., 1.); t2 = vec3(0., 1., 0.); } else if (an.z > an.y) { gu = vGw.xy; t2 = vec3(0., 1., 0.); }
- vec3 g = textureLod(uGr, gu * .42, log2(max(1., gd * .26))).rgb - .5; normal = normalize(normal - (viewMatrix * vec4(t1 * g.x + t2 * g.y, 0.)).xyz * gk * .8); diffuseColor.rgb *= 1. + g.z * gk * .55; } }`;
+ vec3 g = textureLod(uGr, gu * .42, log2(max(1., gd * .26))).rgb - .5; normal = normalize(normal - (viewMatrix * vec4(t1 * g.x + t2 * g.y, 0.)).xyz * gk * .8); diffuseColor.rgb *= 1. + g.z * gk * .55; }
+ // rochers : éclats, fentes et arêtes, projetés sur trois côtés ; la photo d'origine ne donne plus que la teinte
+ float rk = uRk * (1. - smoothstep(22., 60., gd)); if (rk > .02) { vec3 w = pow(abs(inverseTransformDirection(nonPerturbedNormal, viewMatrix)), vec3(5.)); w /= w.x + w.y + w.z; vec3 a = texture2D(uRo, vGw.zy * .105).rgb - .5, b = texture2D(uRo, vGw.xz * .105 + .37).rgb - .5, c = texture2D(uRo, vGw.xy * .105 + .71).rgb - .5;
+ vec3 gr = vec3(0., a.y, a.x) * w.x + vec3(b.x, 0., b.y) * w.y + vec3(c.x, c.y, 0.) * w.z; normal = normalize(normal - (viewMatrix * vec4(gr, 0.)).xyz * rk * 2.7); float tr = (a.z * w.x + b.z * w.y + c.z * w.z) * rk; diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, 1. - .25 * rk) * max(.12, 1. + tr * 2.0); } }`, ROCHE = { value: null };
 function baked(m) {
   m.onBeforeCompile = s => {
     let c = maps.replace(/irradiance \+= getIBLIrradiance\([^;]*;/, '');
@@ -24,9 +27,9 @@ function baked(m) {
     c += '\n#if defined(USE_LIGHTMAP) && defined(RE_IndirectSpecular)\n radiance *= clamp(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * uSpec * uNoir, mix(.06, .5, metalnessFactor) * uNoir, 1.);\n#endif\n';
     s.uniforms.uSpec = { value: m.userData.spec ?? .9 }; s.uniforms.uNoir = NOIR; s.uniforms.uPl = PLANCHER;
     // grain fin de la matière, visible seulement de près et sur ce qui est mat
-    s.uniforms.uGr = GRAIN; s.uniforms.uGk = { value: m.userData.grain ?? 1 };
+    s.uniforms.uGr = GRAIN; s.uniforms.uRo = ROCHE; s.uniforms.uRk = { value: m.userData.roche ?? 0 }; s.uniforms.uGk = { value: m.userData.grain ?? 1 };
     s.vertexShader = 'varying vec3 vGw;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGw = position;');
-    s.fragmentShader = 'uniform float uSpec, uNoir, uPl, uGk; uniform sampler2D uGr; varying vec3 vGw;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', c).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PRES);
+    s.fragmentShader = 'uniform float uSpec, uNoir, uPl, uGk, uRk; uniform sampler2D uGr, uRo; varying vec3 vGw;\n' + s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, uRk * 3. * (1. - smoothstep(12., 45., length(vViewPosition))) )')).replace('#include <lights_fragment_maps>', c).replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )', 'texture2D( normalMap, vNormalMapUv, uRk * 2.6 * (1. - smoothstep(12., 45., length(vViewPosition))) )') + '\n' + PRES);
   };
   m.customProgramCacheKey = () => 'baked';
 }
@@ -36,7 +39,7 @@ export class World {
     const base = 'assets/arenas/' + name; this.name = name;
     const cfg = this.cfg = await (await fetch(base + '.json')).json();
     const [g, lm, hdr] = await Promise.all([colis(base + '.bin', onp), cfg.secteurs ? null : texl.loadAsync(base + '_light.webp'), new HDRLoader().loadAsync('assets/' + cfg.hdri + '.hdr'), L.semis ? formes() : 0]);
-    if (!GRAIN.value) { const t = GRAIN.value = await texl.loadAsync('assets/tex/grain.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+    if (!GRAIN.value) { const t = GRAIN.value = await texl.loadAsync('assets/tex/grain.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; const q = ROCHE.value = await texl.loadAsync('assets/tex/roche.webp'); q.flipY = false; q.anisotropy = 4; q.wrapS = q.wrapT = THREE.RepeatWrapping; }
     if (lm) lumiere(lm); this.rd = renderer; this.L = L;
     borne(hdr, 9); hdr.mapping = THREE.EquirectangularReflectionMapping; this.hdr = hdr; this.lm = lm;
     this.group = new THREE.Group(); this.mats = new Set(); const cols = [], walk = [], surf = [];
@@ -51,7 +54,7 @@ export class World {
       if (cfg.secteurs) { this.loin(o); continue; }
       const m = o.material; this.mats.add(m); if (id === 'st') surf.push(o); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
       for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;
-      if (id === 'st') { m.lightMap = lm; m.lightMapIntensity = Math.PI * cfg.lm; baked(m); o.castShadow = o.receiveShadow = true; if (m.name === 'terreau') { m.color.setRGB(.95, .74, .55); m.userData.spec = .13; } if (m.name.startsWith('namaqualand')) { m.color.setRGB(1.06, 1.14, 1.16); m.userData.grain = 1.35; m.userData.spec = .5; } }
+      if (id === 'st') { m.lightMap = lm; m.lightMapIntensity = Math.PI * cfg.lm; baked(m); o.castShadow = o.receiveShadow = true; if (m.name === 'terreau') { m.color.setRGB(.95, .74, .55); m.userData.spec = .13; } if (m.name.startsWith('namaqualand')) { m.color.setRGB(1.34, 1.36, 1.30); m.userData.grain = .35; m.userData.spec = .5; m.userData.roche = 1; } }
       else { feuille(m, 2.2, v3(...cfg.sun_dir)); m.roughness = 1; m.alphaTest = .45; m.transparent = false; m.depthWrite = true; m.side = THREE.DoubleSide; m.envMapIntensity = .36; o.castShadow = o.receiveShadow = true; }
       o.matrixAutoUpdate = false; o.updateMatrix(); for (const q of Q.has('entier') ? [o] : morceaux(o, 14)) { q.layers.enable(FIXE); this.group.add(q); }
     }
