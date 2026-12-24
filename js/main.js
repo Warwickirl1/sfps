@@ -244,7 +244,7 @@ function hudTick(dt) {
   fpsN++; fpsT += dt; if (fpsT > .5) { const ms = G.net.role === 'client' ? Math.round(G.net.ping) : 0; G.fps = Math.round(fpsN / fpsT); $('perf').textContent = `${G.fps} i/s` + (ms ? `, ${ms} ms` : ''); fpsN = fpsT = 0; }
 }
 // ---------- menus ----------
-function bar(k, t) { const l = $('load'); if (k >= 1) { l.classList.add('off'); return; } if (G.phase === 'home' && (G.world || G.menuPret) || G.phase === 'lobby') return; l.classList.remove('off'); l.querySelector('i').style.width = k * 100 + '%'; if (t) l.querySelector('span').textContent = t; }
+function bar(k, t) { const l = $('load'); if (k >= 1) { l.classList.add('off'); return; } if (G.phase === 'home' && G.world || G.phase === 'lobby') return; l.classList.remove('off'); l.querySelector('i').style.width = k * 100 + '%'; if (t) l.querySelector('span').textContent = t; }
 let cur = 'home', prev = 'home'; function screen(n) { prev = cur; cur = n; for (const s of ['home', 'lobby', 'pause', 'fin', 'settings', 'kits', 'touches', 'shop']) $(s).hidden = s !== n; $('ui').hidden = !n; $('ui').className = (n || '') + (['kits', 'settings', 'touches', 'pause'].includes(n) ? ' pan' : '') + (G.my && n ? ' jeu' : ''); }
 function enLigne(o) { $('enligne').hidden = !o; $('jouer').setAttribute('aria-expanded', o); if (o) $('create').focus({ preventScroll: true }); }
 function err(t) { $('err').textContent = t || ''; }
@@ -285,7 +285,7 @@ addEventListener('keydown', e => { if (e.target.matches?.('input,select') || !G.
 let whT = 0; addEventListener('wheel', e => { if (document.pointerLockElement !== $('c') || !G.my?.alive || Math.abs(e.deltaY) < 4 || performance.now() - whT < 160) return; whT = performance.now(); if (!G.gg) { const g = G.my.kit.g, n = g.length; G.my.arm(g[(g.indexOf(G.my.w) + (e.deltaY > 0 ? 1 : n - 1)) % n]); } }, { passive: true }); addEventListener('keyup', e => G.keys.delete(e.code));
 addEventListener('beforeunload', () => G.net.close()); setInterval(() => { if (G.isHost && G.lob) G.hostTick(); }, 50);
 (async () => {
-  bar(.05, 'Chargement'); const a = Q.get('arena'), decor = G.arena(a in ARENAS ? a : pick(Object.keys(ARENAS).filter(k => k !== 'jardin'))); await loadActors(); G.menuPret = true; bar(1); requestAnimationFrame(t => G.frame(t)); const h = cleanCode(location.hash.slice(1)); if (h.length === 4) { enLigne(true); $('code').value = h; $('joinf').querySelector('button').focus(); }
-  /* le décor finit de charger pendant que le menu est affiché ; l'entrée ne sert qu'au début d'une partie */ await decor; G.entree ||= loadEntree();
+  bar(.05, 'Chargement'); const a = Q.get('arena'), decor = G.arena(a in ARENAS ? a : pick(Object.keys(ARENAS).filter(k => k !== 'jardin'))); await Promise.all([loadActors(), decor]); bar(1); requestAnimationFrame(t => G.frame(t)); const h = cleanCode(location.hash.slice(1)); if (h.length === 4) { enLigne(true); $('code').value = h; $('joinf').querySelector('button').focus(); }
+  /* l'entrée ne sert qu'au début d'une partie : elle se charge derrière le menu */ G.entree ||= loadEntree();
   if (TEST) await (await import('./test.js')).run(G, { create, join, showLobby });
 })();
