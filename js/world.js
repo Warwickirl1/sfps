@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { MeshBVH } from 'three-mesh-bvh';
-import { R, Q, v3, clamp, tlog } from './core.js'; import { morceaux, FIXE } from './ombres.js'; import { debris, feuille, formes } from './sol.js';
+import { R, Q, v3, clamp, tlog, store } from './core.js'; import { morceaux, FIXE } from './ombres.js'; import { debris, feuille, formes } from './sol.js';
 export const gltf = new GLTFLoader(), texl = new THREE.TextureLoader();
 export const tex = (n, srgb) => { const t = texl.load('assets/tex/' + n); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
@@ -13,12 +13,23 @@ export const NOIR = { value: 1 }, PLANCHER = { value: .30 };
 const maps = THREE.ShaderChunk.lights_fragment_maps;
 // reliefs trop fins pour l'écran : le reflet s'élargit au lieu de scintiller
 THREE.ShaderChunk.lights_physical_fragment = THREE.ShaderChunk.lights_physical_fragment.replace('material.roughness = min( material.roughness, 1.0 );', '{ vec3 dn = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) ); material.roughness = min( sqrt( material.roughness * material.roughness + min( dot( dn, dn ) * .7, .22 ) ), 1.0 ); }');
+const OMBRE_LARGE = +(Q.get('q') ?? store.get('qual', 1)) === 2;
+// ombres : filtre en tente sur 5 cases (9 lectures) en qualité maximale, sur 3 cases (4 lectures) sinon ; bords doux, sans escalier ni grain
+{ const c = THREE.ShaderChunk.shadowmap_pars_fragment, i = c.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;'), j = c.indexOf(') * 0.2;', i), fin = i > 0 && j > 0;
+  const T = (u, v) => `texture( shadowMap, vec3( bs + vec2( ${u}, ${v} ) * texelSize, shadowCoord.z ) )`, large = OMBRE_LARGE ? `vec3 wu = vec3( 4. - 3. * fr.x, 7., 1. + 3. * fr.x ), wv = vec3( 4. - 3. * fr.y, 7., 1. + 3. * fr.y ), pu = vec3( ( 3. - 2. * fr.x ) / wu.x - 2., ( 3. + fr.x ) / 7., fr.x / wu.z + 2. ), pv = vec3( ( 3. - 2. * fr.y ) / wv.x - 2., ( 3. + fr.y ) / 7., fr.y / wv.z + 2. );
+ shadow = ( ${['x', 'y', 'z'].flatMap(b => ['x', 'y', 'z'].map(a => `wu.${a} * wv.${b} * ${T('pu.' + a, 'pv.' + b)}`)).join(' + ')} ) / 144.;`
+    : `vec2 wu = vec2( 3. - 2. * fr.x, 1. + 2. * fr.x ), wv = vec2( 3. - 2. * fr.y, 1. + 2. * fr.y ), pu = vec2( ( 2. - fr.x ) / wu.x - 1., fr.x / wu.y + 1. ), pv = vec2( ( 2. - fr.y ) / wv.x - 1., fr.y / wv.y + 1. );
+ shadow = ( ${['x', 'y'].flatMap(b => ['x', 'y'].map(a => `wu.${a} * wv.${b} * ${T('pu.' + a, 'pv.' + b)}`)).join(' + ')} ) / 16.;`;
+  if (fin) THREE.ShaderChunk.shadowmap_pars_fragment = c.slice(0, i) + 'vec2 pt = shadowCoord.xy * shadowMapSize, bs = floor( pt + .5 ), fr = pt + .5 - bs; bs = ( bs - .5 ) * texelSize;\n' + large + c.slice(j + 8); }
 const GRAIN = { value: null }, PRES = `{ float gd = length(vViewPosition), gk = uGk * (1. - smoothstep(4., 15., gd)) * smoothstep(.42, .75, roughnessFactor) * (1. - metalnessFactor); if (gk > .02) {
  vec3 an = abs(inverseTransformDirection(nonPerturbedNormal, viewMatrix)), t1 = vec3(1., 0., 0.), t2 = vec3(0., 0., 1.); vec2 gu = vGw.xz; if (an.x > an.y && an.x > an.z) { gu = vGw.zy; t1 = vec3(0., 0., 1.); t2 = vec3(0., 1., 0.); } else if (an.z > an.y) { gu = vGw.xy; t2 = vec3(0., 1., 0.); }
  vec3 g = textureLod(uGr, gu * .42, log2(max(1., gd * .26))).rgb - .5; normal = normalize(normal - (viewMatrix * vec4(t1 * g.x + t2 * g.y, 0.)).xyz * gk * .8); diffuseColor.rgb *= 1. + g.z * gk * .55; }
  // rochers : éclats, fentes et arêtes, projetés sur trois côtés ; la photo d'origine ne donne plus que la teinte
  float rk = uRk * (1. - smoothstep(22., 60., gd)); if (rk > .02) { vec3 w = pow(abs(inverseTransformDirection(nonPerturbedNormal, viewMatrix)), vec3(5.)); w /= w.x + w.y + w.z; vec3 a = texture2D(uRo, vGw.zy * .105).rgb - .5, b = texture2D(uRo, vGw.xz * .105 + .37).rgb - .5, c = texture2D(uRo, vGw.xy * .105 + .71).rgb - .5;
- vec3 gr = vec3(0., a.y, a.x) * w.x + vec3(b.x, 0., b.y) * w.y + vec3(c.x, c.y, 0.) * w.z; normal = normalize(normal - (viewMatrix * vec4(gr, 0.)).xyz * rk * 1.35); float tr = (a.z * w.x + b.z * w.y + c.z * w.z) * rk; diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, 1. - .12 * rk) * max(.12, 1. + tr * 2.0); } }`, ROCHE = { value: null };
+ vec3 gr = vec3(0., a.y, a.x) * w.x + vec3(b.x, 0., b.y) * w.y + vec3(c.x, c.y, 0.) * w.z; normal = normalize(normal - (viewMatrix * vec4(gr, 0.)).xyz * rk * 1.35); float tr = (a.z * w.x + b.z * w.y + c.z * w.z) * rk; diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, 1. - .12 * rk) * max(.12, 1. + tr * 2.0); }
+ // bois : fil, cernes et pores, dans le sens des planches
+ float bk = uBk.x * (1. - smoothstep(9., 34., gd)); if (bk > .02) { vec2 bu = (uBk.y > .5 ? vGw.zx : vGw.xz) + vec2(0., vGw.y); vec3 b1 = texture2D(uBo, bu * vec2(.15, .27)).rgb - .5, b2 = texture2D(uBo, bu * vec2(.043, .071) + .31).rgb - .5; float pl = smoothstep(.5, .9, abs(inverseTransformDirection(nonPerturbedNormal, viewMatrix).y));
+ vec2 bg = (b1.xy * .8 + b2.xy * .25) * pl; if (uBk.y > .5) bg = bg.yx; normal = normalize(normal - (viewMatrix * vec4(bg.x, 0., bg.y, 0.)).xyz * bk * .42); float bt = b1.z * 1.15 + b2.z * .85; diffuseColor.rgb *= max(.2, 1. + bt * bk); roughnessFactor = clamp(roughnessFactor - bt * .30 * bk, .08, 1.); } }`, ROCHE = { value: null }, BOIS = { value: null }, FIL = { bureau_bois: [.7, 1], table: [1, 0], sol_j: [.8, 0], sol_c: [.8, 0] };
 function baked(m) {
   m.onBeforeCompile = s => {
     let c = maps.replace(/irradiance \+= getIBLIrradiance\([^;]*;/, '');
@@ -27,9 +38,9 @@ function baked(m) {
     c += '\n#if defined(USE_LIGHTMAP) && defined(RE_IndirectSpecular)\n radiance *= clamp(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * uSpec * uNoir, mix(.06, .5, metalnessFactor) * uNoir, 1.);\n#endif\n';
     s.uniforms.uSpec = { value: m.userData.spec ?? .9 }; s.uniforms.uNoir = NOIR; s.uniforms.uPl = PLANCHER;
     // grain fin de la matière, visible seulement de près et sur ce qui est mat
-    s.uniforms.uGr = GRAIN; s.uniforms.uRo = ROCHE; s.uniforms.uRk = { value: m.userData.roche ?? 0 }; s.uniforms.uGk = { value: m.userData.grain ?? 1 };
+    s.uniforms.uGr = GRAIN; s.uniforms.uRo = ROCHE; s.uniforms.uRk = { value: m.userData.roche ?? 0 }; s.uniforms.uGk = { value: m.userData.grain ?? (FIL[m.name] ? .3 : 1) }; s.uniforms.uBo = BOIS; s.uniforms.uBk = { value: new THREE.Vector2(...FIL[m.name] ?? [0, 0]) };
     s.vertexShader = 'varying vec3 vGw;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGw = position;');
-    s.fragmentShader = 'uniform float uSpec, uNoir, uPl, uGk, uRk; uniform sampler2D uGr, uRo; varying vec3 vGw;\n' + s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, uRk * 3. * (1. - smoothstep(12., 45., length(vViewPosition))) )')).replace('#include <lights_fragment_maps>', c).replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )', 'texture2D( normalMap, vNormalMapUv, uRk * 2.6 * (1. - smoothstep(12., 45., length(vViewPosition))) )') + '\n' + PRES);
+    s.fragmentShader = 'uniform float uSpec, uNoir, uPl, uGk, uRk; uniform vec2 uBk; uniform sampler2D uGr, uRo, uBo; varying vec3 vGw;\n' + s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, (uRk * 3. + uBk.x * 1.6) * (1. - smoothstep(12., 45., length(vViewPosition))) )')).replace('#include <lights_fragment_maps>', c).replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )', 'texture2D( normalMap, vNormalMapUv, (uRk * 2.6 + uBk.x * 1.4) * (1. - smoothstep(12., 45., length(vViewPosition))) )') + '\n' + PRES);
   };
   m.customProgramCacheKey = () => 'baked';
 }
@@ -50,7 +61,7 @@ export class World {
     const base = 'assets/arenas/' + name; this.name = name;
     const cfg = this.cfg = await (await fetch(base + '.json')).json();
     const [g, lm, hdr, fd] = await Promise.all([colis(base + '.bin', onp), cfg.secteurs ? null : texl.loadAsync(base + '_light.webp'), new HDRLoader().loadAsync('assets/' + cfg.hdri + '.hdr'), texl.loadAsync('assets/ciel/' + cfg.hdri + '.webp'), L.semis ? formes() : 0]);
-    if (!GRAIN.value) { const t = GRAIN.value = await texl.loadAsync('assets/tex/grain.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; const q = ROCHE.value = await texl.loadAsync('assets/tex/roche.webp'); q.flipY = false; q.anisotropy = 4; q.wrapS = q.wrapT = THREE.RepeatWrapping; }
+    if (!GRAIN.value) { const t = GRAIN.value = await texl.loadAsync('assets/tex/grain.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; const q = ROCHE.value = await texl.loadAsync('assets/tex/roche.webp'); q.flipY = false; q.anisotropy = 4; q.wrapS = q.wrapT = THREE.RepeatWrapping; const b = BOIS.value = await texl.loadAsync('assets/tex/bois.webp'); b.flipY = false; b.anisotropy = 4; b.wrapS = b.wrapT = THREE.RepeatWrapping; }
     if (lm) lumiere(lm); this.rd = renderer; this.L = L;
     borne(hdr, 9); hdr.mapping = THREE.EquirectangularReflectionMapping; this.hdr = hdr; this.lm = lm;
     this.group = new THREE.Group(); this.group.add(this.ciel = ciel(fd)); this.mats = new Set(); const cols = [], walk = [], surf = [];
