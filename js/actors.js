@@ -8,11 +8,11 @@ const X = v3(1, 0, 0), Y = v3(0, 1, 0), BACK = v3(0, 0, 1);
 let G = {}, M = {};
 const RIEN = new THREE.MeshBasicMaterial({ visible: false }), GH = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export async function loadActors() {
-  const [s, mo, r, l, a, b, a2, b2] = await Promise.all(['soldier', 'moderne', 'rifle', 'rifle_lo', 'arms', 'arms_lo', 'arms2', 'arms2_lo'].map(n => colis(`assets/models/${n}.bin`)));
-  G = { soldier: s.scene, moderne: mo.scene, rifle: r.scene, lo: l.scene, arms: a.scene, armslo: b.scene, arms2: a2.scene, arms2lo: b2.scene }; for (const k of ['rifle', 'lo', 'arms', 'armslo', 'arms2', 'arms2lo']) bake(G[k]);
+  const [s, mo, r, l, a, b, a2, b2, br] = await Promise.all(['soldier', 'moderne', 'rifle', 'rifle_lo', 'arms', 'arms_lo', 'arms2', 'arms2_lo', 'bras'].map(n => colis(`assets/models/${n}.bin`)));
+  G = { soldier: s.scene, moderne: mo.scene, rifle: r.scene, lo: l.scene, arms: a.scene, armslo: b.scene, arms2: a2.scene, arms2lo: b2.scene, bras: br.scene }; for (const k of ['rifle', 'lo', 'arms', 'armslo', 'arms2', 'arms2lo']) bake(G[k]);
   for (const t of ['gun', 'arms', 'arms2']) { const orm = tex(t + '_orm.webp'); M[t] = new THREE.MeshStandardMaterial({ map: tex(t + '_albedo.webp', true), normalMap: tex(t + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1 }); }
   // plastique vert d'un seul bloc : le relief du modèle reste, les couleurs disparaissent
-  M.vert = cire({ normalMap: tex('soldat_normal.webp'), normalScale: new THREE.Vector2(1.45, 1.45) }, false, tex('soldat_masque.webp')); M.vertL = cire(); M.vertM = cire({ normalMap: M.gun.normalMap }, false); M.vertP = cire({}, false); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
+  M.vert = cire({ normalMap: tex('soldat_normal.webp'), normalScale: new THREE.Vector2(1.45, 1.45) }, false, tex('soldat_masque.webp')); M.vertL = cire(); M.vertM = cire({ normalMap: M.gun.normalMap }, false); { const p = { color: 0x427d38, envMapIntensity: 1.25, roughness: .40 }; M.vertB = cire(p); M.vertG = cire({ normalMap: M.gun.normalMap, ...p }, false); } M.vertP = cire({}, false); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
   { const orm = tex('moderne_orm.webp'); M.moderne = chair({ map: tex('moderne_albedo.webp', true), normalMap: tex('moderne_normal.webp'), roughnessMap: orm, metalnessMap: orm }); }
   M.lens = new THREE.MeshStandardMaterial({ color: 0x030405, roughness: .06 });
   M.flash = new THREE.SpriteMaterial({ map: tex('flash.png', true), fog: false, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(5, 3.4, 1.7), transparent: true });
@@ -47,7 +47,7 @@ export class GunRig extends THREE.Group {
     if (this.hc === c) return; this.hc = c; this.updateMatrixWorld(true); const col = handCol[c];
     for (const [h, w] of [[this.hl, this.wl0], [this.hr, this.wr]]) {
       let b = h.userData.b; if (!b) { b = new THREE.Box3(); const inv = h.matrixWorld.clone().invert(); for (const m of meshes(h)) { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).applyMatrix4(inv)); } h.userData.b = b; }
-      if (h.userData.x) { h.userData.x.removeFromParent(); h.userData.x = null; } for (const m of meshes(h)) { if (!m.userData.hand) continue; { const x = c === 'moderne' ? M.gun : col ? RIEN : M.vertM; if (m.material !== GH) m.material = x; if (m.userData.m) m.userData.m = x; } }
+      if (h.userData.x) { h.userData.x.removeFromParent(); h.userData.x = null; } for (const m of meshes(h)) { if (!m.userData.hand) continue; { const x = c === 'moderne' ? M.gun : col ? RIEN : this.fp ? M.vertG : M.vertM; if (m.material !== GH) m.material = x; if (m.userData.m) m.userData.m = x; } }
       if (col) { const s = b.getSize(v3()), o = b.getCenter(v3()), k = Math.min(s.x, s.y, s.z), g = c === 'briko' ? pince(o.x, o.y, o.z) : bl(.06, o.x, o.y, o.z, col, 1, .9, 1.15), x = new THREE.Mesh(g, PLAST); x.castShadow = !this.fp; x.frustumCulled = !this.fp; h.add(x); h.userData.x = x; const u = w.clone().sub(h.position).sub(o), n = u.length(); if (n > .03 && n < .3) { const z = new THREE.Mesh(cy(.030, .034, n, 0, 0, 0, '#23262d', 'y', 16), PLAST); z.position.copy(o).addScaledVector(u, .5); z.quaternion.setFromUnitVectors(Y, u.divideScalar(n)); z.castShadow = !this.fp; z.frustumCulled = !this.fp; x.add(z); } }
     }
   }
@@ -79,7 +79,7 @@ export class ViewModel {
     this.reset();
   }
   // avant-bras du personnage choisi
-  body(c) { if (this.bc === c + this.f.slot) return; this.bc = c + this.f.slot; for (const a of this.arms) a.removeFromParent(); if (handCol[c]) { const g = figGeo(c, this.f.slot).ForeArm; this.arms = [0, 1].map(() => { const m = new THREE.Mesh(g, PLAST), a = new THREE.Group(); m.frustumCulled = false; a.add(m); this.scene.add(a); return a; }); } else { const s = G.soldier.clone(true); this.arms = ['ForeArmL', 'ForeArmR'].map(n => { const a = s.getObjectByName(n); a.removeFromParent(); for (const m of meshes(a)) { m.material = M.vert; m.frustumCulled = false; } this.scene.add(a); return a; }); } }
+  body(c) { if (this.bc === c + this.f.slot) return; this.bc = c + this.f.slot; for (const a of this.arms) a.removeFromParent(); if (handCol[c]) { const g = figGeo(c, this.f.slot).ForeArm; this.arms = [0, 1].map(() => { const m = new THREE.Mesh(g, PLAST), a = new THREE.Group(); m.frustumCulled = false; a.add(m); this.scene.add(a); return a; }); } else { const s = G.bras.clone(true); this.arms = ['BrasL', 'BrasR'].map(n => { const a = s.getObjectByName(n); a.removeFromParent(); for (const m of meshes(a)) { m.material = M.vertB; m.frustumCulled = false; } this.scene.add(a); return a; }); } }
   reset() { Object.assign(this, { sway: [0, 0], lv: [0, 0], bt: 0, ba: 0, k: v3(), kv: v3(), r: v3(), rv: v3(), dip: 0, dv: 0, tx: 0, tz: 0, air: 0, sl: 0 }); }
   climb() { this.dv -= .9; this.rv.x -= 2.2; this.rv.z += 1.2; }
   slid() { this.dv -= .5; this.rv.z += 1.4; }

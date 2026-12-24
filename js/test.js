@@ -38,7 +38,7 @@ export async function run(G, ui) {
     if (Q.has('detail')) {
       await run('sans arme en main', () => { G.view = null; }, () => { G.view = V; });
       await run('sans décor', () => { G.world.group.visible = false; }, () => { G.world.group.visible = true; });
-      await run('sans fond', () => { S.background = null; }, () => { S.background = G.world.hdr; });
+      await run('sans fond', () => { G.world.ciel.visible = false; }, () => { G.world.ciel.visible = true; });
       await run('sans ombre', () => { G.sun.castShadow = false; }, () => { G.sun.castShadow = true; });
       await run('ombre jamais refaite', () => { G.r.shadowMap.enabled = true; G.sr = G.r.shadowMap.render; G.r.shadowMap.render = () => {}; }, () => { G.r.shadowMap.render = G.sr; });
       await run('sans soldats', () => { for (const o of G.fighters.values()) if (o.model) o.model.g.visible = false; }, () => { for (const o of G.fighters.values()) if (o.model) o.model.g.visible = true; });

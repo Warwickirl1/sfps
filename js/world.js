@@ -34,15 +34,26 @@ function baked(m) {
   m.customProgramCacheKey = () => 'baked';
 }
 
+// arrière-plan : photo déjà floue, dessinée derrière tout le reste, là où rien ne la cache
+function ciel(t) {
+  t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = THREE.RepeatWrapping;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: t }, k: { value: 1 } },
+    vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w;}',
+    fragmentShader: `uniform sampler2D t;uniform float k;varying vec3 d;void main(){vec3 n=normalize(d);vec2 u=vec2(atan(-n.z,-n.x)*.15915494+.5,asin(clamp(n.y,-1.,1.))*.31830989+.5);gl_FragColor=vec4(pow(textureLod(t,u,0.).rgb,vec3(2.2))*4.*k,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}` })); m.frustumCulled = false; m.renderOrder = 60; m.onBeforeRender = (r, s) => { m.material.uniforms.k.value = s.backgroundIntensity; m.material.uniformsNeedUpdate = true; }; return m;
+}
+
 export class World {
   async load(name, renderer, onp, L = {}) {
     const base = 'assets/arenas/' + name; this.name = name;
     const cfg = this.cfg = await (await fetch(base + '.json')).json();
-    const [g, lm, hdr] = await Promise.all([colis(base + '.bin', onp), cfg.secteurs ? null : texl.loadAsync(base + '_light.webp'), new HDRLoader().loadAsync('assets/' + cfg.hdri + '.hdr'), L.semis ? formes() : 0]);
+    const [g, lm, hdr, fd] = await Promise.all([colis(base + '.bin', onp), cfg.secteurs ? null : texl.loadAsync(base + '_light.webp'), new HDRLoader().loadAsync('assets/' + cfg.hdri + '.hdr'), texl.loadAsync('assets/ciel/' + cfg.hdri + '.webp'), L.semis ? formes() : 0]);
     if (!GRAIN.value) { const t = GRAIN.value = await texl.loadAsync('assets/tex/grain.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; const q = ROCHE.value = await texl.loadAsync('assets/tex/roche.webp'); q.flipY = false; q.anisotropy = 4; q.wrapS = q.wrapT = THREE.RepeatWrapping; }
     if (lm) lumiere(lm); this.rd = renderer; this.L = L;
     borne(hdr, 9); hdr.mapping = THREE.EquirectangularReflectionMapping; this.hdr = hdr; this.lm = lm;
-    this.group = new THREE.Group(); this.mats = new Set(); const cols = [], walk = [], surf = [];
+    this.group = new THREE.Group(); this.group.add(this.ciel = ciel(fd)); this.mats = new Set(); const cols = [], walk = [], surf = [];
     g.scene.updateMatrixWorld(true);
     g.scene.traverse(o => { if (o.isMesh) o.geometry.applyMatrix4(o.matrixWorld); });
     const list = []; g.scene.traverse(o => o.isMesh && list.push(o));
@@ -64,7 +75,7 @@ export class World {
     this.C = merge(cols); this.W = walk.length ? merge(walk) : this.C; this.bvh = this.C.bvh; this.cg = this.C.g; this.surf = this.C.surf;
     const t0 = performance.now(); this.buildNav(); tlog('NAV ms', Math.round(performance.now() - t0)); if (cfg.secteurs) await this.suivre(cfg.spawns[0][0], true); return this;
   }
-  dispose() { this.group.traverse(o => o.geometry?.dispose()); for (const m of this.mats) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) m[k]?.dispose(); m.dispose(); } this.mort = true; for (const s of this.sect || []) { if (s.g) this.vide(s); for (const q of s.far) q.material.dispose(); } this.lm?.dispose(); this.hdr.dispose(); this.C.g.dispose(); this.W.g.dispose(); }
+  dispose() { this.group.traverse(o => o.geometry?.dispose()); for (const m of this.mats) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) m[k]?.dispose(); m.dispose(); } this.mort = true; for (const s of this.sect || []) { if (s.g) this.vide(s); for (const q of s.far) q.material.dispose(); } this.lm?.dispose(); this.hdr.dispose(); this.ciel.material.uniforms.t.value.dispose(); this.ciel.material.dispose(); this.C.g.dispose(); this.W.g.dispose(); }
   // miettes, terre, copeaux : posés sur les surfaces indiquées par LOOK.semis = [matière, jeu, nombre, tas]
   seme(L, lm, G, k = 1) { for (const [n, jeu, nb, amas, haut] of Q.has('nu') ? [] : this.L.semis || []) { const S = L.filter(o => o.material.name === n), d = S.length && debris(S, lm, nb * k, jeu, amas, p => this.b.r ? p.x * p.x + p.z * p.z < (this.b.r + 14) ** 2 : p.x > this.b.x0 - 8 && p.x < this.b.x1 + 8 && p.z > this.b.z0 - 8 && p.z < this.b.z1 + 8, haut); if (d) { d.userData.mat.userData.lm.value = Math.PI * this.cfg.lm * this.L.lm; (this.deb ||= new Set()).add(d); G.add(d); } } }
   vu(cam, q) { for (const d of this.deb || []) d.userData.vu(cam, q); }

@@ -43,5 +43,5 @@ export class Vitrine {
     c.fov = 30; c.setViewOffset(w, h, -w * this.k[0], h * this.k[1], w, h); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.g.shk = 0;
   }
   // l'arrière-plan devient flou, comme avec un objectif de près
-  get image() { const D = this.k[2]; return { flou: .92, loin: [D + 2.2, D + 17], halo: .2, vig: .55 }; }
+  get image() { const D = this.k[2]; return { flou: 1, objectif: true, loin: [D + 2.2, D + 17], halo: .2, vig: .55 }; }
 }
