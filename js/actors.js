@@ -2,18 +2,19 @@
 import * as THREE from 'three';
 import { colis, tex } from './world.js';
 import { R, WEAPONS, v3, lerp, clamp, smooth, toward, wrap, rnd, damp, key, rad, COLORS } from './core.js';
-import { bake, skinMat } from './skins.js'; import { mobile, MOBILE } from './ombres.js'; import { Q } from './core.js'; import { CLASSES, figGeo, handCol, pince, cy, tor, cap as cyl, bx, bl, fuse, PLAST, Shatter, pieces } from './classes.js'; import { cire, socle, chair } from './plastique.js'; import { toySets } from './guns.js';
+import { bake, skinMat } from './skins.js'; import { mobile, MOBILE } from './ombres.js'; import { Q } from './core.js'; import { CLASSES, figGeo, handCol, pince, cy, tor, cap as cyl, bx, bl, fuse, PLAST, Shatter, pieces } from './classes.js'; import { cire, socle, chair, metal } from './plastique.js'; import { toySets } from './guns.js';
 const BUSTE = new THREE.Quaternion(); const E = (x, y, z) => new THREE.Euler(x, y, z, 'YXZ'), qE = (x, y, z) => new THREE.Quaternion().setFromEuler(E(x, y, z));
 const X = v3(1, 0, 0), Y = v3(0, 1, 0), BACK = v3(0, 0, 1);
 let G = {}, M = {};
 const RIEN = new THREE.MeshBasicMaterial({ visible: false }), GH = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 export async function loadActors() {
-  const [s, mo, r, l, a, b, a2, b2, br] = await Promise.all(['soldier', 'moderne', 'rifle', 'rifle_lo', 'arms', 'arms_lo', 'arms2', 'arms2_lo', 'bras'].map(n => colis(`assets/models/${n}.bin`)));
-  G = { soldier: s.scene, moderne: mo.scene, rifle: r.scene, lo: l.scene, arms: a.scene, armslo: b.scene, arms2: a2.scene, arms2lo: b2.scene, bras: br.scene }; for (const k of ['rifle', 'lo', 'arms', 'armslo', 'arms2', 'arms2lo']) bake(G[k]);
+  const [s, mo, r, l, a, b, a2, b2, br, vi] = await Promise.all(['soldier', 'moderne', 'rifle', 'rifle_lo', 'arms', 'arms_lo', 'arms2', 'arms2_lo', 'bras', 'viseur'].map(n => colis(`assets/models/${n}.bin`)));
+  G = { soldier: s.scene, moderne: mo.scene, rifle: r.scene, lo: l.scene, arms: a.scene, armslo: b.scene, arms2: a2.scene, arms2lo: b2.scene, bras: br.scene, viseur: vi.scene }; for (const k of ['rifle', 'lo', 'arms', 'armslo', 'arms2', 'arms2lo']) bake(G[k]);
   for (const t of ['gun', 'arms', 'arms2']) { const orm = tex(t + '_orm.webp'); M[t] = new THREE.MeshStandardMaterial({ map: tex(t + '_albedo.webp', true), normalMap: tex(t + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1 }); }
   // plastique vert d'un seul bloc : le relief du modèle reste, les couleurs disparaissent
   M.vert = cire({ normalMap: tex('soldat_normal.webp'), normalScale: new THREE.Vector2(1.45, 1.45) }, false, tex('soldat_masque.webp')); M.vertL = cire(); M.vertM = cire({ normalMap: M.gun.normalMap }, false); { const p = { color: 0x427d38, envMapIntensity: 1.25, roughness: .40 }; M.vertB = cire(p); M.vertG = cire({ normalMap: M.gun.normalMap, ...p }, false); } M.vertP = cire({}, false); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
   { const orm = tex('moderne_orm.webp'); M.moderne = chair({ map: tex('moderne_albedo.webp', true), normalMap: tex('moderne_normal.webp'), roughnessMap: orm, metalnessMap: orm }); }
+  M.viseur = metal();
   M.lens = new THREE.MeshStandardMaterial({ color: 0x030405, roughness: .06 });
   M.flash = new THREE.SpriteMaterial({ map: tex('flash.png', true), fog: false, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(5, 3.4, 1.7), transparent: true });
   // point rouge collimaté : il reste sur l'axe du canon quelle que soit la position de l'œil
@@ -31,6 +32,7 @@ export class GunRig extends THREE.Group {
   constructor(fp, w = 0, kit) {
     super(); this.fp = fp; const s = (fp ? G.rifle : G.lo).clone(true); this.add(s); const f = n => s.getObjectByName(n);
     for (const m of meshes(s)) { const gl = m.name === 'Glass' || m.parent.name === 'Glass'; m.material = gl ? M.reticle : m.material.name.includes('lens') ? M.lens : M.gun; m.castShadow = !fp && !gl; m.receiveShadow = !fp; m.frustumCulled = !fp; if (gl) m.renderOrder = 3; }
+    { const v = meshes(G.viseur.getObjectByName(fp ? 'Viseur' : 'ViseurLo'))[0].clone(); v.material = M.viseur; v.castShadow = !fp; v.receiveShadow = !fp; v.frustumCulled = !fp; this.add(this.vi = v); }
     f('Casing').visible = false; this.glass = f('Glass'); this.hl = f('HandL'); this.hr = f('HandR'); this.hl.rotation.order = 'YXZ'; this.H0 = this.hl.position.clone(); this.g0 = this.glass.position.clone(); this.wr = f('WristR').position.clone(); this.wl0 = f('WristL').position.clone();
     // les quatre armes partagent les mains et la lentille du fusil ; une seule est visible
     const q = (fp ? G.arms : G.armslo).clone(true); this.add(q); const g = n => q.getObjectByName(n); for (const m of meshes(q)) { m.material = m.material.name.includes('lens') ? M.lens : M.arms; m.castShadow = !fp; m.receiveShadow = !fp; m.frustumCulled = !fp; }
@@ -52,10 +54,10 @@ export class GunRig extends THREE.Group {
     }
   }
   // la cartouche du fusil à pompe et les verres gardent leur matière
-  skin(w, id) { if (WEAPONS[w].toy) return; const s = this.sets[w]; for (const o of WEAPONS[w].cart ? [s.body, s.bolt] : [s.body, s.mag, s.bolt]) for (const m of meshes(o)) { const b = !w ? M.gun : w < 4 ? M.arms : M.arms2, c = m.userData.m || m.material; if (c === M.lens || c === M.reticle) continue; const n = skinMat(b, id, w); if (m.material !== GH) m.material = n; if (m.userData.m) m.userData.m = n; } }
+  skin(w, id) { if (WEAPONS[w].toy) return; const s = this.sets[w]; for (const o of WEAPONS[w].cart ? [s.body, s.bolt] : [s.body, s.mag, s.bolt]) for (const m of meshes(o)) { const b = !w ? M.gun : w < 4 ? M.arms : M.arms2, c = m.userData.m || m.material; if (c === M.lens || c === M.reticle || c === M.viseur) continue; const n = skinMat(b, id, w); if (m.material !== GH) m.material = n; if (m.userData.m) m.userData.m = n; } }
   setW(w) {
     this.w = w; this.W = WEAPONS[w]; this.cy = 9; this.cyk = 0; this.vide = false; this.sets.forEach((s, i) => { for (const o of [s.body, s.mag, s.bolt]) o.visible = i === w; }); const s = this.sets[w]; Object.assign(this, { mag: s.mag, bolt: s.bolt, m0: s.m0, b0: s.b0, sight: s.sight, eject: s.eject }); this.muzzle.copy(s.muzzle); this.h0 = this.H0.clone().add(s.grip);
-    this.glass.position.copy(this.g0); this.glass.position.z += s.sight.z - this.sets[0].sight.z; this.glass.scale.setScalar(w === 3 || this.W.toy ? 0 : 1); this.fl?.forEach((q, i) => { q.position.copy(this.muzzle).add(v3(0, 0, i ? -.10 : -.045)); }); this.bolt.position.copy(this.b0); this.reload(-1);
+    this.glass.position.copy(this.g0); this.glass.position.z += s.sight.z - this.sets[0].sight.z; this.glass.scale.setScalar(w === 3 || this.W.toy ? 0 : 1); this.vi.position.z = s.sight.z - this.sets[0].sight.z; this.vi.visible = w !== 3 && !this.W.toy; this.fl?.forEach((q, i) => { q.position.copy(this.muzzle).add(v3(0, 0, i ? -.10 : -.045)); }); this.bolt.position.copy(this.b0); this.reload(-1);
   }
   fire(size = 1) { this.boltT = 0; this.cy = 0; const W = this.W; if (W.melee) return; this.sp = 1; if (W.fleche) { this.vide = true; return; } this.flashT = W.sh > .4 ? .065 : .045; const s = rnd(.8, 1.2) * size * (W.fl ?? 1); M.flash.rotation = rnd(6.28); for (const q of this.fl) { q.visible = true; q.scale.setScalar(q.userData.s * s * rnd(.85, 1.15)); } this.flash = 1; }
   tick(dt) { this.boltT = Math.min(this.boltT + dt / .075, 1); const W = this.W, cyc = W.cyc; this.cy += dt; this.cyk = 0; this.sp = Math.max(this.sp - dt / .8, 0); if (W.spin) { this.bolt.rotation.z -= this.sp * 30 * dt; this.bolt.position.z = this.b0.z; } else if (W.fleche || W.casse) this.bolt.position.z = this.b0.z; else if (W.levier) { const [a, b] = cyc, m = (a + b) / 2; this.cyk = key(this.cy, [[a, 0], [m - .03, 1], [m + .03, 1], [b, 0]]); this.bolt.rotation.x = .95 * this.cyk; } else if (cyc) { const [a, b] = cyc, m = (a + b) / 2; this.cyk = key(this.cy, [[a, 0], [m - .05, 1], [m + .05, 1], [b, 0]]); this.bolt.position.z = this.b0.z + (this.w === 2 ? .085 : .075) * this.cyk; if (this.w === 2 && this.cy < b + .1) this.hl.position.z = this.h0.z + .085 * this.cyk; } else this.bolt.position.z = this.b0.z + .045 * Math.sin(this.boltT * Math.PI); this.flashT -= dt; if (this.flashT <= 0) for (const q of this.fl) q.visible = false; this.flash = Math.max(this.flash - dt * 15, 0); }

@@ -35,6 +35,22 @@ export function cire(o = {}, lum = true, carte = null) {
   };
   m.customProgramCacheKey = () => 'cire' + lum + !!carte; return m;
 }
+// métal anodisé du viseur ; _lum : creux, matière (0 métal, moitié gomme, 1 marque blanche), arêtes
+export function metal() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .5, metalness: 1 });
+  m.onBeforeCompile = s => {
+    VERT(s); s.fragmentShader = NOISE + s.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+ float ao=pow(vLu.x,2.2),ar=pow(vLu.z,2.2),go=step(.4,vLu.y)*step(vLu.y,.9),bl=step(.9,vLu.y),nz=n3(vOb*160.),nf=n3(vOb*900.);
+ float use=smoothstep(.30,.75,ar)*smoothstep(.42,.72,nz*.7+nf*.4)*(1.-go)*(1.-bl);
+ diffuseColor.rgb=mix(mix(mix(vec3(.060,.062,.066)*(.85+.3*nz),vec3(.42,.41,.39),use*.8),vec3(.014),go),vec3(.62),bl)*mix(.35,1.,ao);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(mix(.46+(nz-.5)*.14+(nf-.5)*.08-use*.14,.82,max(go,bl)),.05,1.);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor=mix(.72,0.,max(go,bl));')
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance*=mix(.3,1.,ao); radiance*=mix(.12,1.,ao);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+normalMatrix*gn(vOb*700.)*.02);');
+  };
+  m.customProgramCacheKey = () => 'viseur'; return m;
+}
 // ABS : vernis net, reflets légèrement déformés, rayures en toile d'araignée visibles seulement près des reflets
 // _lum.x (aPt) : 1 bout de pied blanchi, 2 trace de doigt, 3 poussière au fond du tenon, 4 main mate, 5 œil ou sourire imprimé
 export function abs() {
