@@ -63,7 +63,7 @@ export class World {
       if (/^WALK_/.test(o.name) || /^WALK_/.test(o.parent?.name || '')) { walk.push([(o.name.startsWith('WALK_') ? o.name : o.parent.name).slice(5).split(/[._]/)[0], o.geometry]); continue; }
       if (id === 'col') { cols.push([(o.name.startsWith('COL_') ? o.name : nm).slice(4).split(/[._]/)[0], o.geometry]); continue; }
       if (cfg.secteurs) { this.loin(o); continue; }
-      const m = o.material; this.mats.add(m); if (id === 'st') surf.push(o); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
+      const m = o.material; this.mats.add(m); if (id === 'st') surf.push(o); if (/^(seyes|torchon)$/.test(m.name)) this.bosses(o.geometry); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
       for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;
       if (id === 'st') { m.lightMap = lm; m.lightMapIntensity = Math.PI * cfg.lm; baked(m); o.castShadow = o.receiveShadow = true; if (m.name === 'terreau') { m.color.setRGB(.95, .74, .55); m.userData.spec = .13; } if (m.name.startsWith('namaqualand')) { m.color.setRGB(1.55, 1.46, 1.28); m.userData.grain = .35; m.userData.spec = .5; m.userData.roche = 1; } }
       else { feuille(m, 2.2, v3(...cfg.sun_dir)); m.roughness = 1; m.alphaTest = .45; m.transparent = false; m.depthWrite = true; m.side = THREE.DoubleSide; m.envMapIntensity = .36; o.castShadow = o.receiveShadow = true; }
@@ -78,6 +78,17 @@ export class World {
   dispose() { this.group.traverse(o => o.geometry?.dispose()); for (const m of this.mats) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) m[k]?.dispose(); m.dispose(); } this.mort = true; for (const s of this.sect || []) { if (s.g) this.vide(s); for (const q of s.far) q.material.dispose(); } this.lm?.dispose(); this.hdr.dispose(); this.ciel.material.uniforms.t.value.dispose(); this.ciel.material.dispose(); this.C.g.dispose(); this.W.g.dispose(); }
   // miettes, terre, copeaux : posés sur les surfaces indiquées par LOOK.semis = [matière, jeu, nombre, tas]
   seme(L, lm, G, k = 1) { for (const [n, jeu, nb, amas, haut] of Q.has('nu') ? [] : this.L.semis || []) { const S = L.filter(o => o.material.name === n), d = S.length && debris(S, lm, nb * k, jeu, amas, p => this.b.r ? p.x * p.x + p.z * p.z < (this.b.r + 14) ** 2 : p.x > this.b.x0 - 8 && p.x < this.b.x1 + 8 && p.z > this.b.z0 - 8 && p.z < this.b.z1 + 8, haut); if (d) { d.userData.mat.userData.lm.value = Math.PI * this.cfg.lm * this.L.lm; (this.deb ||= new Set()).add(d); G.add(d); } } }
+  // papier et torchon gondolent un peu au-dessus du sol calculé : hauteurs relevées tous les demis, pour y poser les pieds
+  bosses(g) {
+    const p = g.attributes.position, I = g.index.array, B = this.bo ||= new Map(), X = i => p.getX(i) * 2, Y = i => p.getY(i), Z = i => p.getZ(i) * 2;
+    for (let i = 0; i < I.length; i += 3) {
+      const [a, b, c] = [I[i], I[i + 1], I[i + 2]], ax = X(a), az = Z(a), ux = X(b) - ax, uz = Z(b) - az, wx = X(c) - ax, wz = Z(c) - az, D = uz * wx - ux * wz; if (D < 1e-6) continue; const uy = Y(b) - Y(a), wy = Y(c) - Y(a); if (Math.abs(uy) + Math.abs(wy) > 1.5) continue;
+      for (let x = Math.ceil(Math.min(ax, ax + ux, ax + wx)); x <= Math.max(ax, ax + ux, ax + wx); x++) for (let z = Math.ceil(Math.min(az, az + uz, az + wz)); z <= Math.max(az, az + uz, az + wz); z++) { const px = x - ax, pz = z - az, v = (uz * px - ux * pz) / D, u = (pz * wx - px * wz) / D; if (u < -.001 || v < -.001 || u + v > 1.001) continue; const k = x + ',' + z, l = B.get(k), y = Y(a) + u * uy + v * wy; l ? l.push(y) : B.set(k, [y]); }
+    }
+  }
+  leve(p) { const l = this.bo?.get(Math.round(p.x * 2) + ',' + Math.round(p.z * 2)); let d = 0; if (l) for (const y of l) if (y - p.y > d && y - p.y < .2) d = y - p.y; return d; }
+  // les surfaces solides affichées, sans le ciel, les feuilles ni les débris
+  surfs() { const L = []; this.group.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o !== this.ciel && o.receiveShadow && !o.material.alphaTest && !this.deb?.has(o)) L.push(o); }); return L; }
   vu(cam, q) { for (const d of this.deb || []) d.userData.vu(cam, q); }
   // ---------- grande map : le décor détaillé n'est chargé qu'autour du joueur, le reste est une version lointaine légère ----------
   loin(o) {

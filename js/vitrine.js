@@ -20,6 +20,11 @@ export class Vitrine {
     }
     return W.vit = best || { p: W.spawns[0][0].clone(), d: v3(0, 0, 1) };
   }
+  // hauteur du décor visible sous les pieds : la surface de collision est un peu plus basse sur les nappes et le papier
+  sol(p) {
+    const W = this.g.world, o = p.clone().add(v3(0, 1.4, 0)), h = W.ray(o, v3(0, -1, 0), 3); let y = h ? h.p.y : null; if (y === null) return null; const R3 = this.rc ||= new THREE.Raycaster(); R3.set(o, v3(0, -1, 0)); R3.far = 3; R3.layers.enableAll();
+    for (const k of R3.intersectObjects(W.surfs(), false)) if (k.point.y > y && k.point.y < y + .35) y = k.point.y; return y;
+  }
   // qui est là : moi tout seul à l'accueil, tout le monde au salon
   gens(page) { const g = this.g, L = g.lob; if (page === 'lobby' && L) { const i = L.pl.findIndex(p => p.id === g.me), a = [...L.pl], m = i > 0 ? a.splice(i, 1) : []; return [...m, ...a].map(p => ({ s: Math.max(p.s | 0, 0), k: p.id === g.me ? myKit() : p.k || myKit(), id: p.id })); } return [{ s: 0, k: myKit(), id: 0 }]; }
   vide() { for (const o of this.F) o.m.remove(); this.F = []; this.sig = null; }
@@ -28,7 +33,7 @@ export class Vitrine {
     if (sig !== this.sig) {
       this.vide(); this.sig = sig; const ya = Math.atan2(-C.d.x, -C.d.z), s = v3(C.d.z, 0, -C.d.x); this.n = G.length;
       G.forEach((q, i) => {
-        const S = CLASSES[q.k.c].s, r = Math.ceil(i / 2), c = i % 2 ? 1 : -1, N = G.length > 4, x = c * r * (N ? .7 : .96), p = C.p.clone().addScaledVector(s, x).addScaledVector(C.d, -r * .3 - (N && r % 2 ? .95 : 0)), h = W.ray(p.clone().add(v3(0, 1.4, 0)), v3(0, -1, 0), 3); if (h && Math.abs(h.p.y - C.p.y) < .9) p.y = h.p.y;
+        const S = CLASSES[q.k.c].s, r = Math.ceil(i / 2), c = i % 2 ? 1 : -1, N = G.length, x = c * r * .96 - (N > 1 && N % 2 === 0 ? .48 : 0), p = C.p.clone().addScaledVector(s, x).addScaledVector(C.d, -r * .3), h = this.sol(p); if (h !== null && Math.abs(h - C.p.y) < .9) p.y = h;
         const f = { cl: q.k.c, slot: q.s, kind: 'photo', team: -1, w: q.k.g[0], kit: q.k, W: { rl: 2 }, vis: p, v: v3(), eye: R.EYE * S, crouch: 0, prone: 0, slide: 0, sprint: 0, ads: 0, reload: -1, sw: 0, grounded: true, glide: false, g, att: ATTS[i % 4], reg: [0, 0], y: ya + (i ? -c * .16 : .34), aimYaw() { return this.y; }, aimPitch: () => -.03 };
         const m = new Soldier(f, g.scene); m.ghost(false); this.F.push({ f, m, i }); for (let k = 0; k < 6; k++) m.pose(.05);
       });

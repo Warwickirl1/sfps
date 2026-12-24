@@ -68,12 +68,15 @@ export function debris(L, lm, n, jeu = 'terre', amas = 0, bord = null, haut = nu
 }
 // feuilles : le soleil passe au travers quand il est derrière
 export function feuille(m, k, sd) {
+  m.alphaToCoverage = true;
   m.onBeforeCompile = s => {
     // l'ombre est lue un peu plus près du soleil : une tige ou une feuille ne se fait plus d'ombre à elle-même
     s.uniforms.uFe = { value: k }; s.uniforms.uSo = { value: sd.clone().normalize().multiplyScalar(-.28) };
     s.vertexShader = 'uniform vec3 uSo; varying float vHa;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHa=position.y;').replace('#include <shadowmap_vertex>', 'worldPosition.xyz+=uSo;\n#include <shadowmap_vertex>');
     // une feuille à l'ombre d'une autre reçoit encore un peu de soleil à travers
-    s.fragmentShader = 'uniform float uFe; varying float vHa;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n{ float ha=mix(.28,1.,smoothstep(.5,9.,vHa)); irradiance*=ha*vec3(.86,.84,.70); }').replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getShadow( directionalShadowMap', '.15 + .85 * getShadow( directionalShadowMap')).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n // les tiges brunes ne laissent pas passer le soleil\n opaque=max(smoothstep(1.0,1.22,diffuseColor.g/max(diffuseColor.r,.004)),smoothstep(.30,.45,diffuseColor.r));').replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+    s.fragmentShader = 'uniform float uFe; varying float vHa;\n' + s.fragmentShader
+      // une feuille vue par la tranche disparaît au lieu de se couper en pointillés
+      .replace('#include <map_fragment>', '#include <map_fragment>\n { vec3 fa=cross(dFdx(vViewPosition),dFdy(vViewPosition)); diffuseColor.a*=smoothstep(.015,.075,abs(dot(normalize(fa),normalize(vViewPosition)))); }').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n{ float ha=mix(.28,1.,smoothstep(.5,9.,vHa)); irradiance*=ha*vec3(.86,.84,.70); }').replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getShadow( directionalShadowMap', '.15 + .85 * getShadow( directionalShadowMap')).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n // les tiges brunes ne laissent pas passer le soleil\n opaque=max(smoothstep(1.0,1.22,diffuseColor.g/max(diffuseColor.r,.004)),smoothstep(.30,.45,diffuseColor.r));').replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
 float opaque=1.;
 void RE_Direct_Feuille(const in IncidentLight L,const in vec3 gp,const in vec3 gn,const in vec3 gv,const in vec3 cn,const in PhysicalMaterial ma,inout ReflectedLight rl){
  RE_Direct_Physical(L,gp,gn,gv,cn,ma,rl); vec3 c=ma.diffuseColor; float y=dot(c,vec3(.3,.6,.1)); c=max(mix(vec3(y),c,1.35),0.)*vec3(1.25,1.15,.55);

@@ -49,7 +49,7 @@ export class Prologue {
     else if (pl === 2) { const k = (u - P2) / (P3 - P2), T = this.B.T, z = T.sp === 'ver' ? 15 : T.fly ? T.hl * 3 + 3.2 : T.sp === 'araignee' ? T.hl * 5 + 2.5 : T.hl * 1.9 + 2, m = this.sur(n * .42).add(v3(0, T.sp === 'ver' ? 5.6 : T.fly ? 2 : T.hl * .42, 0)), a = lerp(.75, .25, k); A.copy(m); A.y += (T.sp === 'ver' ? 0 : T.hl * .35 + (T.sp === 'araignee' ? .8 : 0)) * smooth(P2 + 1.8, P2 + 2.6, u); P.copy(m).addScaledVector(d.clone().applyAxisAngle(Y, a), z * lerp(1.15, .95, k)); P.y = this.sur(n * .42).y + lerp(.45, .7, k) + (T.fly ? 1.5 : 0); vise(m, 1.6); const s = .05 * smooth(P2 + 1.9, P2 + 2.2, u) * (1 - smooth(P2 + 3.2, P2 + 3.9, u)); P.add(v3(rnd(-s, s), rnd(-s, s), rnd(-s, s))); fv = 55; }
     else { const loc = (a, b) => { r.localToWorld(P.set(...a)); r.localToWorld(A.set(...b)); }, k = pl === 3 ? (u - P3) / (L1 - P3) : pl === 4 ? (u - L1) / (L2 - L1) : (u - L2) / (CINE - L2);
       if (pl === 3) { loc([lerp(3.1, 2.5, k), lerp(1.95, 1.8, k), lerp(-3.1, -3.7, k)], [.05, 1.32, -8.4]); fv = 40; } else if (pl === 4) { loc([lerp(-1.75, -1.15, k), lerp(1.42, 1.5, k), lerp(-9.3, -8.8, k)], [.62, 1.42, -5.6]); fv = lerp(37, 32, k); } else { loc([lerp(-1.75, -1.35, k), lerp(.5, .75, k), lerp(-3.5, -3.05, k)], [.05, lerp(1.75, 1.55, k), 0]); fv = 52; } }
-    c.position.copy(P); c.up.copy(Y); c.lookAt(A); if (Math.abs(c.fov - fv) > .01) { c.fov = fv; c.updateProjectionMatrix(); } c.updateMatrixWorld();
+    g.foy = P.distanceTo(A); c.position.copy(P); c.up.copy(Y); c.lookAt(A); if (Math.abs(c.fov - fv) > .01) { c.fov = fv; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
   remove() { this.son?.fin(1.5); for (const m of this.gd) m.remove(); this.q.removeFromParent(); $('intro').classList.remove('cine'); for (const e of [...$('intro').querySelectorAll('.bande,.noir,.ti,.st,.da')]) e.remove(); }
 }
@@ -76,7 +76,7 @@ export class Epilogue {
   }
   cam(c) {
     const e = this.e, W = this.g.world, k = smooth(0, DEP + 1, e), a = this.a + lerp(-.45, .35, Math.min(e / FINALE, 1.6)), o = this.c.clone().add(v3(0, 1.2, 0)), d = v3(Math.cos(a), lerp(.16, .05, k), Math.sin(a)).normalize(), h = W.ray(o, d, this.dist + .6), P = o.clone().addScaledVector(d, h ? Math.max(h.d - .6, 1.6) : this.dist), A = o.clone(); A.y += lerp(.2, 1.7, smooth(1, ARR, e)); const H = this.L[0]?.h; if (H && e > DEP) A.lerp(H.pied().add(v3(0, 1.5, 0)), Math.min(smooth(DEP, DEP + 1.2, e), .9) * (H.g.visible ? 1 : 0) || (this.fin ? 1 : 0)); if (H?.g.visible || !this.der) this.der = A.clone();
-    c.position.copy(P); c.up.copy(Y); c.lookAt(this.der); const fv = 58; if (Math.abs(c.fov - fv) > .01) { c.fov = fv; c.updateProjectionMatrix(); } c.updateMatrixWorld();
+    this.g.foy = P.distanceTo(this.der); c.position.copy(P); c.up.copy(Y); c.lookAt(this.der); const fv = 58; if (Math.abs(c.fov - fv) > .01) { c.fov = fv; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
   remove() { for (const q of this.L) { q.h.remove(); q.f.att = undefined; } $('intro').textContent = ''; $('intro').classList.remove('cine'); $('hud').classList.remove('ent'); }
 }

@@ -158,7 +158,7 @@ export class Soldier {
   ghost(on) { this.isGhost = on; this.g.traverse(o => { if (o.isMesh) { o.userData.m ??= o.material; o.material = on ? GH : o.userData.m; if (!Q.has('vieux')) o.layers.mask = on ? 1 << MOBILE : 1 | 1 << MOBILE; } }); this.rig.glass.traverse(o => { o.visible = !on; }); }
   shot() { this.rc = 1; this.idT = this.cal = 0; if (!this.isGhost) this.rig.fire(); }
   pose(dt) {
-    if (this.dead) return; const f = this.f, S = this.s; dt = Math.min(dt, .05); this.g.position.copy(f.vis); const yaw = f.aimYaw(), pit = f.aimPitch(); this.g.rotation.set(0, yaw, 0);
+    if (this.dead) return; const f = this.f, S = this.s; dt = Math.min(dt, .05); this.g.position.copy(f.vis); { const h = f.g?.world?.leve?.(f.vis) || 0; this.lv = lerp(this.lv ?? h, h, damp(10, dt)); this.g.position.y += this.lv; } const yaw = f.aimYaw(), pit = f.aimPitch(); this.g.rotation.set(0, yaw, 0);
     const lv = f.v.clone().applyAxisAngle(Y, -yaw), k = damp(14, dt); this.mx = lerp(this.mx, lv.x, k); this.mz = lerp(this.mz, lv.z, k); const sp = Math.hypot(this.mx, this.mz) / S, run = clamp(sp / R.RUN, 0, 1);
     if (this.toile) { this.tk = toward(this.tk, f.glide ? 1 : 0, dt * 5); this.toile.visible = this.tk > .01; if (this.toile.visible) { const k = this.tk, w = Math.sin(performance.now() * .004) * .06; this.toile.position.set(f.vis.x, f.vis.y + 1.15, f.vis.z); this.toile.rotation.set(-lv.z * .02 + w, yaw, -lv.x * .02 + w * .7); this.toile.scale.set(k * k, .35 + .65 * k, k * k); } }
     this.air = toward(this.air, f.grounded ? 0 : 1, dt * 7); this.fl = toward(this.fl, 0, dt * 5); this.rc = toward(this.rc, 0, dt * 12);
