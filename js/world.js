@@ -18,7 +18,7 @@ const GRAIN = { value: null }, PRES = `{ float gd = length(vViewPosition), gk = 
  vec3 g = textureLod(uGr, gu * .42, log2(max(1., gd * .26))).rgb - .5; normal = normalize(normal - (viewMatrix * vec4(t1 * g.x + t2 * g.y, 0.)).xyz * gk * .8); diffuseColor.rgb *= 1. + g.z * gk * .55; }
  // rochers : éclats, fentes et arêtes, projetés sur trois côtés ; la photo d'origine ne donne plus que la teinte
  float rk = uRk * (1. - smoothstep(22., 60., gd)); if (rk > .02) { vec3 w = pow(abs(inverseTransformDirection(nonPerturbedNormal, viewMatrix)), vec3(5.)); w /= w.x + w.y + w.z; vec3 a = texture2D(uRo, vGw.zy * .105).rgb - .5, b = texture2D(uRo, vGw.xz * .105 + .37).rgb - .5, c = texture2D(uRo, vGw.xy * .105 + .71).rgb - .5;
- vec3 gr = vec3(0., a.y, a.x) * w.x + vec3(b.x, 0., b.y) * w.y + vec3(c.x, c.y, 0.) * w.z; normal = normalize(normal - (viewMatrix * vec4(gr, 0.)).xyz * rk * 2.3); float tr = (a.z * w.x + b.z * w.y + c.z * w.z) * rk; diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, 1. - .12 * rk) * max(.12, 1. + tr * 2.0); } }`, ROCHE = { value: null };
+ vec3 gr = vec3(0., a.y, a.x) * w.x + vec3(b.x, 0., b.y) * w.y + vec3(c.x, c.y, 0.) * w.z; normal = normalize(normal - (viewMatrix * vec4(gr, 0.)).xyz * rk * 1.35); float tr = (a.z * w.x + b.z * w.y + c.z * w.z) * rk; diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, 1. - .12 * rk) * max(.12, 1. + tr * 2.0); } }`, ROCHE = { value: null };
 function baked(m) {
   m.onBeforeCompile = s => {
     let c = maps.replace(/irradiance \+= getIBLIrradiance\([^;]*;/, '');
