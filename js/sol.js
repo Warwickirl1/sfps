@@ -2,7 +2,7 @@
 // Chaque morceau ne pèse que 48 octets : sa forme est lue dans une image de nombres (uFo), en trois niveaux de détail.
 import * as THREE from 'three';
 import { NOIR, PLANCHER } from './world.js'; import { tlog } from './core.js'; import { FIXE } from './ombres.js';
-const PAS = 12, NF = 16; let FORMES = null, TX = null, uFo = null, BASE = null;
+const PAS = 12, NF = 17; let FORMES = null, TX = null, uFo = null, BASE = null;
 // un jeu par matière. Forme : part, tailles (mini, maxi), teintes (extrêmes), gris moyen de la texture, tailles des formes détaillée et moyenne, penchant
 const G1 = .42, G2 = .72, JEUX = {
   terre: { loin: 30, t: [['motte', .50, .028, .115, [.038, .023, .014], [.150, .092, .054], G1, .062, .040, .5], ['ecorce', .34, .070, .29, [.15, .092, .054], [.52, .37, .235], G1, .13, .085, .5], ['brin', .07, .16, .72, [.10, .066, .036], [.28, .195, .11], G1, .24, .18, .35], ['sable', .09, .013, .044, [.36, .31, .23], [.62, .56, .47], G2, .030, .018, .4]] },
@@ -34,7 +34,7 @@ export function debris(L, lm, n, jeu = 'terre', amas = 0, bord = null, haut = nu
   const tas = Array.from({ length: n }, () => { let z = r(), y = Ty[0]; for (const w of Ty) { if (z < w[1]) { y = w; break; } z -= w[1]; } const sc = y[2] + (y[3] - y[2]) * r() ** 2.6; return [y, FORMES[y[0]], sc, sc > y[7] ? 0 : sc > y[8] ? 1 : 2]; }).sort((a, b) => a[3] - b[3] || b[2] - a[2]);
   for (const [T, G, sc, lod] of tas) {
     const t = r() * tot; let lo = 0, hi = W.length - 1; while (lo < hi) { const m = lo + hi >> 1; W[m] < t ? lo = m + 1 : hi = m; } const i = F[lo * 2 + 1], g = F[lo * 2].geometry, P = g.attributes.position, U = g.attributes.uv1, ix = g.index.array; let u = r(), w = r(); if (u + w > 1) { u = 1 - u; w = 1 - w; } const k = 1 - u - w, A = ix[i], B = ix[i + 1], C = ix[i + 2];
-    a.fromBufferAttribute(P, A); b.fromBufferAttribute(P, B); c.fromBufferAttribute(P, C); N.subVectors(b, a).cross(f.subVectors(c, a)).normalize(); const [fo, bas] = G[r() * G.length | 0], en = bas * sc * .62, X = a.x * k + b.x * u + c.x * w, Y = a.y * k + b.y * u + c.y * w, Z = a.z * k + b.z * u + c.z * w;   // enfoncé d'un tiers
+    a.fromBufferAttribute(P, A); b.fromBufferAttribute(P, B); c.fromBufferAttribute(P, C); N.subVectors(b, a).cross(f.subVectors(c, a)).normalize(); const [fo, bas] = G[r() * G.length | 0], en = bas * sc * .5, X = a.x * k + b.x * u + c.x * w, Y = a.y * k + b.y * u + c.y * w, Z = a.z * k + b.z * u + c.z * w;   // enfoncé d'un tiers
     if (bord && !bord(a.set(X, 0, Z))) continue;
     if (amas && r() > amas_(bruit(X * .35, Z * .35) * .65 + bruit(X * 1.3 + 9, Z * 1.3) * .35, amas)) continue;
     const lu = U.getX(A) * k + U.getX(B) * u + U.getX(C) * w, lv = U.getY(A) * k + U.getY(B) * u + U.getY(C) * w, l = (Math.min(S - 1, Math.max(0, lv * S | 0)) * S + Math.min(S - 1, Math.max(0, lu * S | 0))) * 4, m = r(), co = [0, 1, 2].map(j => Math.min(255, Math.sqrt((T[4][j] + (T[5][j] - T[4][j]) * m) / T[6] / 2) * 255));
