@@ -14,23 +14,26 @@ vec3 joint(float w,float k){float z=vOb.z+(n3(vOb*9.)-.5)*.004,f=fwidth(z);w=max
 `;
 const VERT = s => { s.uniforms.uCoupe = COUPE; s.vertexShader = 'attribute vec4 _lum; varying float vWy; varying vec3 vOb; varying vec3 vOn; varying vec4 vLu;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOb=position; vOn=normal; vLu=_lum; vWy=(modelMatrix*vec4(position,1.)).y;'); };
 // soldat : reflets gras et larges, bords un peu translucides, terre dans les creux, arêtes blanchies
-export function cire(o = {}, lum = true) {
-  const m = new THREE.MeshStandardMaterial({ color: 0x1c6115, roughness: .45, metalness: 0, envMapIntensity: 1.15, ...o });
+// lum : creux et arêtes dans les sommets ; carte : dans une image cuite depuis le modèle fin
+export function cire(o = {}, lum = true, carte = null) {
+  const m = new THREE.MeshStandardMaterial({ color: 0x33702a, roughness: .30, metalness: 0, envMapIntensity: 1.55, ...o });
   m.onBeforeCompile = s => {
-    VERT(s); s.fragmentShader = NOISE + s.fragmentShader
+    VERT(s); if (carte) s.uniforms.uMq = { value: carte }; s.fragmentShader = (carte ? 'uniform sampler2D uMq;\n' : '') + NOISE + s.fragmentShader
       .replace('#include <color_fragment>', `if(vWy>uCoupe)discard;
 #include <color_fragment>
- float ao=${lum ? 'pow(vLu.x,2.2)' : '1.'},ar=${lum ? 'pow(vLu.z,2.2)' : '0.'},nz=n3(vOb*23.),nf=n3(vOb*90.);
+ float ao=${carte ? 'texture2D(uMq,vNormalMapUv).r' : lum ? 'pow(vLu.x,2.2)' : '1.'},ar=${carte ? 'texture2D(uMq,vNormalMapUv).g*.8' : lum ? 'pow(vLu.z,2.2)' : '0.'},nz=n3(vOb*23.),nf=n3(vOb*90.);
  float terre=smoothstep(.80,.35,ao)*smoothstep(.25,.75,nz+.25*nf);
  float use=smoothstep(.34,.70,ar)*smoothstep(.45,.85,nz*.7+nf*.45);
  diffuseColor.rgb*=.93+.14*n3(vOb*5.);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.56,.33),use*.5);
- diffuseColor.rgb=mix(diffuseColor.rgb*mix(.45,1.,smoothstep(.1,.85,ao)),vec3(.060,.040,.022),terre*.75);`)
+ diffuseColor.rgb=mix(diffuseColor.rgb*mix(.32,1.,smoothstep(.1,.92,ao)),vec3(.060,.040,.022),terre*.75);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor+(nz-.5)*.12+terre*.4+use*.1,.05,1.);')
+      // les creux ne reçoivent ni ciel ni reflets
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance*=mix(.35,1.,ao); radiance*=mix(.15,1.25,ao*ao);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+normalMatrix*(gn(vOb*13.)*.045+gn(vOb*150.)*.012+joint(.0045,.75)));')
-      .replace('#include <opaque_fragment>', ' float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6);\n outgoingLight*=mix(vec3(1.),vec3(1.32,1.4,1.0),fr*(1.-terre));\n outgoingLight+=outgoingLight*vec3(.5,.6,.1)*vLu.y;\n' + LISERE + '#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', ' float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6);\n outgoingLight*=mix(vec3(1.),vec3(1.32,1.4,1.0),fr*(1.-terre));\n outgoingLight+=outgoingLight*vec3(.5,.6,.1)*vLu.y+diffuseColor.rgb*vec3(.10,.09,.05)*ao*ao;\n' + LISERE + '#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'cire' + lum; return m;
+  m.customProgramCacheKey = () => 'cire' + lum + !!carte; return m;
 }
 // ABS : vernis net, reflets légèrement déformés, rayures en toile d'araignée visibles seulement près des reflets
 // _lum.x (aPt) : 1 bout de pied blanchi, 2 trace de doigt, 3 poussière au fond du tenon, 4 main mate, 5 œil ou sourire imprimé

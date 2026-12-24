@@ -12,7 +12,7 @@ export async function loadActors() {
   G = { soldier: s.scene, moderne: mo.scene, rifle: r.scene, lo: l.scene, arms: a.scene, armslo: b.scene, arms2: a2.scene, arms2lo: b2.scene }; for (const k of ['rifle', 'lo', 'arms', 'armslo', 'arms2', 'arms2lo']) bake(G[k]);
   for (const t of ['gun', 'arms', 'arms2']) { const orm = tex(t + '_orm.webp'); M[t] = new THREE.MeshStandardMaterial({ map: tex(t + '_albedo.webp', true), normalMap: tex(t + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1 }); }
   // plastique vert d'un seul bloc : le relief du modèle reste, les couleurs disparaissent
-  M.vert = cire(); M.vertM = cire({ normalMap: M.gun.normalMap }, false); M.vertP = cire({}, false); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
+  M.vert = cire({ normalMap: tex('soldat_normal.webp'), normalScale: new THREE.Vector2(1.45, 1.45) }, false, tex('soldat_masque.webp')); M.vertL = cire(); M.vertM = cire({ normalMap: M.gun.normalMap }, false); M.vertP = cire({}, false); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
   { const orm = tex('moderne_orm.webp'); M.moderne = chair({ map: tex('moderne_albedo.webp', true), normalMap: tex('moderne_normal.webp'), roughnessMap: orm, metalnessMap: orm }); }
   M.lens = new THREE.MeshStandardMaterial({ color: 0x030405, roughness: .06 });
   M.flash = new THREE.SpriteMaterial({ map: tex('flash.png', true), fog: false, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(5, 3.4, 1.7), transparent: true });
@@ -148,7 +148,7 @@ export class Soldier {
     this.rig = new GunRig(false, f.w, f.kit); this.sl = 0; this.g.add(this.rig); this.ph = 0; this.mx = this.mz = 0; this.hy = 0; this.air = 0; this.fl = 0; this.rc = 0; this.dead = false; this.life = 9; this.pole = {}; this.cal = 0; this.at = 0; this.ar = 0; this.lb = 0; this.A = { ...ATT.patrouille }; this.te = rnd(6);
     if (this.c === 'soldat') {
       for (const c of ['L', 'R']) this.p['UpperArm' + c].children.forEach(t => { if (t.name === 'Team' + c) t.visible = f.team >= 0; });
-      const A = accessoires(), k = this.fi = f.fige ?? (f.slot + (f.deaths || 0)) % 4, me = (g, o) => { const m = new THREE.Mesh(g, g.attributes._lum ? M.vert : M.vertP); m.castShadow = m.receiveShadow = true; o.add(m); return m; };
+      const A = accessoires(), k = this.fi = f.fige ?? (f.slot + (f.deaths || 0)) % 4, me = (g, o) => { const m = new THREE.Mesh(g, g.attributes._lum ? M.vertL : M.vertP); m.castShadow = m.receiveShadow = true; o.add(m); return m; };
       ['L', 'R'].forEach((c, i) => me(A.pied[i], this.p['Foot' + c]).position.set(0, -.080, -.045)); this.base = me(A.soc, this.g); this.objet = me(A.L[k], this.g); this.poings = [me(A.poing, this.g), me(A.poing, this.g)]; if (!k) { this.ant = me(A.ant, this.p.Torso); this.ant.position.set(.09, .40, .19); this.ant.rotation.set(.16, 0, -.06); } this.fz = this.idT = this.bk = 0; for (const m of [this.base, this.objet, ...this.poings]) m.visible = false;
     }
     this.ghost(f.kind === 'local'); mobile(this.g);

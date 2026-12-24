@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { MeshBVH } from 'three-mesh-bvh';
-import { R, Q, v3, clamp, tlog } from './core.js'; import { morceaux, FIXE } from './ombres.js';
+import { R, Q, v3, clamp, tlog } from './core.js'; import { morceaux, FIXE } from './ombres.js'; import { debris, feuille } from './sol.js';
 export const gltf = new GLTFLoader(), texl = new THREE.TextureLoader();
 export const tex = (n, srgb) => { const t = texl.load('assets/tex/' + n); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
@@ -11,13 +11,15 @@ export const tex = (n, srgb) => { const t = texl.load('assets/tex/' + n); t.flip
 // 1 en plein jour, presque 0 dans la mission d'horreur : éteint toute la lumière précalculée d'un coup
 export const NOIR = { value: 1 };
 const maps = THREE.ShaderChunk.lights_fragment_maps;
+// reliefs trop fins pour l'écran : le reflet s'élargit au lieu de scintiller
+THREE.ShaderChunk.lights_physical_fragment = THREE.ShaderChunk.lights_physical_fragment.replace('material.roughness = min( material.roughness, 1.0 );', '{ vec3 dn = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) ); material.roughness = min( sqrt( material.roughness * material.roughness + min( dot( dn, dn ) * .7, .22 ) ), 1.0 ); }');
 function baked(m) {
   m.onBeforeCompile = s => {
     let c = maps.replace(/irradiance \+= getIBLIrradiance\([^;]*;/, '');
     // plancher de lumière : l'intérieur des tunnels reste lisible sans éclaircir le reste
     c = c.replace(/irradiance \+= lightMapIrradiance;/, 'irradiance += sqrt( lightMapIrradiance * lightMapIrradiance + vec3( .30, .27, .24 ) ) * uNoir;');
     c += '\n#if defined(USE_LIGHTMAP) && defined(RE_IndirectSpecular)\n radiance *= clamp(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * uSpec * uNoir, mix(.06, .5, metalnessFactor) * uNoir, 1.);\n#endif\n';
-    s.uniforms.uSpec = { value: .9 }; s.uniforms.uNoir = NOIR;
+    s.uniforms.uSpec = { value: m.userData.spec ?? .9 }; s.uniforms.uNoir = NOIR;
     s.fragmentShader = 'uniform float uSpec, uNoir;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', c);
   };
   m.customProgramCacheKey = () => 'baked';
@@ -29,7 +31,7 @@ export class World {
     const cfg = this.cfg = await (await fetch(base + '.json')).json();
     const [g, lm, hdr] = await Promise.all([colis(base + '.bin', onp), cfg.secteurs ? null : texl.loadAsync(base + '_light.webp'), new HDRLoader().loadAsync('assets/' + cfg.hdri + '.hdr')]);
     if (lm) lumiere(lm); this.rd = renderer; this.L = L;
-    hdr.mapping = THREE.EquirectangularReflectionMapping; this.hdr = hdr; this.lm = lm;
+    borne(hdr, 9); hdr.mapping = THREE.EquirectangularReflectionMapping; this.hdr = hdr; this.lm = lm;
     this.group = new THREE.Group(); this.mats = new Set(); const cols = [], walk = [];
     g.scene.updateMatrixWorld(true);
     g.scene.traverse(o => { if (o.isMesh) o.geometry.applyMatrix4(o.matrixWorld); });
@@ -42,8 +44,8 @@ export class World {
       if (cfg.secteurs) { this.loin(o); continue; }
       const m = o.material; this.mats.add(m); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
       for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;
-      if (id === 'st') { m.lightMap = lm; m.lightMapIntensity = Math.PI * cfg.lm; baked(m); o.castShadow = o.receiveShadow = true; }
-      else { m.alphaTest = .45; m.transparent = false; m.depthWrite = true; m.side = THREE.DoubleSide; m.envMapIntensity = .85; o.castShadow = o.receiveShadow = true; }
+      if (id === 'st') { m.lightMap = lm; m.lightMapIntensity = Math.PI * cfg.lm; baked(m); o.castShadow = o.receiveShadow = true; if (m.name === 'terreau') { m.color.setRGB(.95, .74, .55); m.userData.spec = .13; if (L.debris) { this.deb = debris(o, lm, L.debris); this.group.add(this.deb); } } }
+      else { feuille(m, 2.2, v3(...cfg.sun_dir)); m.roughness = 1; m.alphaTest = .45; m.transparent = false; m.depthWrite = true; m.side = THREE.DoubleSide; m.envMapIntensity = .5; o.castShadow = o.receiveShadow = true; }
       o.matrixAutoUpdate = false; o.updateMatrix(); for (const q of Q.has('entier') ? [o] : morceaux(o, 14)) { q.layers.enable(FIXE); this.group.add(q); }
     }
     // deux collisions : les balles touchent la vraie forme (C), les joueurs marchent sur des murs verticaux et des sols plats (W)
@@ -156,6 +158,8 @@ export class World {
   }
 }
 const _r = new THREE.Ray(), _a = v3(), _b = v3(), _c = v3(), _n = v3(), _s = new THREE.Line3(), _bx = new THREE.Box3(), DOWN = v3(0, -1, 0);
+// le disque du soleil est retiré du ciel : la lampe l'éclaire déjà, et il faisait scintiller tous les reflets
+const borne = (t, k) => { const d = t.image.data, m = THREE.DataUtils.toHalfFloat(k); for (let i = 0; i < d.length; i++) if ((i & 3) < 3 && d[i] > m) d[i] = m; };
 const lumiere = t => { t.flipY = false; t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const _p2 = v3(), _p = v3(), UP = v3(0, 1, 0), FEET = [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3], [.21, .21], [-.21, .21], [.21, -.21], [-.21, -.21]], DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 // fichier allégé (tools/alleger.py) : gzip, nombres sur 16 bits rangés en écarts

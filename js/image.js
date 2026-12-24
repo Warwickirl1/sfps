@@ -12,8 +12,8 @@ export class Image3 {
     // ombres de contact à demi-définition : R = lumière qui reste, G = distance
     this.ao = mk(`uniform sampler2D d;uniform vec2 px;uniform vec2 nf;uniform vec2 tf;uniform float ray;
 float Z(vec2 p){float z=texture2D(d,p).x;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}
-vec3 P(vec2 p){float z=Z(p);return vec3((p*2.-1.)*tf*z,-z);}
-void main(){float z=Z(u);if(z>70.){gl_FragColor=vec4(1.,z,0.,1.);return;}
+vec3 P(vec2 p){p=(floor(p/px)+.5)*px;float z=Z(p);return vec3((p*2.-1.)*tf*z,-z);}
+void main(){vec2 u0=u;vec2 u=(floor(u0/px)+.5)*px;float z=Z(u);if(z>70.){gl_FragColor=vec4(1.,z,0.,1.);return;}
  vec3 p=vec3((u*2.-1.)*tf*z,-z),a=P(u+vec2(px.x,0.))-p,a2=p-P(u-vec2(px.x,0.)),b=P(u+vec2(0.,px.y))-p,b2=p-P(u-vec2(0.,px.y));a=abs(a.z)<abs(a2.z)?a:a2;b=abs(b.z)<abs(b2.z)?b:b2;vec3 n=normalize(cross(a,b));
  float R=ray*clamp(z*.12,.55,2.2),rs=min(R/(z*tf.y*2.),.16),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.;
  for(int i=0;i<11;i++){float t=(float(i)+j)/11.,g=(float(i)*2.399963)+j*6.283;vec2 o=vec2(cos(g),sin(g))*rs*(.08+.92*t);o.x*=tf.y/tf.x;vec3 q=P(u+o)-p;float l=length(q)+1e-4;s+=max(dot(n,q)/l-.12-.02*z/max(l*30.,1.),0.)*smoothstep(R*1.6,R*.2,l);}
@@ -22,7 +22,7 @@ void main(){float z=Z(u);if(z>70.){gl_FragColor=vec4(1.,z,0.,1.);return;}
     // réduction de l'image (13 lectures) et flou en croix
     this.dn = mk(`uniform sampler2D t;uniform vec2 px;void main(){vec3 c=texture2D(t,u).rgb*.25;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);c+=(texture2D(t,u+o*px).rgb*.125+texture2D(t,u+vec2(o.x,0.)*px*2.*(o.y>0.?1.:0.)+vec2(0.,o.y)*px*2.*(o.y>0.?0.:1.)).rgb*.0625);}gl_FragColor=vec4(min(c,vec3(40.)),1.);}`, { t: null, px: new V2() });
     this.bl = mk(`uniform sampler2D t;uniform vec2 dir;void main(){vec3 c=texture2D(t,u).rgb*.227;c+=(texture2D(t,u+dir*1.385).rgb+texture2D(t,u-dir*1.385).rgb)*.316;c+=(texture2D(t,u+dir*3.231).rgb+texture2D(t,u-dir*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}`, { t: null, dir: new V2() });
-    this.fin = mk(`uniform sampler2D t,ao,b0,b1,b2,b3;uniform float kao,kb,kf,kv,s;uniform vec2 df,px;
+    this.fin = mk(`uniform sampler2D t,ao,b0,b1,b2,b3;uniform float kao,kb,kf,kv,s,kc,ks;uniform vec2 df,px;
 // lissage des bords très contrastés, sur des valeurs déjà compressées
 vec3 S(vec2 p){vec3 c=texture2D(t,p).rgb;return c/(1.+max(c.r,max(c.g,c.b)));}
 float Y(vec3 c){return dot(c,vec3(.3,.59,.11));}
@@ -35,7 +35,9 @@ void main(){vec3 c=lisse();vec2 a=texture2D(ao,u).xy;float f=kf*smoothstep(df.x,
  vec2 v=u-.5;c*=1.-kv*dot(v,v)*1.6;gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy+s,vec2(12.9898,78.233)))*43758.5453)-.5)*.010;}`, { t: null, ao: null, b0: null, b1: null, b2: null, b3: null, kao: .85, kb: .35, kf: .8, kv: .42, s: 0, px: new V2(), df: new V2(45, 130) }, { toneMapped: true });
+ // étalonnage : contraste autour du gris moyen, couleurs un peu plus franches
+ {vec3 g=clamp(gl_FragColor.rgb,0.,1.);float y=dot(g,vec3(.25,.65,.10));g=max(mix(vec3(y),g,ks),0.);gl_FragColor.rgb=mix(g,g*g*(3.-2.*g),kc);}
+ gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy+s,vec2(12.9898,78.233)))*43758.5453)-.5)*.010;}`, { t: null, ao: null, b0: null, b1: null, b2: null, b3: null, kao: .85, kb: .35, kf: .8, kv: .42, s: 0, kc: .34, ks: 1.16, px: new V2(), df: new V2(45, 130) }, { toneMapped: true });
   }
   size() { const s = this.r.getDrawingBufferSize(new V2()), w = s.x, h = s.y; if (w === this.w && h === this.h) return; this.w = w; this.h = h; this.m.setSize(w, h); const H = k => [Math.max(2, w >> k), Math.max(2, h >> k)]; this.a.setSize(...H(1)); this.b.setSize(...H(1)); this.L.forEach((t, i) => { t.setSize(...H(i + 2)); this.T[i].setSize(...H(i + 2)); }); }
   pass(m, to) { this.q.material = m; this.r.setRenderTarget(to); this.r.render(this.sc, this.cam); }
