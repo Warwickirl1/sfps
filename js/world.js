@@ -18,12 +18,12 @@ const GRAIN = { value: null }, PRES = `{ float gd = length(vViewPosition), gk = 
  vec3 g = textureLod(uGr, gu * .42, log2(max(1., gd * .26))).rgb - .5; normal = normalize(normal - (viewMatrix * vec4(t1 * g.x + t2 * g.y, 0.)).xyz * gk * .8); diffuseColor.rgb *= 1. + g.z * gk * .55; }
  // rochers : éclats, fentes et arêtes, projetés sur trois côtés ; la photo d'origine ne donne plus que la teinte
  float rk = uRk * (1. - smoothstep(22., 60., gd)); if (rk > .02) { vec3 w = pow(abs(inverseTransformDirection(nonPerturbedNormal, viewMatrix)), vec3(5.)); w /= w.x + w.y + w.z; vec3 a = texture2D(uRo, vGw.zy * .105).rgb - .5, b = texture2D(uRo, vGw.xz * .105 + .37).rgb - .5, c = texture2D(uRo, vGw.xy * .105 + .71).rgb - .5;
- vec3 gr = vec3(0., a.y, a.x) * w.x + vec3(b.x, 0., b.y) * w.y + vec3(c.x, c.y, 0.) * w.z; normal = normalize(normal - (viewMatrix * vec4(gr, 0.)).xyz * rk * 2.7); float tr = (a.z * w.x + b.z * w.y + c.z * w.z) * rk; diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, 1. - .25 * rk) * max(.12, 1. + tr * 2.0); } }`, ROCHE = { value: null };
+ vec3 gr = vec3(0., a.y, a.x) * w.x + vec3(b.x, 0., b.y) * w.y + vec3(c.x, c.y, 0.) * w.z; normal = normalize(normal - (viewMatrix * vec4(gr, 0.)).xyz * rk * 2.3); float tr = (a.z * w.x + b.z * w.y + c.z * w.z) * rk; diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, 1. - .12 * rk) * max(.12, 1. + tr * 2.0); } }`, ROCHE = { value: null };
 function baked(m) {
   m.onBeforeCompile = s => {
     let c = maps.replace(/irradiance \+= getIBLIrradiance\([^;]*;/, '');
     // plancher de lumière : l'intérieur des tunnels reste lisible sans éclaircir le reste
-    c = c.replace(/irradiance \+= lightMapIrradiance;/, 'irradiance += sqrt( lightMapIrradiance * lightMapIrradiance + vec3( 1., .9, .8 ) * uPl ) * uNoir;');
+    c = c.replace(/irradiance \+= lightMapIrradiance;/, 'irradiance += sqrt( lightMapIrradiance * lightMapIrradiance + vec3( .92, .95, 1. ) * uPl ) * uNoir;');
     c += '\n#if defined(USE_LIGHTMAP) && defined(RE_IndirectSpecular)\n radiance *= clamp(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * uSpec * uNoir, mix(.06, .5, metalnessFactor) * uNoir, 1.);\n#endif\n';
     s.uniforms.uSpec = { value: m.userData.spec ?? .9 }; s.uniforms.uNoir = NOIR; s.uniforms.uPl = PLANCHER;
     // grain fin de la matière, visible seulement de près et sur ce qui est mat
@@ -54,7 +54,7 @@ export class World {
       if (cfg.secteurs) { this.loin(o); continue; }
       const m = o.material; this.mats.add(m); if (id === 'st') surf.push(o); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
       for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;
-      if (id === 'st') { m.lightMap = lm; m.lightMapIntensity = Math.PI * cfg.lm; baked(m); o.castShadow = o.receiveShadow = true; if (m.name === 'terreau') { m.color.setRGB(.95, .74, .55); m.userData.spec = .13; } if (m.name.startsWith('namaqualand')) { m.color.setRGB(1.34, 1.36, 1.30); m.userData.grain = .35; m.userData.spec = .5; m.userData.roche = 1; } }
+      if (id === 'st') { m.lightMap = lm; m.lightMapIntensity = Math.PI * cfg.lm; baked(m); o.castShadow = o.receiveShadow = true; if (m.name === 'terreau') { m.color.setRGB(.95, .74, .55); m.userData.spec = .13; } if (m.name.startsWith('namaqualand')) { m.color.setRGB(1.55, 1.46, 1.28); m.userData.grain = .35; m.userData.spec = .5; m.userData.roche = 1; } }
       else { feuille(m, 2.2, v3(...cfg.sun_dir)); m.roughness = 1; m.alphaTest = .45; m.transparent = false; m.depthWrite = true; m.side = THREE.DoubleSide; m.envMapIntensity = .36; o.castShadow = o.receiveShadow = true; }
       o.matrixAutoUpdate = false; o.updateMatrix(); for (const q of Q.has('entier') ? [o] : morceaux(o, 14)) { q.layers.enable(FIXE); this.group.add(q); }
     }
