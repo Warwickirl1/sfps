@@ -1,4 +1,5 @@
 // Arène : image, lumière précalculée, collisions (BVH), tirs et carte de déplacement des bots.
+import { trous, terres, sommet } from './trous.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
@@ -116,7 +117,8 @@ export class World {
   }
   async detail(s) {
     const b = `assets/arenas/${this.name}_${s.i}`, [g, lm] = await Promise.all([colis(b + '.bin'), texl.loadAsync(b + '_light.webp')]); if (this.mort) return lm.dispose(); lumiere(lm); const G = new THREE.Group(), L = []; s.lm = lm; s.m = []; g.scene.updateMatrixWorld(true); g.scene.traverse(o => o.isMesh && L.push(o));
-    for (const o of L) { o.geometry.applyMatrix4(o.matrixWorld); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); const m = this.sm.get(o.material.name).clone(); m.lightMap = lm; m.lightMapIntensity = Math.PI * this.cfg.lm * this.L.lm; baked(m); s.m.push(m); o.material = m; o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.updateMatrix(); for (const q of morceaux(o, 16)) { q.layers.enable(FIXE); G.add(q); } }
+    for (const o of L) { o.geometry.applyMatrix4(o.matrixWorld); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); if (o.material.name === 'atlas_jardin' && s.x0 < 150 && s.x1 > 146) sommet(o); const m = this.sm.get(o.material.name).clone(); m.lightMap = lm; m.lightMapIntensity = Math.PI * this.cfg.lm * this.L.lm; baked(m); s.m.push(m); o.material = m; o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.updateMatrix(); for (const q of morceaux(o, 16)) { q.layers.enable(FIXE); G.add(q); } }
+    if (this.name === 'jardin' && !Q.has('nu')) { const h = L.find(o => o.material.name === 'terre_j'); if (h) for (const q of trous(s.x0, s.x1, this.tr ||= terres(h.material, NOIR))) { G.add(q); q.traverse(o => o.isMesh && o.layers.enable(FIXE)); } }
     this.seme(L, lm, G); this.rd.initTexture(lm); if (this.prep) await this.prep(G); if (this.mort) { lm.dispose(); return; } s.g = G; this.group.add(G); for (const q of s.far) q.visible = false; this.neuf?.(); tlog('SECTEUR', s.i, 'chargé');
   }
   vide(s) { for (const d of this.deb || []) if (d.parent === s.g) { this.deb.delete(d); d.userData.mat.dispose(); } s.g.traverse(o => o.geometry?.dispose()); s.g.removeFromParent(); s.g = null; s.lm.dispose(); for (const m of s.m) m.dispose(); for (const q of s.far) q.visible = true; if (!this.mort) this.neuf?.(); tlog('SECTEUR', s.i, 'retiré'); }
