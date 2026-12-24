@@ -16,7 +16,7 @@ const VERT = s => { s.uniforms.uCoupe = COUPE; s.vertexShader = 'attribute vec4 
 // soldat : reflets gras et larges, bords un peu translucides, terre dans les creux, arêtes blanchies
 // lum : creux et arêtes dans les sommets ; carte : dans une image cuite depuis le modèle fin
 export function cire(o = {}, lum = true, carte = null) {
-  const m = new THREE.MeshStandardMaterial({ color: 0x488a3a, roughness: .36, metalness: 0, envMapIntensity: 1.5, ...o });
+  const m = new THREE.MeshStandardMaterial({ color: 0x4f8c45, roughness: .32, metalness: 0, envMapIntensity: 2.1, ...o });
   m.onBeforeCompile = s => {
     VERT(s); if (carte) s.uniforms.uMq = { value: carte }; s.fragmentShader = (carte ? 'uniform sampler2D uMq;\n' : '') + NOISE + s.fragmentShader
       .replace('#include <color_fragment>', `if(vWy>uCoupe)discard;

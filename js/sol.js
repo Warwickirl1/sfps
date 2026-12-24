@@ -5,7 +5,7 @@ import { NOIR, PLANCHER } from './world.js'; import { tlog } from './core.js'; i
 const PAS = 12, NF = 17; let FORMES = null, TX = null, uFo = null, BASE = null;
 // un jeu par matière. Forme : part, tailles (mini, maxi), teintes (extrêmes), gris moyen de la texture, tailles des formes détaillée et moyenne, penchant
 const G1 = .42, G2 = .72, JEUX = {
-  terre: { loin: 30, t: [['motte', .50, .028, .115, [.038, .023, .014], [.150, .092, .054], G1, .062, .040, .5], ['ecorce', .34, .070, .29, [.15, .092, .054], [.52, .37, .235], G1, .13, .085, .5], ['brin', .07, .16, .72, [.10, .066, .036], [.28, .195, .11], G1, .24, .18, .35], ['sable', .09, .013, .044, [.36, .31, .23], [.62, .56, .47], G2, .030, .018, .4]] },
+  terre: { loin: 30, t: [['motte', .46, .024, .092, [.056, .034, .021], [.200, .124, .075], G1, .060, .038, .5], ['ecorce', .32, .070, .30, [.14, .088, .054], [.42, .305, .200], G1, .13, .085, .30], ['brin', .12, .20, .85, [.085, .056, .031], [.24, .165, .095], G1, .27, .20, .22], ['sable', .10, .013, .050, [.42, .37, .29], [.78, .73, .64], G2, .032, .019, .4]] },
   jardin: { loin: 22, t: [['motte', .56, .04, .15, [.085, .052, .030], [.26, .165, .095], G1, .09, .055, .5], ['ecorce', .10, .08, .30, [.10, .062, .036], [.34, .24, .14], G1, .15, .10, .5], ['brin', .22, .18, .90, [.16, .13, .05], [.42, .36, .17], G1, .32, .22, .35], ['sable', .12, .02, .10, [.30, .27, .23], [.60, .55, .48], G2, .06, .03, .4]] },
   miettes: { loin: 26, t: [['motte', .44, .018, .125, [.42, .25, .11], [.86, .66, .40], G1, .060, .034, .8], ['ecorce', .10, .035, .15, [.30, .14, .05], [.60, .34, .14], G1, .09, .05, .9], ['sable', .46, .008, .028, [.80, .78, .74], [.95, .94, .92], G2, .040, .016, 1]] },
   gomme: { loin: 26, t: [['brin', .34, .045, .16, [.55, .50, .52], [.80, .72, .74], G1, .30, .09, .9], ['ecorce', .26, .05, .24, [.52, .34, .20], [.86, .64, .42], G1, .11, .07, 1.1], ['sable', .22, .008, .030, [.03, .03, .035], [.10, .10, .11], G2, .05, .018, 1], ['motte', .18, .012, .045, [.60, .56, .57], [.86, .80, .81], G1, .06, .026, 1]] },
@@ -73,10 +73,11 @@ export function feuille(m, k, sd) {
     s.uniforms.uFe = { value: k }; s.uniforms.uSo = { value: sd.clone().normalize().multiplyScalar(-.28) };
     s.vertexShader = 'uniform vec3 uSo; varying float vHa;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHa=position.y;').replace('#include <shadowmap_vertex>', 'worldPosition.xyz+=uSo;\n#include <shadowmap_vertex>');
     // une feuille à l'ombre d'une autre reçoit encore un peu de soleil à travers
-    s.fragmentShader = 'uniform float uFe; varying float vHa;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n{ float ha=mix(.28,1.,smoothstep(.5,9.,vHa)); irradiance*=ha; }').replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getShadow( directionalShadowMap', '.15 + .85 * getShadow( directionalShadowMap')).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+    s.fragmentShader = 'uniform float uFe; varying float vHa;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n{ float ha=mix(.28,1.,smoothstep(.5,9.,vHa)); irradiance*=ha*vec3(.86,.84,.70); }').replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getShadow( directionalShadowMap', '.15 + .85 * getShadow( directionalShadowMap')).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n // les tiges brunes ne laissent pas passer le soleil\n opaque=max(smoothstep(1.0,1.22,diffuseColor.g/max(diffuseColor.r,.004)),smoothstep(.30,.45,diffuseColor.r));').replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+float opaque=1.;
 void RE_Direct_Feuille(const in IncidentLight L,const in vec3 gp,const in vec3 gn,const in vec3 gv,const in vec3 cn,const in PhysicalMaterial ma,inout ReflectedLight rl){
  RE_Direct_Physical(L,gp,gn,gv,cn,ma,rl); vec3 c=ma.diffuseColor; float y=dot(c,vec3(.3,.6,.1)); c=max(mix(vec3(y),c,1.35),0.)*vec3(1.25,1.15,.55);
- rl.directDiffuse+=saturate(-dot(gn,L.direction)*.8+.2)*L.color*c*uFe*RECIPROCAL_PI; }
+ rl.directDiffuse+=saturate(-dot(gn,L.direction)*.8+.2)*L.color*c*uFe*opaque*RECIPROCAL_PI; }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Feuille`);
   };
