@@ -1,25 +1,21 @@
 // Fusil, vue à la première personne et soldat animé.
 import * as THREE from 'three';
-import { colis, tex, fine, poser } from './world.js';
+import { colis, tex, petites } from './world.js';
 import { R, WEAPONS, v3, lerp, clamp, smooth, toward, wrap, rnd, damp, key, rad, COLORS } from './core.js';
 import { bake, skinMat } from './skins.js'; import { mobile, MOBILE } from './ombres.js'; import { Q } from './core.js'; import { CLASSES, figGeo, handCol, pince, cy, tor, cap as cyl, bx, bl, fuse, PLAST, Shatter, pieces } from './classes.js'; import { cire, socle, chair, metal } from './plastique.js'; import { toySets } from './guns.js';
 const BUSTE = new THREE.Quaternion(); const E = (x, y, z) => new THREE.Euler(x, y, z, 'YXZ'), qE = (x, y, z) => new THREE.Quaternion().setFromEuler(E(x, y, z));
 const X = v3(1, 0, 0), Y = v3(0, 1, 0), BACK = v3(0, 0, 1);
 let G = {}, M = {};
 const RIEN = new THREE.MeshBasicMaterial({ visible: false }), GH = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-// le menu n'a besoin que des armes vues de loin et de petites images ; armes() charge le reste derrière lui, avant toute partie
-const FINES = []; let pret = false, suite = null; export const armesPretes = () => pret;
-export const armes = () => suite ||= (async () => {
-  const f = async L => Promise.all(L.map(async ([t, n]) => poser([t], await fine('assets/tex/' + n)))), [r, a, a2, po, br] = await Promise.all([...['rifle', 'arms', 'arms2', 'poing', 'bras'].map(n => colis(`assets/models/${n}.bin`)), f(FINES)]);
-  Object.assign(G, { rifle: r.scene, arms: a.scene, arms2: a2.scene, poing: po.scene, bras: br.scene }); for (const k of ['rifle', 'arms', 'arms2']) bake(G[k]); pret = true;
-})().catch(e => { suite = null; throw e; });
+// le menu n'a besoin que des armes vues de loin ; armes() charge les autres derrière lui, avant toute partie
+let pret = false, pr = null; export const armesPretes = () => pret;
+export const armes = () => pr ||= Promise.all(['rifle', 'arms', 'arms2', 'poing', 'bras'].map(n => colis(`assets/models/${n}.bin`))).then(L => { ['rifle', 'arms', 'arms2', 'poing', 'bras'].forEach((n, i) => { G[n] = L[i].scene; if (i < 3) bake(G[n]); }); pret = true; }).catch(e => { pr = null; throw e; });
 export async function loadActors() {
-  const attend = [], pt = (n, srgb) => { const t = new THREE.Texture(); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; FINES.push([t, n]); attend.push(fine('assets/petit/' + n).then(b => { t.image = b; t.needsUpdate = true; })); return t; };
   const mod = Promise.all(['soldier', 'moderne', 'rifle_lo', 'arms_lo', 'arms2_lo', 'viseur', 'poing_lo'].map(n => colis(`assets/models/${n}.bin`)));
-  for (const t of ['gun', 'arms', 'arms2']) { const orm = pt(t + '_orm.webp'); M[t] = new THREE.MeshStandardMaterial({ map: pt(t + '_albedo.webp', true), normalMap: pt(t + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1 }); }
+  for (const t of ['gun', 'arms', 'arms2']) { const orm = tex(t + '_orm.webp'); M[t] = new THREE.MeshStandardMaterial({ map: tex(t + '_albedo.webp', true), normalMap: tex(t + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1 }); }
   // plastique vert d'un seul bloc : le relief du modèle reste, les couleurs disparaissent
-  M.vert = cire({ normalMap: pt('soldat_normal.webp'), normalScale: new THREE.Vector2(1.45, 1.45) }, false, pt('soldat_masque.webp')); M.vertL = cire(); M.vertM = cire({ normalMap: M.gun.normalMap }, false); { const p = { color: 0x427d38, envMapIntensity: 1.25, roughness: .40 }; M.vertB = cire(p); M.vertG = cire({ normalMap: M.gun.normalMap, ...p }, false); } M.vertP = cire({}, false); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
-  { const orm = pt('moderne_orm.webp'); M.moderne = chair({ map: pt('moderne_albedo.webp', true), normalMap: pt('moderne_normal.webp'), roughnessMap: orm, metalnessMap: orm }); }
+  M.vert = cire({ normalMap: tex('soldat_normal.webp'), normalScale: new THREE.Vector2(1.45, 1.45) }, false, tex('soldat_masque.webp')); M.vertL = cire(); M.vertM = cire({ normalMap: M.gun.normalMap }, false); { const p = { color: 0x427d38, envMapIntensity: 1.25, roughness: .40 }; M.vertB = cire(p); M.vertG = cire({ normalMap: M.gun.normalMap, ...p }, false); } M.vertP = cire({}, false); M.toile = new THREE.MeshStandardMaterial({ color: 0x5f9c3f, roughness: .7, side: THREE.DoubleSide });
+  { const orm = tex('moderne_orm.webp'); M.moderne = chair({ map: tex('moderne_albedo.webp', true), normalMap: tex('moderne_normal.webp'), roughnessMap: orm, metalnessMap: orm }); }
   M.viseur = metal();
   M.lens = new THREE.MeshStandardMaterial({ color: 0x030405, roughness: .06 });
   M.flash = new THREE.SpriteMaterial({ map: tex('flash.png', true), fog: false, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(5, 3.4, 1.7), transparent: true });
@@ -29,7 +25,7 @@ export async function loadActors() {
     vertexShader: 'varying vec3 ax,vp;void main(){ax=normalize((modelViewMatrix*vec4(0.,0.,-1.,0.)).xyz);vec4 p=modelViewMatrix*vec4(position,1.);vp=p.xyz;gl_Position=projectionMatrix*p;}',
     fragmentShader: 'varying vec3 ax,vp;void main(){float a=length(normalize(vp)-normalize(ax)),px=fwidth(a)+1e-6;float d=1.-smoothstep(.0018-px,.0018+px,a),r=1.-smoothstep(.0005,.0005+px*1.5,abs(a-.021)),g=exp(-a*a/.00003)*.35;float k=clamp(d+r*.75+g,0.,1.);gl_FragColor=vec4(mix(vec3(.05,.12,.14),vec3(1.,.10,.06),k),max(k,.06));}'
   });
-  const [s, mo, l, b, b2, vi, po] = await mod; await Promise.all(attend); Object.assign(G, { soldier: s.scene, moderne: mo.scene, lo: l.scene, armslo: b.scene, arms2lo: b2.scene, viseur: vi.scene, poinglo: po.scene }); for (const k of ['lo', 'armslo', 'arms2lo']) bake(G[k]);
+  const [s, mo, l, b, b2, vi, po] = await mod; await petites(); Object.assign(G, { soldier: s.scene, moderne: mo.scene, lo: l.scene, armslo: b.scene, arms2lo: b2.scene, viseur: vi.scene, poinglo: po.scene }); for (const k of ['lo', 'armslo', 'arms2lo']) bake(G[k]);
 }
 export const casingGeo = () => { let g; G.rifle.traverse(o => { if (o.name === 'Casing') g = (o.isMesh ? o : o.children[0]).geometry; }); return g; };
 export const gunMat = () => M.gun;
