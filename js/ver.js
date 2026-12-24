@@ -1,5 +1,5 @@
 // Ver de terre géant : un tube souple recalculé à chaque image, qui sort du sol, se couche et replonge.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { holo } from './bugs.js';
 import { v3, lerp, clamp, smooth, damp, rnd } from './core.js'; import { MOBILE } from './ombres.js';
 export const LONG = 15.5, GROS = 1.3; const NR = 64, NS = 18, UP = v3(0, 1, 0);
 // partie sortie de terre, selon l'état et le temps passé dedans
@@ -26,7 +26,7 @@ export class Vers {
   make(b) {
     const g = new THREE.BufferGeometry(), N = (NR + 1) * (NS + 1), uv = new Float32Array(N * 2), ix = []; for (let i = 0, k = 0; i <= NR; i++) for (let j = 0; j <= NS; j++) { uv[k++] = j / NS; uv[k++] = i / NR; if (i < NR && j < NS) { const a = i * (NS + 1) + j, c = a + NS + 1; ix.push(a, a + 1, c, c, a + 1, c + 1); } }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix);
-    const m = new THREE.Mesh(g, skin().clone()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.layers.enable(MOBILE); const h = mound(); this.scene.add(m, h); const w = { m, h, A: { a: 0, b: 1, o: .2 } }; this.L.set(b.id, w); return w;
+    const m = new THREE.Mesh(g, (b.T.holo ? holo(skin().clone(), true) : skin().clone())); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.layers.enable(MOBILE); const h = mound(); this.scene.add(m, h); const w = { m, h, A: { a: 0, b: 1, o: .2 } }; this.L.set(b.id, w); return w;
   }
   draw(b, dt) {
     const w = this.L.get(b.id) || this.make(b); w.on = true; const t = b.t = (b.t || 0) + dt, st = b.st, s = b.stT, out = sorti(b), A = w.A, T = b.T;

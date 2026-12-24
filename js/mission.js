@@ -10,7 +10,7 @@ export const TYPES = {
   cracheuse: { sp: 'fourmi', s: 1.12, as: 1.3, c: 0xffd09a, n: 'une cracheuse d\'acide', hp: 85, v: 4.8, dmg: 13, reach: 1.6, wind: .55, cd: 2.3, heal: 10, rad: .35, hl: .45, shot: 'acide', ai: 'tireur' },
   reine: { sp: 'fourmi', s: 3.7, as: 1.55, al: 1.65, hs: 1.05, n: 'la reine des fourmis', hp: 4200, v: 3.1, dmg: 32, reach: 4.4, wind: .5, cd: 1.2, heal: 100, rad: 1.1, hl: 2.4, kb: 9, boss: 'Reine des fourmis', add: 'ouvriere', shot: 'acide', ai: 'reine' },
   nymphe: { sp: 'cafard', s: .21, nw: 1, c: 0xffd9b0, n: 'une nymphe de cafard', hp: 88, v: 7.4, dmg: 12, reach: 1.45, wind: .26, cd: .8, heal: 9, rad: .38, hl: .4, fat: 1.25, ai: 'melee' },
-  cafard: { sp: 'cafard', s: 1, n: 'le cafard', hp: 5200, v: 6.2, dmg: 35, reach: 5, wind: .5, cd: 1.5, heal: 100, rad: 1.5, hl: 2.4, kb: 12, boss: 'Cafard géant', add: 'nymphe', ai: 'cafard' },
+  cafard: { sp: 'cafard', s: 1, n: 'le cafard', hp: 5200, v: 6.2, dmg: 35, reach: 5, wind: .5, cd: 1.5, heal: 100, rad: 1.5, hl: 2.4, kb: 12, boss: 'Mâle dominant', add: 'nymphe', ai: 'cafard' },
   araigneau: { sp: 'araignee', s: .25, c: 0xffe2c4, n: 'une petite araignée', hp: 66, v: 6.6, dmg: 13, reach: 1.5, wind: .28, cd: 1.1, heal: 8, rad: .34, hl: .2, fat: 1.3, jump: 1, ai: 'melee' },
   araignee: { sp: 'araignee', s: 1, n: 'l\'araignée-loup', hp: 4700, v: 6.6, dmg: 34, reach: 5.2, wind: .42, cd: 1.3, heal: 100, rad: 1.3, hl: 1.5, kb: 9, boss: 'Araignée-loup', add: 'araigneau', shot: 'toile', ai: 'araignee' },
   guepe: { sp: 'guepe', s: .62, n: 'une guêpe', hp: 72, v: 7.5, dmg: 15, reach: 1.25, wind: .5, cd: 2.6, heal: 9, rad: .4, hl: .4, fat: 1.25, fly: 1, ai: 'vol' },
@@ -27,87 +27,87 @@ export const TYPES = {
   cuirasse: { sp: 'cafard', s: 1.12, c: 0x7c9a70, n: 'le cafard cuirassé', hp: 3600, v: 5.4, dmg: 36, reach: 5.4, wind: .55, cd: 1.6, heal: 100, rad: 1.65, hl: 2.6, kb: 13, arm: .6, boss: 'Cafard cuirassé', tip: 'Sa carapace arrête les balles : vise la tête', add: 'blinde', sum: .4, ai: 'cafard' },
   veuvenoire: { sp: 'araignee', s: 1.2, c: 0x2c2c36, n: 'la veuve noire', hp: 4300, v: 7.6, dmg: 36, reach: 6, wind: .4, cd: 1.15, heal: 100, rad: 1.5, hl: 1.7, kb: 10, boss: 'Veuve noire', add: 'fantome', shot: 'toile', ai: 'araignee' },
   bourreau: { sp: 'guepe', s: 1.65, as: 1.2, al: 1.2, c: 0x6a6070, n: 'le frelon noir', hp: 3300, v: 11, dmg: 34, reach: 2.4, wind: .6, cd: 1.4, heal: 100, rad: 1, hl: 1.4, kb: 11, fly: 1, boss: 'Frelon noir', add: 'guepe', shot: 'dard', ai: 'frelon' },
-  imperatrice: { sp: 'fourmi', s: 5.4, as: 1.7, al: 1.7, hs: 1.1, c: 0xa888d0, n: 'l\'impératrice', hp: 9000, v: 3.4, dmg: 38, reach: 6.2, wind: .55, cd: 1.1, heal: 150, rad: 1.6, hl: 3.4, kb: 12, boss: 'Impératrice du jardin', tip: 'Elle appelle ses gardes du corps quand elle faiblit', add: ['soldat', 'exploseuse', 'eclair', 'ouvriere'], garde: ['cuirasse', 'veuvenoire'], shot: 'acide', ai: 'reine' },
-  ver: { sp: 'ver', s: 3, n: 'le ver de terre', hp: 5600, v: 9, dmg: 36, reach: LONG * .93, wind: .62, wind2: .85, cd: 1.2, heal: 100, rad: 1.2, hl: .3, kb: 11, boss: 'Ver de terre géant', tip: 'Il plonge sous terre : surveille la motte et écarte-toi. Tire quand il est couché.', add: 'ouvriere', shot: 'boue', ai: 'ver' }
+  imperatrice: { sp: 'fourmi', s: 5.4, as: 1.7, al: 1.7, hs: 1.1, c: 0xa888d0, n: 'l\'impératrice', hp: 9000, v: 3.4, dmg: 38, reach: 6.2, wind: .55, cd: 1.1, heal: 150, rad: 1.6, hl: 3.4, kb: 12, boss: 'L\'impératrice', tip: 'Elle appelle ses gardes du corps quand elle faiblit', add: ['soldat', 'exploseuse', 'eclair', 'ouvriere'], garde: ['cuirasse', 'veuvenoire'], shot: 'acide', ai: 'reine' },
+  ver: { sp: 'ver', s: 3, n: 'le fouisseur', hp: 5600, v: 9, dmg: 36, reach: LONG * .93, wind: .62, wind2: .85, cd: 1.2, heal: 100, rad: 1.2, hl: .3, kb: 11, boss: 'Le fouisseur', tip: 'Quand la terre se soulève, écarte-toi. Tire quand il est au sol.', add: 'ouvriere', shot: 'boue', ai: 'ver' }
 };
 const ZONES = ['Le campement', 'La forêt d\'herbe', 'Le ruisseau', 'Le potager', 'La fourmilière'];
 export const MISSIONS = {
-  jardin: { n: 'La grande traversée', ar: 'jardin', d: 'Mission d\'horreur : 20 vagues et 12 boss dans le noir complet, à la lampe torche. Mets un casque', waves: [
-    { z: 0, n: 0, o: { ouvriere: 14 }, t: 'Alerte au campement' },
-    { z: 0, n: 0, o: { ouvriere: 12, guepe: 6, eclair: 7 }, t: 'Elles veulent le sucre' },
-    { z: 0, n: .08, o: { exploseuse: 6, ouvriere: 12, eclair: 6 }, t: 'Tire sur les rouges avant qu\'elles explosent' },
-    { z: 0, n: .15, boss: ['capitaine'], o: { ouvriere: 10, eclair: 6 }, t: 'La capitaine' },
-    { z: 1, n: .3, o: { araigneau: 20, nymphe: 6, cracheuse: 3 }, t: 'Embuscade dans l\'herbe' },
-    { z: 1, n: .38, o: { fantome: 14, araigneau: 8, veuve: 2 }, t: 'Derrière toi' },
-    { z: 1, n: .45, o: { veuve: 5, nymphe: 14, nourrice: 2, exploseuse: 4 }, t: 'Les veuves chassent' },
-    { z: 1, n: .52, boss: ['araignee'], o: { araigneau: 8, fantome: 4 }, t: 'La mère des herbes' },
-    { z: 2, n: .56, o: { cracheuse: 10, guepe: 10, nourrice: 2 }, t: 'Tenir les ponts' },
-    { z: 2, n: .6, boss: ['cuirasse'], o: { nymphe: 10, blinde: 3 }, t: 'La carapace' },
-    { z: 2, n: .64, o: { frelonne: 6, guepe: 12, exploseuse: 6 }, t: 'Le ciel est à eux' },
-    { z: 2, n: .7, boss: ['frelon', 'cafard'], bh: .7, o: { guepe: 4, nymphe: 5 }, t: 'Ciel et vase' },
-    { z: 3, n: .78, o: { soldat: 8, ouvriere: 18, exploseuse: 6, nourrice: 2 }, t: 'Le pillage du potager' },
-    { z: 3, n: .84, boss: ['ver'], o: { nymphe: 8, blinde: 2 }, t: 'Entre les carottes' },
-    { z: 3, n: .92, o: { fantome: 18, veuve: 6, eclair: 12 }, t: 'Il fait nuit' },
-    { z: 3, n: 1, boss: ['veuvenoire', 'bourreau'], bh: .75, o: { fantome: 8 }, t: 'Les ombres' },
-    { z: 4, n: 1, o: { soldat: 12, cracheuse: 8, ouvriere: 20, blinde: 5 }, t: 'Aux portes de la fourmilière' },
-    { z: 4, n: 1, boss: ['reine', 'capitaine', 'capitaine'], bh: .65, o: { soldat: 5, cracheuse: 5 }, t: 'La cour royale' },
-    { z: 4, n: 1, o: { ouvriere: 14, eclair: 10, exploseuse: 6, soldat: 6, veuve: 4, blinde: 4, fantome: 8, frelonne: 4, nourrice: 2 }, t: 'Tout le jardin' },
-    { z: 4, n: 1, boss: ['imperatrice'], o: { soldat: 6, exploseuse: 4, eclair: 8 }, t: 'L\'impératrice' }
-  ] },
-  fourmis: { n: 'La colonne', ar: 'pot', d: 'Huit vagues de fourmis, puis leur reine', waves: [
+  fourmis: { n: 'Premier contact', ar: 'pot', d: 'Entrer dans le nid et abattre la reine. Huit vagues.', waves: [
     { o: { ouvriere: 16 }, t: 'Les éclaireuses' },
-    { o: { ouvriere: 18, cracheuse: 5 }, t: 'Jets d\'acide' },
+    { o: { ouvriere: 18, cracheuse: 5 }, t: 'Tirs d\'acide' },
     { o: { ouvriere: 20, soldat: 5 }, t: 'Les soldats' },
-    { o: { cracheuse: 12, ouvriere: 12 }, t: 'Pluie acide' },
-    { o: { ouvriere: 36 }, t: 'Marée noire' },
+    { o: { cracheuse: 12, ouvriere: 12 }, t: 'Barrage d\'acide' },
+    { o: { ouvriere: 36 }, t: 'Assaut massif' },
     { o: { soldat: 12, cracheuse: 6 }, t: 'La garde royale' },
-    { o: { ouvriere: 30, cracheuse: 8, soldat: 8 }, t: 'Toute la colonie' },
+    { o: { ouvriere: 30, cracheuse: 8, soldat: 8 }, t: 'La colonie entière' },
     { boss: ['reine'], o: { ouvriere: 10, soldat: 3 }, t: 'La reine' }
   ] },
-  cafard: { n: 'Le roi des restes', ar: 'cuisine', d: 'Six vagues, le cafard géant et ses nymphes', waves: [
+  cafard: { n: 'Derrière les murs', ar: 'cuisine', d: 'Contenir l\'infestation avant qu\'elle passe le mur. Six vagues.', waves: [
     { o: { nymphe: 14 }, t: 'Les nymphes' },
-    { o: { nymphe: 20, ouvriere: 9 }, t: 'Ça grouille' },
-    { o: { ouvriere: 22, cracheuse: 6 }, t: 'Les pilleuses' },
-    { o: { nymphe: 30 }, t: 'Sous la table' },
-    { o: { nymphe: 22, soldat: 6 }, t: 'Avant-garde' },
-    { boss: ['cafard'], o: { nymphe: 7 }, t: 'Le roi' }
+    { o: { nymphe: 20, ouvriere: 9 }, t: 'Mouvement dans les murs' },
+    { o: { ouvriere: 22, cracheuse: 6 }, t: 'Les fourmis suivent' },
+    { o: { nymphe: 30 }, t: 'Elles remontent des pieds de table' },
+    { o: { nymphe: 22, soldat: 6 }, t: 'L\'avant-garde' },
+    { boss: ['cafard'], o: { nymphe: 7 }, t: 'Le mâle dominant' }
   ] },
-  araignee: { n: 'Huit pattes', ar: 'bureau', d: 'Six vagues, une araignée-loup et sa portée', waves: [
+  araignee: { n: 'Silence radio', ar: 'bureau', d: 'L\'équipe Deux ne répond plus. Six vagues.', waves: [
     { o: { araigneau: 13 }, t: 'La portée' },
     { o: { araigneau: 18, ouvriere: 8 }, t: 'Elles sautent' },
-    { o: { araigneau: 16, cracheuse: 7 }, t: 'Pris au piège' },
+    { o: { araigneau: 16, cracheuse: 7 }, t: 'Encerclés' },
     { o: { araigneau: 32 }, t: 'Le nid' },
-    { o: { araigneau: 20, nymphe: 14 }, t: 'Mauvais rêve' },
+    { o: { araigneau: 20, nymphe: 14 }, t: 'Aucune issue' },
     { boss: ['araignee'], o: { araigneau: 7 }, t: 'La mère' }
   ] },
-  guepes: { n: 'L\'essaim', ar: 'assiette', d: 'Six vagues de guêpes, puis la reine des frelons', waves: [
-    { o: { guepe: 9 }, t: 'Les pillardes' },
-    { o: { guepe: 11, nymphe: 9 }, t: 'Ciel et sol' },
+  guepes: { n: 'Supériorité aérienne', ar: 'assiette', d: 'Reprendre le couloir aérien. Six vagues.', waves: [
+    { o: { guepe: 9 }, t: 'Les éclaireuses' },
+    { o: { guepe: 11, nymphe: 9 }, t: 'Air et sol' },
     { o: { guepe: 18 }, t: 'L\'essaim' },
-    { o: { nymphe: 16, ouvriere: 16, guepe: 6 }, t: 'Le festin' },
-    { o: { guepe: 26 }, t: 'Le nid en colère' },
+    { o: { nymphe: 16, ouvriere: 16, guepe: 6 }, t: 'Assaut au sol' },
+    { o: { guepe: 26 }, t: 'Attaque générale' },
     { boss: ['frelon'], o: { guepe: 6 }, t: 'La reine' }
   ] },
-  ver: { n: 'Sous nos pieds', ar: 'pot', d: 'Sept vagues, puis un ver de terre géant', waves: [
-    { o: { ouvriere: 14, nymphe: 5 }, t: 'La terre bouge' },
-    { o: { nymphe: 20 }, t: 'Ça remonte' },
-    { o: { ouvriere: 18, cracheuse: 7 }, t: 'Le terrier' },
-    { o: { araigneau: 14, nymphe: 14 }, t: 'Tout ce qui rampe' },
+  ver: { n: 'Sous la surface', ar: 'pot', d: 'Quelque chose creuse sous le premier nid. Sept vagues.', waves: [
+    { o: { ouvriere: 14, nymphe: 5 }, t: 'Premières secousses' },
+    { o: { nymphe: 20 }, t: 'Elles remontent' },
+    { o: { ouvriere: 18, cracheuse: 7 }, t: 'L\'entrée des galeries' },
+    { o: { araigneau: 14, nymphe: 14 }, t: 'Exode' },
     { o: { soldat: 9, ouvriere: 16 }, t: 'Secousses' },
-    { o: { ouvriere: 22, nymphe: 14, araigneau: 8 }, t: 'Ils fuient quelque chose' },
-    { boss: ['ver'], o: { ouvriere: 8 }, t: 'Le ver de terre' }
+    { o: { ouvriere: 22, nymphe: 14, araigneau: 8 }, t: 'Elles fuient' },
+    { boss: ['ver'], o: { ouvriere: 8 }, t: 'Contact sous nos pieds' }
   ] },
-  invasion: { n: 'Invasion', ar: 'bureau', d: 'Dix vagues, toutes les espèces, quatre boss', waves: [
+  invasion: { n: 'Dernière ligne', ar: 'bureau', d: 'Tenir devant le laboratoire. Dix vagues, quatre chefs.', waves: [
     { o: { ouvriere: 16, araigneau: 7 }, t: 'Première ligne' },
-    { o: { nymphe: 15, guepe: 8 }, t: 'De partout' },
-    { o: { cracheuse: 9, ouvriere: 18 }, t: 'Acide et crocs' },
+    { o: { nymphe: 15, guepe: 8 }, t: 'Sur tous les côtés' },
+    { o: { cracheuse: 9, ouvriere: 18 }, t: 'Sous l\'acide' },
     { boss: ['reine'], o: { cracheuse: 5, soldat: 3 }, t: 'La reine des fourmis' },
     { o: { soldat: 9, guepe: 9, araigneau: 10 }, t: 'Les élites' },
     { o: { guepe: 22, nymphe: 8 }, t: 'La nuée' },
-    { boss: ['cafard'], o: { nymphe: 6 }, t: 'Le roi des restes' },
-    { o: { ouvriere: 26, nymphe: 14, araigneau: 14 }, t: 'Sans fin' },
+    { boss: ['cafard'], o: { nymphe: 6 }, t: 'Le mâle dominant' },
+    { o: { ouvriere: 26, nymphe: 14, araigneau: 14 }, t: 'Elles n\'arrêtent plus' },
     { o: { soldat: 12, cracheuse: 10, guepe: 12 }, t: 'Dernier rempart' },
-    { boss: ['cafard', 'araignee'], o: { nymphe: 4, araigneau: 4 }, t: 'Cafard et araignée' }
+    { boss: ['cafard', 'araignee'], o: { nymphe: 4, araigneau: 4 }, t: 'Deux signatures' }
+  ] },
+  jardin: { n: 'La longue nuit', ar: 'jardin', d: 'Vingt vagues dans le noir complet, à la lampe torche. À jouer au casque.', waves: [
+    { z: 0, n: 0, o: { ouvriere: 14 }, t: 'Contact au campement' },
+    { z: 0, n: 0, o: { ouvriere: 12, guepe: 6, eclair: 7 }, t: 'Elles testent la ligne' },
+    { z: 0, n: .08, o: { exploseuse: 6, ouvriere: 12, eclair: 6 }, t: 'Les rouges explosent : tiens-les à distance' },
+    { z: 0, n: .15, boss: ['capitaine'], o: { ouvriere: 10, eclair: 6 }, t: 'La capitaine' },
+    { z: 1, n: .3, o: { araigneau: 20, nymphe: 6, cracheuse: 3 }, t: 'Embuscade' },
+    { z: 1, n: .38, o: { fantome: 14, araigneau: 8, veuve: 2 }, t: 'Surveille tes arrières' },
+    { z: 1, n: .45, o: { veuve: 5, nymphe: 14, nourrice: 2, exploseuse: 4 }, t: 'Les veuves chassent' },
+    { z: 1, n: .52, boss: ['araignee'], o: { araigneau: 8, fantome: 4 }, t: 'Araignée-loup' },
+    { z: 2, n: .56, o: { cracheuse: 10, guepe: 10, nourrice: 2 }, t: 'Tenir les ponts' },
+    { z: 2, n: .6, boss: ['cuirasse'], o: { nymphe: 10, blinde: 3 }, t: 'Le blindé' },
+    { z: 2, n: .64, o: { frelonne: 6, guepe: 12, exploseuse: 6 }, t: 'Menace aérienne' },
+    { z: 2, n: .7, boss: ['frelon', 'cafard'], bh: .7, o: { guepe: 4, nymphe: 5 }, t: 'Sur deux fronts' },
+    { z: 3, n: .78, o: { soldat: 8, ouvriere: 18, exploseuse: 6, nourrice: 2 }, t: 'Le potager est perdu' },
+    { z: 3, n: .84, boss: ['ver'], o: { nymphe: 8, blinde: 2 }, t: 'Secousses' },
+    { z: 3, n: .92, o: { fantome: 18, veuve: 6, eclair: 12 }, t: 'Plus aucune lumière' },
+    { z: 3, n: 1, boss: ['veuvenoire', 'bourreau'], bh: .75, o: { fantome: 8 }, t: 'Deux signatures' },
+    { z: 4, n: 1, o: { soldat: 12, cracheuse: 8, ouvriere: 20, blinde: 5 }, t: 'Aux portes de la fourmilière' },
+    { z: 4, n: 1, boss: ['reine', 'capitaine', 'capitaine'], bh: .65, o: { soldat: 5, cracheuse: 5 }, t: 'La garde de l\'impératrice' },
+    { z: 4, n: 1, o: { ouvriere: 14, eclair: 10, exploseuse: 6, soldat: 6, veuve: 4, blinde: 4, fantome: 8, frelonne: 4, nourrice: 2 }, t: 'Tout ce qui reste' },
+    { z: 4, n: 1, boss: ['imperatrice'], o: { soldat: 6, exploseuse: 4, eclair: 8 }, t: 'L\'impératrice' }
   ] }
 };
 export const LEVELS = ['Normal', 'Difficile', 'Cauchemar'];

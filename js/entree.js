@@ -2,52 +2,62 @@
 // Tout suit l'horloge du compte à rebours (g.cd) : la scène est la même au même moment chez tous les joueurs.
 import * as THREE from 'three';
 import { R, COLORS, v3, lerp, clamp, smooth, rnd, rad, key } from './core.js';
-import { colis, tex } from './world.js'; import { mobile } from './ombres.js'; import { sfx } from './sfx.js'; import { COUPE } from './plastique.js'; import { Prologue, moderne, CINE } from './cine.js';
+import { colis, tex } from './world.js'; import { mobile } from './ombres.js'; import { sfx } from './sfx.js'; import { COUPE } from './plastique.js'; import { Prologue, moderne, CINE } from './cine.js'; import { Lumiere, voile, solide } from './labo.js';
 const $ = i => document.getElementById(i), Y = v3(0, 1, 0), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 export const INTRO = 14.2, K = 21;
 const PAS = 4.4, PAD = .295, HOOK = 3.7, CAP = .085, T = { in: 2, ferme: 2.05, tr0: 2.85, tr1: 4.85, rai: 6.15, fin: 8.5, macro: 8.75, pose: 9.95, vol: 10.8, sol: 13.15, saut: 13.25 };
 const VAP = { c: [.75, .85, .9, .28], s0: 5, s1: 15, life: 1.3, v0: 4, v1: 16, g: 5, sp: 3 }, ETI = { c: [1.2, 5, 8, 1], s0: 1, s1: .1, life: .5, v0: 6, v1: 26, g: -10, sp: 3 }, PETIT = { c: [1, 4, 7, 1], s0: .09, s1: .02, life: .7, v0: .5, v1: 2.4, g: 1, sp: 3 }, SOUF = { c: [.62, .57, .5, .3], s0: .3, s1: 1.3, life: .8, v0: 3, v1: 7, g: .6, sp: .8 };
-let G = null, M = null; const teinte = new Map();
+let G = null, M = null;
 export async function loadEntree() {
-  const s = (await colis('assets/models/labo.bin')).scene; G = {}; s.updateMatrixWorld(true); s.traverse(o => { if (o.isMesh) G[o.name] = o.geometry; });
-  const orm = tex('labo_orm.webp'), S = q => new THREE.MeshStandardMaterial({ map: tex('labo_albedo.webp', true), normalMap: tex('labo_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1, ...q }), B = q => new THREE.MeshBasicMaterial({ fog: false, ...q });
-  M = { l: S(), s: S({ color: 0x6f7f88, envMapIntensity: .8 }), S, verre: new THREE.MeshStandardMaterial({ color: 0xa8dce6, roughness: .04, metalness: 0, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }), bulle: new THREE.MeshStandardMaterial({ color: 0x274652, roughness: .03, metalness: .2, transparent: true, opacity: .42, depthWrite: false }), lueur: B({ color: new THREE.Color(.5, 2.4, 3.6) }), anneau: B({ color: new THREE.Color(1.2, 6, 9) }), nappe: B({ color: new THREE.Color(.35, 1.7, 2.6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), noir: B({ color: 0x070b0e, side: THREE.BackSide }), ombre: B({ color: 0, transparent: true, depthWrite: false, opacity: .5, map: rond() }), pale: B({ color: 0x9aa4a8, transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide }) };
+  G = {}; for (const s of await Promise.all(['labo', 'helico'].map(n => colis(`assets/models/${n}.bin`)))) s.scene.traverse(o => { if (o.isMesh) G[o.name] = o.geometry; });
+  const S = (q, n = 'labo') => { const orm = tex(n + '_orm.webp'); return new THREE.MeshStandardMaterial({ map: tex(n + '_albedo.webp', true), normalMap: tex(n + '_normal.webp'), roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1, ...q }); }, B = q => new THREE.MeshBasicMaterial({ fog: false, ...q });
+  M = { l: S(), s: S({ color: 0x6f7f88, envMapIntensity: .8 }), feu: [], h: S({ envMapIntensity: 1.1 }, 'helico'), verre: new THREE.MeshStandardMaterial({ color: 0xa8dce6, roughness: .04, metalness: 0, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }), lueur: B({ color: new THREE.Color(.5, 2.4, 3.6) }), anneau: B({ color: new THREE.Color(1.2, 6, 9) }), nappe: B({ color: new THREE.Color(.35, 1.7, 2.6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), noir: B({ color: 0x040608, side: THREE.BackSide }), poutre: new THREE.MeshStandardMaterial({ color: 0x1b2024, roughness: .6, metalness: .5 }), neon: B({ color: new THREE.Color(5.5, 6.6, 7.4) }), fais: voile([.42, .60, .72], .075), holo: voile([.16, .62, 1], .55, 1), cab: voile([.30, 1.05, 1.5], 0, .7), ombre: B({ color: 0, transparent: true, depthWrite: false, opacity: .5, map: rond() }), pale: B({ color: 0x9aa4a8, transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide }) };
 }
 function rond() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 2, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(1, '#fff0'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 const mesh = (n, m, p) => { const q = new THREE.Mesh(typeof n === 'string' ? G[n] : n, m); if (p) p.add(q); return q; };
 const disque = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
 
+const BILLE = new THREE.SphereGeometry(.07, 14, 10);
 // ---- cabine et son morceau de salle ----
 class Cabine {
   constructor(p, k) {
     const g = this.g = new THREE.Group(); g.position.x = k * PAS; p.add(g); mesh('Cabine', M.s, g); mesh('LueurCabine', M.lueur, g); this.a = new THREE.Group(); g.add(this.a); mesh('Anneau', M.s, this.a); mesh('LueurAnneau', M.anneau, this.a);
-    this.d = ['G', 'D'].map((c, i) => { const q = new THREE.Group(); mesh('Porte' + c, M.s, q); mesh('Vitre' + c, M.verre, q).renderOrder = 4; g.add(q); return q; }); this.n = mesh(disque, M.nappe.clone(), g); this.n.scale.setScalar(1.0); this.f = mesh(new THREE.CylinderGeometry(1, 1, 1, 48, 1, true), M.nappe.clone(), g); this.c = mesh('Capsule', M.l, g); this.c.scale.setScalar(1 / K); this.c.position.y = PAD;
+    this.d = ['G', 'D'].map((c, i) => { const q = new THREE.Group(); mesh('Porte' + c, M.s, q); mesh('Vitre' + c, M.verre, q).renderOrder = 4; g.add(q); return q; }); this.n = mesh(disque, M.nappe.clone(), g); this.n.scale.setScalar(1.0); this.f = mesh(new THREE.CylinderGeometry(1, 1, 1, 48, 1, true), M.cab.clone(), g); this.f.renderOrder = 5; this.c = mesh('Plateau', M.h, g); this.c.scale.setScalar(1 / K); this.c.position.y = PAD;
     const o = this.o = mesh(disque, M.ombre, g); o.renderOrder = 1; const q = mesh(disque, M.ombre, g); q.scale.setScalar(2.3); q.position.y = .012;
   }
   tick(t) {
     const c = smooth(T.ferme, T.ferme + .65, t); this.d[0].rotation.y = rad(66) * (1 - c); this.d[1].rotation.y = -rad(66) * (1 - c);
-    const tr = smooth(T.tr0, T.tr1, t), u = clamp((t - T.rai) / (T.fin - T.rai), 0, 1), tri = 1 - Math.abs((u * 3) % 2 - 1), y = t < T.rai ? lerp(lerp(2.86, .30, smooth(T.ferme, T.tr0, t)), 2.86, tr) : lerp(2.86, .44, u >= 1 ? 1 : smooth(0, 1, tri)), on = Math.max(smooth(T.tr0 - .2, T.tr0, t) * (1 - smooth(T.tr1, T.tr1 + .3, t)), smooth(T.rai - .25, T.rai, t) * (1 - smooth(T.fin, T.fin + .25, t))); this.y = y; this.on = on; this.a.position.y = y; this.n.position.y = y; this.n.material.opacity = on * .34; this.f.position.y = (PAD + 3.06) / 2; this.f.scale.set(.93, 3.06 - PAD, .93); this.f.material.opacity = on * (.10 + .05 * Math.sin(t * 47)) * (t < T.rai - .3 ? .18 : 1); this.n.visible = this.f.visible = on > .01; this.c.visible = t < T.pose;
+    const tr = smooth(T.tr0, T.tr1, t), u = clamp((t - T.rai) / (T.fin - T.rai), 0, 1), tri = 1 - Math.abs((u * 3) % 2 - 1), y = t < T.rai ? lerp(lerp(2.86, .30, smooth(T.ferme, T.tr0, t)), 2.86, tr) : lerp(2.86, .44, u >= 1 ? 1 : smooth(0, 1, tri)), on = Math.max(smooth(T.tr0 - .2, T.tr0, t) * (1 - smooth(T.tr1, T.tr1 + .3, t)), smooth(T.rai - .25, T.rai, t) * (1 - smooth(T.fin, T.fin + .25, t))); this.y = y; this.on = on; this.a.position.y = y; this.n.position.y = y; this.n.material.opacity = on * .34; this.f.position.y = (PAD + 3.06) / 2; this.f.scale.set(.93, 3.06 - PAD, .93); this.f.material.uniforms.t.value = t * 4; this.f.material.uniforms.k.value = on * (.17 + .03 * Math.sin(t * 47)) * (t < T.rai - .3 ? .45 : 1); this.n.visible = this.f.visible = on > .01; this.c.visible = t < T.pose;
   }
 }
 // ---- hélicoptère jouet : le groupe est au crochet, la nacelle se balance dessous ----
 export class Heli {
   constructor(g, slot) {
-    let c = teinte.get(slot); if (!c) teinte.set(slot, c = M.S({ color: COLORS[slot] })); const G_ = this.g = new THREE.Group(), b = this.b = new THREE.Group(); G_.rotation.order = 'YXZ'; b.position.y = .1; G_.add(b); mesh('Coque', c, b); mesh('Heli', M.l, b); mesh('Bulle', M.bulle, b).renderOrder = 4; this.r = mesh('Rotor', M.l, b); this.r.position.set(0, 2.44, .1); this.q = mesh('RotorQ', M.l, b); this.q.position.set(.24, 1.62, 3.05); this.k = mesh('Cle', M.l, b); this.k.position.set(-.62, 1.3, .95); const d = mesh(disque, M.pale, b); d.position.set(0, 2.45, .1); d.scale.setScalar(2.7);
-    const s = this.s = new THREE.Group(); G_.add(s); this.ca = mesh('Cables', M.l, s); this.cp = mesh('Capsule', M.l, s); this.ca.position.y = this.cp.position.y = -HOOK; G_.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = true; }); mobile(G_); g.scene.add(G_); G_.visible = false; this.t = rnd(6);
+    const feu = M.feu[slot] ||= new THREE.MeshBasicMaterial({ color: new THREE.Color(COLORS[slot]).multiplyScalar(4), fog: false }); const G_ = this.g = new THREE.Group(), b = this.b = new THREE.Group(); G_.rotation.order = 'YXZ'; b.position.y = .1; G_.add(b); mesh('Helico', M.h, b); this.r = mesh('RotorM', M.h, b); this.r.position.set(0, 2.44, .1); this.q = mesh('RotorA', M.h, b); this.q.position.set(.24, 1.62, 3.05); for (const [x, y, z] of [[0, .40, -.35], [0, 2.60, 3.34]]) { const q = mesh(BILLE, feu, b); q.position.set(x, y, z); } const d = mesh(disque, M.pale, b); d.position.set(0, 2.45, .1); d.scale.setScalar(2.6);
+    const s = this.s = new THREE.Group(); G_.add(s); this.ca = mesh('Elingues', M.h, s); this.cp = mesh('Plateau', M.h, s); this.ca.position.y = this.cp.position.y = -HOOK; G_.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = true; }); mobile(G_); g.scene.add(G_); G_.visible = false; this.t = rnd(6);
   }
   at(p, y, pit = 0, rol = 0, sw = 0) { this.g.visible = true; this.g.position.copy(p); this.g.rotation.set(pit, y, rol); this.s.rotation.set(-pit + sw, 0, -rol + Math.sin(this.t * 2.3) * .03); }
-  tick(dt) { this.t += dt; this.r.rotation.y += dt * 31; this.q.rotation.x += dt * 44; this.k.rotation.x -= dt * 5; }
+  tick(dt) { this.t += dt; this.r.rotation.y += dt * 31; this.q.rotation.x += dt * 44; }
   pied(o = CAP) { this.g.updateMatrixWorld(true); return this.s.localToWorld(v3(0, -HOOK + o, 0)); }
   // il repart tout seul une fois son passager posé
   part(p, y, d) { this.p0 = p.clone(); this.y0 = y; this.d0 = d; this.t0 = 0; }
   fuit(dt) { this.tick(dt); const t = this.t0 += dt, a = Math.min(t, 1); this.at(this.p0.clone().addScaledVector(this.d0, 5 * t * t).add(v3(0, 4.5 * t * t + a * .6, 0)), this.y0, -.22 * a, 0, .12 * a); return t < 4 || !!this.remove(); }
   remove() { this.g.removeFromParent(); }
 }
+const FAIS = new THREE.CylinderGeometry(.75, 2.1, 5.3, 32, 1, true);
 function salle(n) {
-  const r = new THREE.Group(); r.scale.setScalar(K); for (let k = -4; k <= 4; k++) { const q = new THREE.Group(); q.position.x = k * PAS; mesh('Salle', M.s, q); mesh('LueurSalle', M.lueur, q); r.add(q); } const b = mesh(new THREE.BoxGeometry(60, 16, 26), M.noir, r); b.position.set(0, 7.8, -9.2); return r;
+  const r = new THREE.Group(); r.scale.setScalar(K); for (let k = -4; k <= 4; k++) { const q = new THREE.Group(); q.position.x = k * PAS; mesh('Salle', M.s, q); mesh('LueurSalle', M.lueur, q); r.add(q); } // l'autre moitié du hall, le plafond et ses poutres
+  for (let k = -4; k <= 4; k++) { const q = new THREE.Group(); q.position.set(k * PAS, 0, -12.8); q.rotation.y = Math.PI; mesh('Salle', M.s, q); mesh('LueurSalle', M.lueur, q); r.add(q); }
+  const po = new THREE.BoxGeometry(.28, .42, 20.2); for (let k = -4; k <= 4; k++) { const m = mesh(po, M.poutre, r); m.position.set((k + .5) * PAS, 6.35, -6.4); } const pl = mesh(new THREE.BoxGeometry(42, .2, 13.5), M.poutre, r); pl.position.set(0, 6.75, -10.2);
+  for (const [x, z] of [[-4.4, -9.4], [.45, -9.4], [5.3, -9.4], [-2.2, -4.2], [3.1, -4.2]]) { const n = mesh(new THREE.BoxGeometry(1.5, .07, .24), M.neon, r); n.position.set(x, 6.05, z); const f = mesh(FAIS, M.fais, r); f.position.set(x, 3.4, z); f.scale.set(1, 1, .55); f.renderOrder = 6; }
+  const b = mesh(new THREE.BoxGeometry(60, 20, 26), M.noir, r); b.position.set(0, 7.8, -7.2); solide(r); return r;
 }
 // préparation des images et des matières pendant le chargement : aucun accroc au début de la scène
-export function chauffe(g) { for (const m of [M.l.map, M.l.normalMap, M.l.roughnessMap]) g.r.initTexture(m); const r = salle(), c = new Cabine(r, 0), h = new Heli(g, 0); h.g.visible = true; g.scene.add(r); return () => { r.removeFromParent(); h.remove(); }; }
+export function chauffe(g) {
+  for (const m of [M.l, M.h].flatMap(m => [m.map, m.normalMap, m.roughnessMap])) g.r.initTexture(m); const r = salle(), c = new Cabine(r, 0), h = new Heli(g, 0), my = g.my; h.g.visible = true; g.scene.add(r); let m = null; if (my) { m = moderne(my, g.scene); m.g.visible = true; }
+  // les programmes de la salle éclairée, avec ses projecteurs et sans la map
+  const l = new Lumiere(g, r), f = () => g.r.compile(g.scene, g.cam); l.mettre(true); g.im ? g.im.avant(f) : f(); l.mettre(false); return () => { m?.remove(); r.removeFromParent(); h.remove(); };
+}
 
 export class Intro {
   constructor(g, histoire) {
@@ -56,19 +66,19 @@ export class Intro {
     const F = [...g.fighters.values()].filter(f => f.model).sort((a, c) => (c === my) - (a === my)); F.forEach((f, i) => {
       const k = i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) : 0, o = { f, k, s: f.model.s, b: f.p.clone(), y: f.yaw, c: Math.abs(k) < 3 ? new Cabine(r, k) : null, h: new Heli(g, f.slot), e: 0, m: null }; if (o.c) { o.m = moderne(f, g.scene); o.m.g.visible = false; } this.trajet(o, W); this.L.push(o); o.n = el('div', '', f.name); o.n.style.color = COLORS[f.slot]; $('intro').append(o.n);
     });
-    this.sk = el('p', '', ''); $('intro').append(this.sk); this.votes(0, 1); if (my.model) my.model.ghost(false); $('hud').classList.add('ent'); this.fg = g.scene.fog ? { ...g.scene.fog } : null; this.fl = g.flash.distance; this.brume(true);
+    this.sk = el('p', '', ''); $('intro').append(this.sk); this.votes(0, 1); if (my.model) my.model.ghost(false); $('hud').classList.add('ent'); this.fg = g.scene.fog ? { ...g.scene.fog } : null; this.fl = g.flash.distance; this.lu = new Lumiere(g, r); solide(r); for (const o of this.L) o.f.att = 'garde'; this.brume(true);
     this.et = el('q', 'st', ''); $('intro').append(this.et); if (histoire && g.mi) this.pro = new Prologue(g, this);
   }
   // faisceau de l'hologramme, au milieu de la salle
-  projecteur(q) { const a = mesh('Anneau', M.s, q), b = mesh('LueurAnneau', M.anneau, q), n = mesh(new THREE.CylinderGeometry(1.25, .8, 2.3, 48, 1, true), M.nappe.clone(), q); a.position.y = b.position.y = .12; n.position.y = 1.3; return n; }
-  holoTick(n, u) { n.material.opacity = .035 + .012 * Math.sin(u * 31) + .008 * Math.sin(u * 7.3); }
+  projecteur(q) { const a = mesh('Anneau', M.s, q), b = mesh('LueurAnneau', M.anneau, q), n = mesh(new THREE.CylinderGeometry(1.45, .98, 2.5, 64, 1, true), M.holo, q), d = mesh(new THREE.CylinderGeometry(1.2, 1.35, .5, 48), M.poutre, q); d.position.y = -.17; a.position.y = b.position.y = .16; n.position.y = 1.42; n.renderOrder = 5; solide(q); return n; }
+  holoTick(n, u) { const m = n.material.uniforms; m.t.value = u; m.k.value = .50 + .05 * Math.sin(u * 31) + .04 * Math.sin(u * 7.3); }
   // avant d'entrer : les soldats attendent devant l'hologramme
   poste(dt, lab) {
-    COUPE.value = -1e6; const r = this.r; for (const o of this.L) { const m = o.m, f = o.f; o.h.g.visible = false; if (f.model) f.model.g.visible = false; o.c?.tick(0); if (!m) continue; m.g.visible = lab; if (o.c) o.c.o.visible = false; if (!lab) continue; f.vis.copy(r.localToWorld(v3(o.k * 1.25 + .45, 0, -5.7 + Math.abs(o.k) * .25))); this.pose(o, m, dt, this.ry + o.k * -.12 + .05, v3(), K); }
+    COUPE.value = -1e6; const r = this.r; for (const o of this.L) { const m = o.m, f = o.f; o.h.g.visible = false; if (f.model) f.model.g.visible = false; o.c?.tick(0); if (!m) continue; m.g.visible = lab; if (o.c) o.c.o.visible = false; if (!lab) continue; f.att = o.k % 2 ? 'ecoute' : 'garde'; f.reg = [-.04, clamp(o.k * .16, -.5, .5)]; f.vis.copy(r.localToWorld(v3(o.k * 1.15 + .45, 0, -5.75 + Math.abs(o.k) * .32))); this.pose(o, m, dt, this.ry + o.k * .16 + .02, v3(), K); }
   }
-  pose(o, m, dt, yaw, vel, big) { const f = o.f, y0 = f.yaw, v0 = f.v.clone(), p0 = f.pitch; f.yaw = yaw; f.pitch = 0; f.v.copy(vel).multiplyScalar(m.s); f.grounded = true; m.pose(dt); m.g.scale.setScalar(m.s * big); f.yaw = y0; f.pitch = p0; f.v.copy(v0); m.g.updateMatrixWorld(true); }
+  pose(o, m, dt, yaw, vel, big) { const f = o.f, y0 = f.yaw, v0 = f.v.clone(), p0 = f.pitch; f.yaw = yaw; f.crouch = f.prone = 0; f.pitch = 0; f.v.copy(vel).multiplyScalar(m.s); f.grounded = true; m.pose(dt); m.g.scale.setScalar(m.s * big); f.yaw = y0; f.pitch = p0; f.v.copy(v0); m.g.updateMatrixWorld(true); }
   // dans la salle, pas de brouillard de la map
-  brume(on) { const f = this.g.scene.fog; if (!f || this.bon === on) return; this.bon = on; if ('density' in f) f.density = on ? 0 : this.fg.density; else { f.near = on ? 1e4 : this.fg.near; f.far = on ? 2e4 : this.fg.far; } }
+  brume(on) { this.lu.mettre(on); this.lu.tick(); const f = this.g.scene.fog; if (!f || this.bon === on) return; this.bon = on; if ('density' in f) f.density = on ? 0 : this.fg.density; else { f.near = on ? 1e4 : this.fg.near; f.far = on ? 2e4 : this.fg.far; } }
   votes(n, h) { const t = document.body.classList.contains('tactile') || 'ontouchstart' in window && matchMedia('(pointer:coarse)').matches ? 'Touche l\'écran pour passer' : 'Espace pour passer'; this.sk.textContent = n ? `${n} sur ${h} veulent passer` : t; }
   // point de dépose à ciel ouvert près du départ, puis la direction d'arrivée la plus dégagée
   trajet(o, W) {
@@ -80,11 +90,11 @@ export class Intro {
   }
   une(n, t, f) { if (this.t >= t && !this.done.has(n)) { this.done.add(n); if (this.t < t + .5) f(); } }
   tick(dt) {
-    const g = this.g, t = this.t = INTRO + R.COUNTDOWN - (g.cd - performance.now()) / 1000, r = this.r, lab = t < T.vol; if (t < 0 && this.pro) { this.pro.tick(dt, t); return; } if (this.pro) { this.pro.remove(); this.pro = null; } this.brume(lab); r.visible = lab;
+    const g = this.g, t = this.t = INTRO + R.COUNTDOWN - (g.cd - performance.now()) / 1000, r = this.r, lab = t < T.vol; if (t < 0 && this.pro) { this.pro.tick(dt, t); return; } if (this.pro) { this.pro.remove(); this.pro = null; } this.brume(lab); r.visible = lab; const at = lab ? t < T.in ? 'patrouille' : 'repos' : t < T.saut ? 'accroche' : 'patrouille'; for (const o of this.L) o.f.att = at;
     this.une('p', T.ferme, () => sfx.play('porte', -7)); this.une('q', T.tr0 - .1, () => sfx.play('scan', -7)); this.une('m', T.rai - .1, () => sfx.play('machine', -6)); this.une('h', T.macro - .1, () => sfx.play('helico', -9)); this.une('l', T.sol, () => sfx.play('land', -10)); this.une('s', T.saut, () => sfx.play('jump2', -12));
     if (this.t >= INTRO) { this.end(true); return; }
     // 1. le faisceau monte et change la chair en plastique ; 2. la figurine rétrécit
-    const y0 = this.L[0].c.y, dit = t < T.tr0 - .3 ? '' : t < T.tr1 + .7 ? 'Étape 1 : la chair devient du plastique' : t < T.rai - .3 ? '' : t < T.fin + .2 ? 'Étape 2 : de 1 m 80 à 9 millimètres' : ''; COUPE.value = t < T.tr0 ? -1e6 : t < T.tr1 ? r.localToWorld(v3(0, y0, 0)).y : 1e6; if (this.et.textContent !== dit) this.et.textContent = dit; this.et.style.opacity = dit ? 1 : 0;
+    const y0 = this.L[0].c.y, dit = t < T.tr0 - .3 ? '' : t < T.tr1 + .7 ? 'Conversion de la matière' : t < T.rai - .3 ? '' : t < T.fin + .2 ? 'Réduction : 1,80 m vers 9 mm' : ''; COUPE.value = t < T.tr0 ? -1e6 : t < T.tr1 ? r.localToWorld(v3(0, y0, 0)).y : 1e6; if (this.et.textContent !== dit) this.et.textContent = dit; this.et.style.opacity = dit ? 1 : 0;
     this.L.forEach((o, i) => {
       const f = o.f, m = f.model; if (!m) return; const w = t + o.e, c = o.c; o.h.tick(dt); if (lab) c?.tick(w); let big = 1, yaw = 0; const vis = v3(), vel = v3();
       if (lab) {
@@ -101,7 +111,7 @@ export class Intro {
         if (u > .86 && w < T.saut + 1) g.fx.a.emit(1, o.d.clone().add(v3(rnd(-1, 1), .1, rnd(-1, 1))), v3(rnd(-1, 1), .12, rnd(-1, 1)), SOUF);
         const j = clamp((w - T.saut) / o.lt, 0, 1); if (j <= 0) vis.copy(h.pied()); else { const a = o.d.clone().add(v3(0, CAP, 0)); vis.copy(a).lerp(o.b, j); vis.y += Math.sin(j * Math.PI) * (1.3 + a.distanceTo(o.b) * .12); f.grounded = j >= 1; if (j >= 1 && !o.ld) { o.ld = true; if (!i) sfx.play('land', -9); } } yaw = o.hy + Math.atan2(Math.sin(o.y - o.hy), Math.cos(o.y - o.hy)) * smooth(0, .8, j);
       }
-      f.vis.copy(vis); const y0 = f.yaw, v0 = f.v.clone(); f.yaw = yaw; f.v.copy(vel).multiplyScalar(o.s); if (lab) f.grounded = true; m.pose(dt); m.g.scale.setScalar(o.s * big); f.yaw = y0; f.v.copy(v0); m.g.visible = lab ? !!c && t > T.tr0 : true; m.g.updateMatrixWorld(true); o.v = vis;
+      f.vis.copy(vis); const y0 = f.yaw, v0 = f.v.clone(); f.crouch = f.prone = 0; f.yaw = yaw; f.v.copy(vel).multiplyScalar(o.s); if (lab) f.grounded = true; m.pose(dt); m.g.scale.setScalar(o.s * big); f.yaw = y0; f.v.copy(v0); m.g.visible = lab ? !!c && t > T.tr0 : true; m.g.updateMatrixWorld(true); o.v = vis;
       if (o.m) { const on = o.m.g.visible = lab && t < T.tr1, ha = y0 > PAD + 1.3; o.m.rig.visible = !ha; m.rig.visible = ha || t > T.tr1; if (on) { this.pose(o, o.m, dt, yaw, vel, K); if (t > T.tr0) { const u = v3(c.g.position.x + rnd(-.45, .45), y0, rnd(-.45, .45)); g.fx.b.emit(4, r.localToWorld(u), v3(0, .5, 0), ETI); } } }
       const q = vis.clone().add(v3(0, 2.15 * o.s * big, 0)).project(g.cam), on = c && t < T.fin && q.z < 1; o.n.style.opacity = on ? smooth(.1, .5, t) * (1 - smooth(T.ferme, T.tr0, t)) : 0; o.n.style.transform = `translate(${(q.x + 1) / 2 * innerWidth}px,${(1 - q.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
     });
@@ -122,6 +132,6 @@ export class Intro {
   }
   end(vol) {
     const g = this.g; if (g.intro !== this) return; g.intro = null; COUPE.value = 1e6; M.verre.opacity = .16; this.pro?.remove(); this.pro = null; this.brume(false); g.flash.distance = this.fl; g.flash.intensity = 0; this.r.removeFromParent(); if (!vol) g.fx?.clear();
-    for (const o of this.L) { const f = o.f; o.m?.remove(); if (f.model) f.model.rig.visible = true; if (vol && o.go) (g.vols ||= []).push(o.h); else o.h.remove(); f.grounded = true; if (f.alive) f.vis.copy(f.p); if (f.model) { f.model.g.visible = true; f.model.g.scale.setScalar(o.s); if (f === g.my) f.model.ghost(true); } } $('intro').textContent = ''; $('hud').classList.remove('ent');
+    for (const o of this.L) { const f = o.f; o.m?.remove(); f.att = f.reg = undefined; if (f.model) f.model.rig.visible = true; if (vol && o.go) (g.vols ||= []).push(o.h); else o.h.remove(); f.grounded = true; if (f.alive) f.vis.copy(f.p); if (f.model) { f.model.g.visible = true; f.model.g.scale.setScalar(o.s); if (f === g.my) f.model.ghost(true); } } $('intro').textContent = ''; $('hud').classList.remove('ent');
   }
 }

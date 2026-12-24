@@ -31,10 +31,12 @@ function wingTex(kind) {
 }
 function wingGeo(l, w, y0) { const g = new THREE.PlaneGeometry(1, 1, 8, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) + .5, v = .5 - p.getY(i); p.setXYZ(i, u * l, Math.sin(u * 3) * l * .03 - v * v * w * .12, (v - y0) * w); } g.computeVertexNormals(); return g; }
 let loadP = null;
+// hologramme du briefing : une teinte d'instance très forte (jamais atteinte en jeu) change la bête en image lumineuse
+export const holo = (m, tj) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `${tj ? '{' : 'if(vColor.b>20.){'}float hf=pow(1.-abs(dot(normal,normalize(vViewPosition))),1.7),hl=fract(gl_FragCoord.y*.17);if(hl<.22)discard;outgoingLight=vec3(.05,.42,.85)*(.10+2.1*hf)+vec3(.02,.10,.18);}\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'holo' + !!tj; return m; };
 export const loadBugs = () => loadP ||= Promise.all(SP.map(async n => {
   const T = (k, s) => { const t = texl.load(`assets/bugs/${n}_${k}.webp`); t.flipY = false; if (s) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   const s = (await colis(`assets/bugs/${n}.bin`)).scene, orm = T('orm'), o = { map: T('albedo', true), normalMap: T('normal'), roughnessMap: orm, aoMap: orm, roughness: 1, metalness: 0 }; s.updateMatrixWorld(true);
-  const m = n === 'cafard' || n === 'fourmi' ? new THREE.MeshPhysicalMaterial({ ...o, clearcoat: n === 'cafard' ? .55 : .3, clearcoatRoughness: .22 }) : new THREE.MeshStandardMaterial(o); const g = G[n] = { m, parts: {} };
+  const m = n === 'cafard' || n === 'fourmi' ? new THREE.MeshPhysicalMaterial({ ...o, clearcoat: n === 'cafard' ? .55 : .3, clearcoatRoughness: .22 }) : new THREE.MeshStandardMaterial(o); holo(m); const g = G[n] = { m, parts: {} };
   s.traverse(q => { if (q.isMesh) { q.geometry.applyMatrix4(q.matrixWorld); g.parts[q.name] = q.geometry; } });
   if (n === 'guepe' || n === 'cafard') { const w = new THREE.MeshPhysicalMaterial({ map: wingTex(n), transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: .22, metalness: 0, iridescence: .9, iridescenceIOR: 1.5, iridescenceThicknessRange: [180, 420] }); g.wm = w; if (n === 'guepe') { g.parts.aile = wingGeo(2.5, 1.0, .25); g.parts.ailb = wingGeo(1.7, .8, .25); } else g.parts.aile = wingGeo(5.2, 3.6, .16); }
 }));
