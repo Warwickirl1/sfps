@@ -1,33 +1,12 @@
-// Armes-jouets : pistolet, revolver, mitrailleuse et cure-dent, fabriquées en blocs de plastique. Même repère que le fusil : canon vers -Z, poignée près de l'origine.
+// Pistolet, revolver, mitrailleuse et cure-dent : pièces taillées par tools/poing.py. Même repère que le fusil : canon vers -Z, poignée près de l'origine.
 import * as THREE from 'three';
 import { v3 } from './core.js';
-import { bx, cy, tor, fuse, PLAST } from './classes.js';
-const O = '#4b5056', B = '#33373b', D = '#1e2124', W = '#ded8c8', R = '#8f3a2c', Y = '#a98a45', G = '#596248', S = '#a7acb0', N = '#5e3d28';
-const at = (g, rx, x, y, z) => { g.rotateX(rx); g.translate(x, y, z); return g; };
 const DEF = [
-  { // Pistolet
-    body: () => [bx(.034, .03, .20, 0, .018, -.035, B, .006), at(bx(.032, .115, .052, 0, 0, 0, B, .008), -.28, 0, -.045, .055), bx(.012, .008, .06, 0, -.03, .0, B, .003), bx(.012, .034, .008, 0, -.014, -.032, B, .003)],
-    mag: () => [at(bx(.024, .075, .038, 0, 0, 0, D, .004), -.28, 0, -.075, .064)], m0: v3(),
-    bolt: () => [bx(.038, .034, .215, 0, .05, -.045, O, .008), cy(.010, .010, .02, 0, .05, -.158, D, 'z', 12), bx(.008, .012, .01, 0, .072, -.14, W, .002), bx(.022, .012, .012, 0, .072, .05, D, .002), ...[.02, .035, .05].map(z => bx(.041, .022, .005, 0, .05, z, D, .001))],
-    muzzle: v3(0, .05, -.17), sight: v3(0, .080, .05), eject: v3(.02, .055, -.02), grip: v3(.012, -.055, .245)
-  },
-  { // Revolver
-    body: () => [bx(.034, .05, .12, 0, .025, -.03, S, .008), cy(.0145, .0145, .20, 0, .05, -.18, S, 'z', 14), bx(.012, .022, .19, 0, .026, -.175, S, .004), bx(.007, .016, .012, 0, .070, -.27, R, .002), bx(.022, .014, .014, 0, .064, .02, D, .002), at(bx(.034, .13, .05, 0, 0, 0, N, .014), -.42, 0, -.05, .065), bx(.012, .008, .055, 0, -.032, -.005, S, .003), bx(.012, .034, .008, 0, -.016, -.034, S, .003)],
-    mag: () => [cy(.034, .034, .062, 0, .036, -.045, '#83888d', 'z', 6), cy(.012, .012, .068, 0, .036, -.045, D, 'z', 10)], m0: v3(),
-    bolt: () => [at(bx(.010, .035, .012, 0, 0, 0, D, .003), -.5, 0, .068, .042)],
-    muzzle: v3(0, .05, -.29), sight: v3(0, .080, .02), eject: v3(.03, .04, -.04), grip: v3(.012, -.055, .245)
-  },
-  { // Mitrailleuse
-    body: () => [bx(.06, .075, .34, 0, .03, -.08, G, .012), bx(.045, .05, .20, 0, .02, .19, G, .012), bx(.05, .12, .03, 0, .005, .30, D, .01), at(bx(.034, .11, .05, 0, 0, 0, D, .01), -.25, 0, -.055, .068), cy(.018, .018, .30, 0, .045, -.38, D, 'z', 14), cy(.027, .027, .09, 0, .045, -.50, Y, 'z', 14), ...[-.30, -.34, -.38, -.42].map(z => tor(.021, .005, 0, .045, z, S, 'z')), bx(.012, .034, .012, 0, .083, -.44, Y, .003), bx(.03, .02, .016, 0, .083, .02, D, .003), at(cy(.006, .006, .16, 0, -.08, 0, S, 'y', 8), .5, .03, .03, -.42), at(cy(.006, .006, .16, 0, -.08, 0, S, 'y', 8), .5, -.03, .03, -.42), bx(.014, .008, .06, 0, -.034, .0, D, .003), bx(.05, .02, .14, 0, .0, -.31, G, .006)],
-    mag: () => [cy(.07, .07, .07, 0, -.06, -.12, Y, 'x', 22), cy(.045, .045, .078, 0, -.06, -.12, D, 'x', 18), bx(.03, .05, .05, 0, -.0, -.12, D, .006)], m0: v3(),
-    bolt: () => [bx(.03, .014, .02, .042, .045, -.02, S, .004)],
-    muzzle: v3(0, .045, -.55), sight: v3(0, .100, .02), eject: v3(.035, .04, -.05), grip: v3(0, -.005, -.02)
-  },
-  { // Cure-dent : le duel final du Gun Game
-    body: () => [cy(.004, .013, .30, 0, .01, -.62, '#e9c98f', 'z', 10), cy(.013, .013, .72, 0, .01, -.11, '#e3bd7c', 'z', 10), cy(.004, .013, .14, 0, .01, .32, '#d9b06c', 'z', 10).rotateX(0), ...[-.02, .0, .02].map(z => tor(.013, .003, 0, .01, .12 + z, R, 'z')), cy(.017, .017, .09, 0, .01, .02, R, 'z', 12), cy(.016, .016, .07, 0, .01, -.24, B, 'z', 12)],
-    mag: () => [bx(.001, .001, .001, 0, 0, 0, D, .0001)], m0: v3(), bolt: () => [bx(.001, .001, .001, 0, 0, 0, D, .0001)],
-    muzzle: v3(0, .01, -.77), sight: v3(0, .11, 0), eject: v3(0, 0, 0), grip: v3(0, -.01, .02)
-  }
+  { n: 'Pistolet', muzzle: v3(0, .052, -.17), sight: v3(0, .080, .05), eject: v3(.02, .058, -.033), grip: v3(.012, -.055, .245) },
+  { n: 'Revolver', muzzle: v3(0, .05, -.29), sight: v3(0, .080, .02), eject: v3(.03, .04, -.04), grip: v3(.012, -.055, .245) },
+  { n: 'Mitrailleuse', muzzle: v3(0, .047, -.56), sight: v3(0, .100, .02), eject: v3(.035, .043, -.056), grip: v3(0, -.005, -.02) },
+  { n: 'Curedent', muzzle: v3(0, .01, -.77), sight: v3(0, .11, 0), eject: v3(0, 0, 0), grip: v3(0, -.01, .02) }   // le duel final du Gun Game
 ];
-let geo = null;
-export function toySets(fp) { geo ||= DEF.map(d => Object.fromEntries(['body', 'mag', 'bolt'].map(k => [k, fuse(d[k]())]))); return DEF.map((d, i) => { const m = k => { const o = new THREE.Mesh(geo[i][k], PLAST); o.castShadow = o.receiveShadow = !fp; o.frustumCulled = !fp; return o; }; return { body: m('body'), mag: m('mag'), bolt: m('bolt'), m0: v3(), b0: v3(), muzzle: d.muzzle.clone(), sight: d.sight.clone(), eject: d.eject.clone(), grip: d.grip.clone() }; }); }
+export function toySets(fp, root, mat) {
+  return DEF.map(d => { const m = k => { const s = root.getObjectByName(d.n + k + (fp ? '' : 'Lo')); if (!s) return new THREE.Object3D(); const o = new THREE.Mesh((s.isMesh ? s : s.children[0]).geometry, mat); o.castShadow = o.receiveShadow = !fp; o.frustumCulled = !fp; return o; }; return { body: m('Corps'), mag: m('Chargeur'), bolt: m('Culasse'), m0: v3(), b0: v3(), muzzle: d.muzzle.clone(), sight: d.sight.clone(), eject: d.eject.clone(), grip: d.grip.clone() }; });
+}

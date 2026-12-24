@@ -35,19 +35,25 @@ export function cire(o = {}, lum = true, carte = null) {
   };
   m.customProgramCacheKey = () => 'cire' + lum + !!carte; return m;
 }
-// métal anodisé du viseur ; _lum : creux, matière (0 métal, moitié gomme, 1 marque blanche), arêtes
+// armes taillées dans Blender ; _lum : creux, numéro de matière sur 10, arêtes usées
 export function metal() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .5, metalness: 1 });
   m.onBeforeCompile = s => {
-    VERT(s); s.fragmentShader = NOISE + s.fragmentShader
+    VERT(s); s.fragmentShader = NOISE + `// couleur et rugosité, puis métal, usure des arêtes et grain
+const vec4 MC[10]=vec4[10](vec4(.060,.062,.066,.46),vec4(.014,.014,.014,.82),vec4(.62,.62,.62,.7),vec4(.030,.031,.032,.62),vec4(.36,.365,.37,.30),vec4(.105,.042,.018,.42),vec4(.62,.40,.14,.30),vec4(.082,.088,.046,.58),vec4(.36,.030,.018,.5),vec4(.52,.33,.15,.55));
+const vec3 MD[10]=vec3[10](vec3(.72,1.,0.),vec3(0.,0.,.4),vec3(0.,0.,0.),vec3(0.,.12,1.),vec3(1.,.5,0.),vec3(0.,.25,0.),vec3(1.,.4,0.),vec3(.15,1.,.35),vec3(0.,.1,.3),vec3(0.,.1,0.));
+` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
- float ao=pow(vLu.x,2.2),ar=pow(vLu.z,2.2),go=step(.4,vLu.y)*step(vLu.y,.9),bl=step(.9,vLu.y),nz=n3(vOb*160.),nf=n3(vOb*900.);
- float use=smoothstep(.30,.75,ar)*smoothstep(.42,.72,nz*.7+nf*.4)*(1.-go)*(1.-bl);
- diffuseColor.rgb=mix(mix(mix(vec3(.060,.062,.066)*(.85+.3*nz),vec3(.42,.41,.39),use*.8),vec3(.014),go),vec3(.62),bl)*mix(.35,1.,ao);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(mix(.46+(nz-.5)*.14+(nf-.5)*.08-use*.14,.82,max(go,bl)),.05,1.);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor=mix(.72,0.,max(go,bl));')
+ int mi=clamp(int(pow(vLu.y,2.2)*10.+.5),0,9); vec4 mc=MC[mi]; vec3 md=MD[mi];
+ float ao=pow(vLu.x,2.2),ar=pow(vLu.z,2.2),nz=n3(vOb*160.),nf=n3(vOb*900.),bois=float(mi==5||mi==9);
+ float use=smoothstep(.30,.75,ar)*smoothstep(.42,.72,nz*.7+nf*.4)*md.y;
+ float ve=mi==9?n3(vec3(vOb.xy*620.,vOb.z*5.))*.6+n3(vec3(vOb.xy*1500.,vOb.z*11.))*.4:n3(vec3(vOb.x*330.,vOb.y*210.,vOb.z*26.)+n3(vOb*30.)*2.2);
+ vec3 mcol=mc.rgb*(.86+.28*nz); mcol=mix(mcol,mc.rgb*(mi==9?mix(.72,1.2,ve):mix(.42,1.45,smoothstep(.2,.8,ve))),bois);
+ diffuseColor.rgb=mix(mcol,mi==5||mi==9?mc.rgb*1.7:vec3(.42,.41,.39),use*.8)*mix(.35,1.,ao);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(mc.a+(nz-.5)*.14+(nf-.5)*.08-use*.14+(1.-ao)*.12+bois*(.5-ve)*.25,.05,1.);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor=mix(md.x,.85,use*step(.5,md.y));')
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance*=mix(.3,1.,ao); radiance*=mix(.12,1.,ao);')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+normalMatrix*gn(vOb*700.)*.02);');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+normalMatrix*(gn(vOb*700.)*.02+gn(vOb*1500.)*.16*md.z));');
   };
   m.customProgramCacheKey = () => 'viseur'; return m;
 }
