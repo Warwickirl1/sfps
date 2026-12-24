@@ -161,8 +161,9 @@ export class Mission {
   entry(far = 15) { const W = this.w; this.rim ||= W.goodL.filter(i => { const p = W.pos(i); return !W.inside(p.x, p.z, 4) && p.y < 7; }); const P = this.players(true).map(f => f.p), big = Math.max(...W.goodL.filter((_, i) => i % 50 === 0).map(i => Math.abs(W.pos(i).x))) > 40, L = !big && this.rim.length > 8 ? this.rim : W.goodL; let best = null, bs = -1e9; for (let i = 0; i < (big ? 220 : 40); i++) { const p = W.pos(pick(L)), d = Math.min(200, ...P.map(q => q.distanceTo(p))), s = Math.min(d, far + 6) - Math.max(d - 32, 0) + rnd(9); if (s > bs) { bs = s; best = p; } } return best; }
   // embuscade : ça sort de terre dans le dos du joueur
   surprise(f) { const W = this.w, a = f.yaw + rnd(-1, 1), c = W.cell(f.p.clone().add(v3(Math.sin(a) * 7, 0, Math.cos(a) * 7)), true); return c >= 0 ? W.pos(c) : W.autour(f.p, 6, 10); }
+  // les deux premières vagues sont plus légères : on n'a encore que le pistolet
   next() {
-    const w = this.M.waves[++this.wv], k = this.D.n * (w.boss ? 1 + .5 * (this.nj() - 1) : this.nj()); this.queue = []; for (const t in w.o) for (let i = 0; i < Math.max(1, Math.round(w.o[t] * k)); i++) this.queue.push(t); this.queue.sort(() => rnd() - .5); if (w.boss) this.queue.unshift(...w.boss);
+    const w = this.M.waves[++this.wv], k = this.D.n * ([.6, .8][this.wv] || 1) * (w.boss ? 1 + .5 * (this.nj() - 1) : this.nj()); this.queue = []; for (const t in w.o) for (let i = 0; i < Math.max(1, Math.round(w.o[t] * k)); i++) this.queue.push(t); this.queue.sort(() => rnd() - .5); if (w.boss) this.queue.unshift(...w.boss);
     this.ents = Array.from({ length: Math.min(1 + this.wv, 3) }, () => this.entry()); this.state = 'fight'; this.qt = w.boss ? 2.2 : 1; this.adds = 0; this.tot = this.queue.length;
     this.send({ t: 'mw', w: this.wv, n: this.tot });
   }
@@ -182,7 +183,7 @@ export class Mission {
       const w = this.M.waves[this.wv], boss = [...this.bugs.values()].some(b => b.T.boss) || this.queue.some(t => TYPES[t].boss);
       if (w.boss ? !boss : !this.queue.length && !this.bugs.size) {
         this.queue = []; for (const b of [...this.bugs.values()]) this.slay(b, null, v3(rnd(-1, 1), 1, rnd(-1, 1)));
-        if (this.wv + 1 >= this.M.waves.length) this.finish(true); else { this.state = 'pause'; this.t = PAUSE; this.eco.bonus(60 + 20 * this.wv); this.send({ t: 'mp', s: PAUSE }); setTimeout(() => this.eco.permis() && this.eco.bots(), 2500); for (const f of this.players(true)) if (!f.alive) f.back = performance.now() + 1200; else if (f.hp < f.max) this.send({ t: 'mh', id: f.id, hp: Math.min(f.max, f.hp + 40), a: Math.min(40, f.max - f.hp) }); }
+        if (this.wv + 1 >= this.M.waves.length) this.finish(true); else { this.state = 'pause'; this.t = PAUSE; this.eco.bonus(130 + 15 * this.wv); this.send({ t: 'mp', s: PAUSE }); setTimeout(() => this.eco.permis() && this.eco.bots(), 2500); for (const f of this.players(true)) if (!f.alive) f.back = performance.now() + 1200; else if (f.hp < f.max) this.send({ t: 'mh', id: f.id, hp: Math.min(f.max, f.hp + 40), a: Math.min(40, f.max - f.hp) }); }
       }
       this.fin = !this.queue.length && this.bugs.size < 4 ? (this.fin || 0) + dt : 0; if (this.fin > 16) { this.fin = 12.1; for (const b of this.bugs.values()) if (!b.T.boss && !b.air && (this.near(b.b)?.p.distanceTo(b.b) || 0) > 14) this.relocate(b); } // les derniers viennent au contact au lieu de se cacher
       const l = this.queue.length + this.bugs.size; if (l !== this.sentL && (this.lt = (this.lt || 0) - dt) <= 0) { this.lt = .25; this.sentL = l; this.send({ t: 'ml', l }); }

@@ -14,7 +14,7 @@ export class Fighter {
   arm(i) { if (i === this.w || !WEAPONS[i]) return; const o = this.kind === 'remote' ? undefined : this.g.only?.(this); if (o !== undefined && o !== i) return; this.lw = this.w; this.w = i; this.sw = R.SWAP; this.reload = -1; this.spray = 0; this.cd = Math.max(this.cd, 0); this.ads = Math.min(this.ads, .3); this.model?.rig.setW(i); this.view?.rig.setW(i); if (this.kind === 'local') { sfx.play('swap', -12, .05); this.g.armed?.(); } }
   // set choisi : pris en main à la prochaine apparition
   setKit(k) { this.next = okKit(k); if (!this.alive) this.takeKit(); }
-  takeKit() { if (this.next) { this.kit = this.next; this.next = null; } const eco = this.g.mi?.eco; if (eco) this.kit = eco.kit(this, this.kit); this.cl = this.kit.c; this.gun0(); this.view?.body(this.cl); this.view?.rig.setKit(this.kit); this.view?.rig.setW(this.w); }
+  takeKit() { if (this.next) { this.kit = this.next; this.next = null; } const eco = this.g.mi?.eco; if (eco) { this.kit = eco.kit(this, this.kit); eco.secours(this); } this.cl = this.kit.c; this.gun0(); this.view?.body(this.cl); this.view?.rig.setKit(this.kit); this.view?.rig.setW(this.w); }
   // arme en main au départ : celle du set, ou celle du palier en Gun Game
   gun0() { const o = this.g.only?.(this); this.w = o ?? this.kit.g[0]; this.lw = o ?? this.kit.g[1]; }
   place(p, yaw) {

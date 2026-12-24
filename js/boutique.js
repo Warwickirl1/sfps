@@ -20,6 +20,8 @@ export class Boutique {
     if (!f.res) { f.res = WEAPONS.map(() => 0); f.res[4] = 60; f.g3 = [...DEPART]; f.or = 0; f.deg = 0; }
     return { c: base.c, g: f.g3, s: f.g3.map(i => { const k = base.g.indexOf(i); return k < 0 ? 'origine' : base.s[k]; }) };
   }
+  // on ne revient jamais au combat les poches vides
+  secours(f) { for (const i of f.g3) if (RAYON[i]) f.res[i] = Math.max(f.res[i], RAYON[i][1] * 2); }
   // ---------- hôte ----------
   etat(f, a) { return { t: 'mb', id: f.id, g: f.g3, or: f.or, d: f.deg, a }; }
   paye(f, n) { f.or += n; return f.or; }
