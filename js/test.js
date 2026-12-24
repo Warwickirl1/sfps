@@ -32,7 +32,7 @@ export async function run(G, ui) {
   if (Q.has('leave')) setTimeout(() => { tlog('JE PARS'); G.net.close(); }, +Q.get('leave') * 1000);
   // banc d'essai : durée réelle d'une image, carte graphique comprise, sans la limite de l'écran
   if (Q.has('banc')) { while (G.phase !== 'play') await wait(100); await wait(1500); const gl = G.r.getContext(), px = new Uint8Array(4), raf = window.requestAnimationFrame, f = G.my, T = [], C = []; window.requestAnimationFrame = () => 0; let tri = 0, dc = 0; const ren = G.r.render; G.r.render = function (s, c) { ren.call(G.r, s, c); tri += G.r.info.render.triangles; dc += G.r.info.render.calls; }; f.hp = 1e6; G.adapt = () => {}; G.pr = G.maxPr; G.size(); { const t = {}; for (const o of G.scene.children) { let k = 0; o.traverseVisible(m => { if (m.isMesh) k += (m.geometry.index?.count || m.geometry.attributes.position.count) / 3 * (m.count || 1); }); if (k > 500) t[o.type + (o.children.length || '')] = (t[o.type + (o.children.length || '')] || 0) + k; } tlog('POIDS', JSON.stringify(t)); }
-    const P = [...G.world.spawns, [v3(0, .3, 0), 0], [v3(0, .3, 0), 1.6], [v3(0, .3, 0), 3.1], [v3(0, .3, 0), 4.7]], md = L => L.sort((a, b) => a - b)[L.length >> 1], p95 = L => L[L.length * .95 | 0]; let now = performance.now();
+    const P = [...G.world.spawns.slice(0, Q.has('detail') ? 8 : 2), [v3(0, .3, 0), 0], [v3(0, .3, 0), 1.6], [v3(0, .3, 0), 3.1], [v3(0, .3, 0), 4.7]], md = L => L.sort((a, b) => a - b)[L.length >> 1], p95 = L => L[L.length * .95 | 0]; let now = performance.now();
     const run = async (nom, on, off) => { on?.(); T.length = C.length = 0; tri = dc = 0; let k = 0; for (const [p, y] of P) { f.p.copy(p); f.pp.copy(p); f.yaw = y; f.pitch = -.05; for (let i = 0; i < 4; i++) { const N = 12, a = performance.now(); for (let j = 0; j < N; j++) { now += 16.7; k++; G.frame(now); } const b = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const c = performance.now(); if (i) { T.push((c - a) / N); C.push((b - a) / N); } await wait(0); } } tlog('BANC', Q.get('tag'), nom.padEnd(22), 'image', md(T).toFixed(2), 'ms, 95 %', p95(T).toFixed(2), 'processeur', md(C).toFixed(2), 'triangles', Math.round(tri / k), 'appels', Math.round(dc / k), gl.drawingBufferWidth + 'x' + gl.drawingBufferHeight); off?.(); };
     await run('chauffe'); await run('base'); const S = G.scene, V = G.view;
     if (Q.has('detail')) {
@@ -48,7 +48,7 @@ export async function run(G, ui) {
       await run('sans reflets', () => { S.environment = null; }, () => { S.environment = G.world.hdr; });
       await run('base encore');
     }
-    tlog('BANC FIN'); window.requestAnimationFrame = raf; return; }
+    tlog('BANC FIN'); window.BANCFIN = 1; window.requestAnimationFrame = raf; return; }
   const S = +(Q.get('shots') || 0), E = +(Q.get('every') || 2) * 1000; await wait(+(Q.get('first') || 1) * 1000);
   const st = () => tlog('ETAT', G.phase, 'lobby ' + (G.lob?.pl.map(p => p.n).join(',') || '-'), 'erreur:' + document.getElementById('err').textContent, G.fps + ' i/s', 'def', G.pr.toFixed(2), 'tri', G.r.info.render.triangles, [...G.fighters.values()].map(f => `${f.name} a${f.w} ${f.kills}/${f.deaths} pv${f.hp} ${f.p.toArray().map(x => x.toFixed(1))}`).join(' | '), 'bloqués ' + (G.world.blocked || 0), G.net.role === 'client' ? Math.round(G.net.ping) + ' ms' : '');
   for (let i = 0; i < S; i++) { await shot(G, (Q.get('tag') || 's') + '_' + String(i).padStart(2, '0')); st(); await wait(E); } if (!S) setInterval(st, 4000);
