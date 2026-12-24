@@ -1,7 +1,7 @@
 // Écran « Armes et skins » : quatre sets de deux armes, un skin par arme, et l'arme choisie qui tourne à l'écran.
 import * as THREE from 'three';
 import { WEAPONS, lerp, damp, v3 } from './core.js';
-import { GunRig } from './actors.js'; import { SKINS, kits, saveKits, art } from './skins.js';
+import { GunRig, armes, armesPretes } from './actors.js'; import { SKINS, kits, saveKits, art } from './skins.js';
 const $ = i => document.getElementById(i), btn = (on, f, ...kids) => { const b = document.createElement('button'); b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); b.append(...kids); b.onclick = f; return b; };
 const tx = (t, s) => { const e = document.createElement(t); e.textContent = s; return e; };
 let G, slot = 0, pv = null, drag = null;
@@ -31,6 +31,7 @@ export function initKits(g) { G = g; $('ongp').onclick = () => onglet('p'); $('o
 let fond; const studio = () => { if (fond) return fond; const c = document.createElement('canvas'); c.width = 1024; c.height = 576; const x = c.getContext('2d'), d = x.createRadialGradient(680, 250, 20, 680, 270, 620); d.addColorStop(0, '#6d7069'); d.addColorStop(.35, '#474a45'); d.addColorStop(.7, '#232623'); d.addColorStop(1, '#111311'); x.fillStyle = d; x.fillRect(0, 0, 1024, 576); const i = x.getImageData(0, 0, 1024, 576), q = i.data; for (let k = 0; k < q.length; k += 4) { const n = (Math.random() - .5) * 3; q[k] += n; q[k + 1] += n; q[k + 2] += n; } x.putImageData(i, 0, 0); fond = new THREE.CanvasTexture(c); fond.colorSpace = THREE.SRGBColorSpace; return fond; };
 export function drawPreview(g, dt) {
   if (!pv) {
+    if (!armesPretes()) { armes().catch(() => {}); return; }   // les armes vues de près finissent d'arriver : la figurine reste à l'écran
     const scene = new THREE.Scene(), rig = new GunRig(true, 0), cam = new THREE.PerspectiveCamera(30, 1, .05, 10), key = new THREE.DirectionalLight(0xfff1dc, 3.4), rim = new THREE.DirectionalLight(0xbfd6ff, 4.2), piv = new THREE.Group(); key.position.set(.6, 1.2, 1.5); rim.position.set(-1.2, .8, -1.4);
     for (const h of [rig.hl, rig.hr]) h.visible = false; piv.add(rig); scene.add(piv, key, rim); pv = { scene, rig, cam, piv, a: 0, t: 0, hold: 0 }; showKits();
   }

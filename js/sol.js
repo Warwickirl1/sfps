@@ -1,6 +1,6 @@
 // Débris au sol : copeaux d'écorce, mottes, brindilles et cailloux sculptés (tools/debris.py), posés un par un. Purement visuel, sans collision.
 // Chaque morceau ne pèse que 48 octets : sa forme est lue dans une image de nombres (uFo), en trois niveaux de détail.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { fine, poser } from './world.js';
 import { NOIR, PLANCHER } from './world.js'; import { tlog } from './core.js'; import { FIXE } from './ombres.js';
 const PAS = 12, NF = 17; let FORMES = null, TX = null, uFo = null, BASE = null;
 // un jeu par matière. Forme : part, tailles (mini, maxi), teintes (extrêmes), gris moyen de la texture, tailles des formes détaillée et moyenne, penchant
@@ -12,13 +12,14 @@ const G1 = .42, G2 = .72, JEUX = {
   epices: { loin: 26, t: [['motte', .40, .012, .060, [.035, .028, .022], [.16, .12, .085], G1, .045, .026, 1], ['ecorce', .26, .03, .13, [.05, .13, .025], [.15, .30, .06], G1, .08, .045, .9], ['sable', .34, .010, .032, [.82, .80, .77], [.95, .94, .92], G2, .045, .016, 1]] },
   poussiere: { loin: 26, t: [['sable', .40, .010, .045, [.40, .36, .30], [.75, .70, .62], G2, .06, .022, 1], ['brin', .38, .07, .34, [.25, .27, .32], [.70, .66, .62], G1, .40, .16, .5], ['motte', .22, .015, .060, [.30, .26, .22], [.58, .52, .45], G1, .08, .030, 1]] } };
 const amas_ = (v, k) => { const t = Math.min(1, Math.max(0, (v - .42) / .3)); return 1 - k + k * t * t * (3 - 2 * t); };
-export async function formes() {
-  if (FORMES) return; const j = await (await fetch('assets/models/debris.json')).json(), F = {}, mx = [0, 0, 0], rg = [0, 0, 0]; for (const f of j) mx[f.l] = Math.max(mx[f.l], f.i.length);
+let FIN; export const formesFines = () => FIN ||= Promise.all(TX.map(async (t, i) => poser([t], await fine(`assets/tex/debris_${['albedo', 'normal'][i]}.webp`))));
+export async function formes(vite) {
+  if (FORMES) return vite ? 0 : formesFines(); const j = await (await fetch('assets/models/debris.json')).json(), F = {}, mx = [0, 0, 0], rg = [0, 0, 0]; for (const f of j) mx[f.l] = Math.max(mx[f.l], f.i.length);
   const L = mx[0], H = NF * 6, D = new Float32Array(L * H * 4);
   for (const f of j) { const k = rg[f.l]++, y = (f.l * NF + k) * 2; if (!f.l) { let b = 0; for (let i = 1; i < f.p.length; i += 3) b = Math.min(b, f.p[i]); (F[f.t] ||= []).push([k, -b]); } for (let v = 0; v < L; v++) { const i = f.i[v] ?? f.i[0], A = (y * L + v) * 4, B = A + L * 4; for (let z = 0; z < 3; z++) { D[A + z] = f.p[i * 3 + z]; D[B + z] = f.n[i * 3 + z]; } D[A + 3] = f.u[i * 2]; D[B + 3] = f.u[i * 2 + 1]; } }
   const t = new THREE.DataTexture(D, L, H, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; uFo = { value: t };
   BASE = mx.map((n, l) => Float32Array.from({ length: n * 3 }, (_, i) => i % 3 ? i % 3 > 1 ? 0 : l * NF : i / 3));
-  const T = new THREE.TextureLoader(); TX = await Promise.all(['albedo', 'normal'].map(k => T.loadAsync(`assets/tex/debris_${k}.webp`))); TX[0].colorSpace = THREE.SRGBColorSpace; for (const t of TX) { t.flipY = false; t.anisotropy = 4; } FORMES = F;
+  const T = new THREE.TextureLoader(); TX = await Promise.all(['albedo', 'normal'].map(k => T.loadAsync(`assets/${vite ? 'petit' : 'tex'}/debris_${k}.webp`))); TX[0].colorSpace = THREE.SRGBColorSpace; for (const t of TX) { t.flipY = false; t.anisotropy = 4; } if (!vite) FIN = Promise.resolve(); FORMES = F;
 }
 const LIRE = `#include <uv_vertex>
  int dY=int(iC.x+position.y+.5)*2; vec4 dA=texelFetch(uFo,ivec2(int(position.x+.5),dY),0), dB=texelFetch(uFo,ivec2(int(position.x+.5),dY+1),0);`, TETE = `uniform highp sampler2D uFo; attribute vec4 iA,iB,iC; vec3 tq(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);} vec3 dep(float c){return vec3(mod(c,256.),mod(floor(c/256.),256.),floor(c/65536.))/255.;}\n`;

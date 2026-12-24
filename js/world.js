@@ -3,9 +3,14 @@ import { trous, terres, sommet } from './trous.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshBVH } from 'three-mesh-bvh';
-import { R, Q, v3, clamp, tlog, store } from './core.js'; import { morceaux, FIXE } from './ombres.js'; import { debris, feuille, formes } from './sol.js';
-export const gltf = new GLTFLoader(), texl = new THREE.TextureLoader();
+import { R, Q, v3, clamp, tlog, store } from './core.js'; import { morceaux, FIXE } from './ombres.js'; import { debris, feuille, formes, formesFines } from './sol.js';
+export const gltf = new GLTFLoader(), texl = new THREE.TextureLoader(), draco = new DRACOLoader().setDecoderPath('lib/draco/'); gltf.setDRACOLoader(draco); draco.preload();
+// Images fines (tools/legers.py) : le menu s'affiche avec de petites images, les vraies prennent leur place derrière lui, toujours avant une partie.
+export const fine = async u => createImageBitmap(await (await fetch(u)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+export const poser = (L, b) => { for (const t of L) t.dispose(); for (const t of L) { t.image = b; t.needsUpdate = true; } };
+const ciels = async (u, v) => { const h = await new HDRLoader().loadAsync(u); if (!v) borne(h, 9); h.mapping = THREE.EquirectangularReflectionMapping; return h; };
 export const tex = (n, srgb) => { const t = texl.load('assets/tex/' + n); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
 // Objets fixes : la lumière diffuse vient de la carte cuite ; l'environnement ne donne que les reflets, atténués à l'ombre.
@@ -60,13 +65,14 @@ function ciel(t) {
 }
 
 export class World {
-  async load(name, renderer, onp, L = {}) {
+  // vite : petites images d'abord (menu) ; affine() apporte ensuite les vraies
+  async load(name, renderer, onp, L = {}, vite = false) {
     const base = 'assets/arenas/' + name; this.name = name;
-    const cfg = this.cfg = await (await fetch(base + '.json')).json();
-    const [g, lm, hdr, fd] = await Promise.all([colis(base + '.bin', onp), cfg.secteurs ? null : texl.loadAsync(base + '_light.webp'), new HDRLoader().loadAsync('assets/' + cfg.hdri + '.hdr'), texl.loadAsync('assets/ciel/' + cfg.hdri + '.webp'), L.semis ? formes() : 0]);
+    const cfg = this.cfg = await (await fetch(base + '.json' + V)).json(); this.vite = vite; if (!vite) this.demande();
+    const [g, lm, hdr, fd] = await Promise.all([colis(base + '.bin', onp), cfg.secteurs ? null : texl.loadAsync(base + '_light.webp'), ciels(`assets/${vite ? 'petit/' : ''}${cfg.hdri}.hdr`, vite), texl.loadAsync('assets/ciel/' + cfg.hdri + '.webp'), L.semis ? formes(vite) : 0]);
     if (!GRAIN.value) { const t = GRAIN.value = await texl.loadAsync('assets/tex/grain.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; const q = ROCHE.value = await texl.loadAsync('assets/tex/roche.webp'); q.flipY = false; q.anisotropy = 4; q.wrapS = q.wrapT = THREE.RepeatWrapping; const b = BOIS.value = await texl.loadAsync('assets/tex/bois.webp'); b.flipY = false; b.anisotropy = 4; b.wrapS = b.wrapT = THREE.RepeatWrapping; }
     if (lm) lumiere(lm); this.rd = renderer; this.L = L;
-    borne(hdr, 9); hdr.mapping = THREE.EquirectangularReflectionMapping; this.hdr = hdr; this.lm = lm;
+    this.hdr = hdr; this.lm = lm;
     this.group = new THREE.Group(); this.group.add(this.ciel = ciel(fd)); this.mats = new Set(); const cols = [], walk = [], surf = [];
     g.scene.updateMatrixWorld(true);
     g.scene.traverse(o => { if (o.isMesh) o.geometry.applyMatrix4(o.matrixWorld); });
@@ -87,7 +93,14 @@ export class World {
     PLANCHER.value = L.pl ?? .30; this.seme(surf, lm, this.group);
     // deux collisions : les balles touchent la vraie forme (C), les joueurs marchent sur des murs verticaux et des sols plats (W)
     this.C = merge(cols); this.W = walk.length ? merge(walk) : this.C; this.bvh = this.C.bvh; this.cg = this.C.g; this.surf = this.C.surf;
-    const t0 = performance.now(); this.buildNav(); tlog('NAV ms', Math.round(performance.now() - t0)); if (cfg.secteurs) await this.suivre(cfg.spawns[0][0], true); return this;
+    const t0 = performance.now(); this.buildNav(); tlog('NAV ms', Math.round(performance.now() - t0)); if (!vite) await this.affine(); if (cfg.secteurs) await this.suivre(cfg.spawns[0][0], true); return this;
+  }
+  demande() { return this.dem ||= new Map(Object.entries(this.cfg.tex || {}).map(([n, f]) => [n, fine(`assets/arenas/tex/${f}.webp`)])); }
+  affine() {
+    return this.fin ||= (async () => {
+      const D = this.demande(), T = new Map(); for (const m of this.mats) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap']) { const t = m[k]; if (t && D.has(t.name)) { if (!T.has(t.name)) T.set(t.name, new Set()); T.get(t.name).add(t); } }
+      await Promise.all([...D].map(async ([n, p]) => { const b = await p; if (this.mort || !T.has(n)) b.close(); else poser(T.get(n), b); }).concat(this.vite ? [formesFines(), ciels(`assets/${this.cfg.hdri}.hdr`).then(h => { if (this.mort) return h.dispose(); const o = this.hdr; this.hdr = h; this.eclaire?.(); o.dispose(); })] : []));
+    })().catch(e => { this.fin = this.dem = null; throw e; });
   }
   dispose() { this.group.traverse(o => o.geometry?.dispose()); for (const m of this.mats) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) m[k]?.dispose(); m.dispose(); } this.mort = true; for (const s of this.sect || []) { if (s.g) this.vide(s); for (const q of s.far) q.material.dispose(); } this.lm?.dispose(); this.hdr.dispose(); this.ciel.material.uniforms.t.value.dispose(); this.ciel.material.dispose(); this.C.g.dispose(); this.W.g.dispose(); }
   // miettes, terre, copeaux : posés sur les surfaces indiquées par LOOK.semis = [matière, jeu, nombre, tas]
@@ -213,11 +226,12 @@ const _r = new THREE.Ray(), _a = v3(), _b = v3(), _c = v3(), _n = v3(), _s = new
 const borne = (t, k) => { const d = t.image.data, m = THREE.DataUtils.toHalfFloat(k); for (let i = 0; i < d.length; i++) if ((i & 3) < 3 && d[i] > m) d[i] = m; };
 const lumiere = t => { t.flipY = false; t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const _p2 = v3(), _p = v3(), UP = v3(0, 1, 0), FEET = [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3], [.21, .21], [-.21, .21], [.21, -.21], [-.21, -.21]], DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-// fichier allégé (tools/alleger.py) : gzip, nombres sur 16 bits rangés en écarts
+// fichier allégé (tools/alleger.py puis tools/legers.py) : gzip et géométrie Draco, ou nombres sur 16 bits rangés en écarts
+const V = '?v=2';   // à augmenter quand le format des fichiers change
 export async function colis(url, onp) {
-  const r = await fetch(url); if (!r.ok) throw new Error('Fichier introuvable : ' + url); const tot = +r.headers.get('content-length') || 0; let n = 0;
+  const r = await fetch(url + V); if (!r.ok) throw new Error('Fichier introuvable : ' + url); const tot = +r.headers.get('content-length') || 0; let n = 0;
   const b = await new Response(r.body.pipeThrough(new TransformStream({ transform(c, k) { n += c.length; onp?.(tot ? Math.min(n / tot, 1) : .5); k.enqueue(c); } })).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), g = await gltf.parseAsync(b, ''), vu = new Set();
-  g.scene.traverse(o => { if (o.isMesh && !vu.has(o.geometry)) { vu.add(o.geometry); deplie(o.geometry); } }); return g;
+  g.scene.traverse(o => { if (o.isMesh && o.geometry.userData.p && !vu.has(o.geometry)) { vu.add(o.geometry); deplie(o.geometry); } }); return g;
 }
 function deplie(g) {
   const E = g.userData, f = (a, L, n) => { const m = a.itemSize, s = a.array, c = a.count, o = new Float32Array(c * n); for (let k = 0; k < n; k++) { let v = 0; const lo = L[k], q = L[k + n]; for (let i = 0; i < c; i++) { v = v + s[i * m + k] & 65535; o[i * n + k] = lo + v * q; } } return new THREE.BufferAttribute(o, n); }, A = g.attributes;
