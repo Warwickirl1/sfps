@@ -1,7 +1,7 @@
 // Insectes : pièces modélisées dans Blender, pattes posées au sol par calcul, dessin groupé par pièce.
 // Repère d'un insecte : avant = -Z, haut = +Y, origine au sol sous le corps.
 import { MOBILE } from './ombres.js'; import * as THREE from 'three';
-import { colis, texl } from './world.js'; import { Vers, hitVer } from './ver.js';
+import { colis, fine } from './world.js'; import { Vers, hitVer } from './ver.js';
 import { v3, lerp, clamp, smooth, damp, rnd, toward, R } from './core.js';
 const SP = ['fourmi', 'cafard', 'araignee', 'guepe'], X = v3(1, 0, 0), Y = v3(0, 1, 0), Z = v3(0, 0, 1);
 const MAX = { femur: 420, tibia: 420, tarsus: 420, scape: 120, funicle: 120, antenne: 240, mandR: 70, mandL: 70, aile: 120, ailb: 120 };
@@ -33,8 +33,10 @@ function wingGeo(l, w, y0) { const g = new THREE.PlaneGeometry(1, 1, 8, 4), p = 
 let loadP = null;
 // hologramme du briefing : une teinte d'instance très forte (jamais atteinte en jeu) change la bête en image lumineuse
 export const holo = (m, tj) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `${tj ? '{' : 'if(vColor.b>20.){'}float hf=pow(1.-abs(dot(normal,normalize(vViewPosition))),1.7),hl=fract(gl_FragCoord.y*.17);if(hl<.22)discard;outgoingLight=vec3(.05,.42,.85)*(.10+2.1*hf)+vec3(.02,.10,.18);}\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'holo' + !!tj; return m; };
-export const loadBugs = () => loadP ||= Promise.all(SP.map(async n => {
-  const T = (k, s) => { const t = texl.load(`assets/bugs/${n}_${k}.webp`); t.flipY = false; if (s) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+// images décodées à côté du jeu ; on n'attend que celles des espèces de la mission
+const IMG = {}; export const loadBugs = async (voulu = []) => { await (loadP ||= charge()); await Promise.all(voulu.flatMap(n => IMG[n] || [])); };
+const charge = () => Promise.all(SP.map(async n => {
+  const T = (k, s) => { const t = new THREE.Texture(); (IMG[n] ||= []).push(fine(`assets/bugs/${n}_${k}.webp`).then(b => { t.image = b; t.needsUpdate = true; }).catch(() => {})); t.flipY = false; if (s) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   const s = (await colis(`assets/bugs/${n}.bin`)).scene, orm = T('orm'), o = { map: T('albedo', true), normalMap: T('normal'), roughnessMap: orm, aoMap: orm, roughness: 1, metalness: 0 }; s.updateMatrixWorld(true);
   const m = n === 'cafard' || n === 'fourmi' ? new THREE.MeshPhysicalMaterial({ ...o, clearcoat: n === 'cafard' ? .55 : .3, clearcoatRoughness: .22 }) : new THREE.MeshStandardMaterial(o); holo(m); const g = G[n] = { m, parts: {} };
   s.traverse(q => { if (q.isMesh) { q.geometry.applyMatrix4(q.matrixWorld); g.parts[q.name] = q.geometry; } });
@@ -51,6 +53,7 @@ function seg(a, b, out, sx, len) { const y = a.clone().sub(b), l = y.length() ||
 const YEUX = { fourmi: [.138, .045, -.168, .035], cafard: [.55, .10, -.55, .10], araignee: [.20, .42, -1.02, .14], guepe: [.30, .06, -.16, .11] };
 export class Zoo {
   constructor(scene) { this.scene = scene; this.nuit = 0; this.pool = {}; const y = this.yeux = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3a10, fog: false }), 180); y.frustumCulled = false; y.count = 0; scene.add(y); for (const n of SP) for (const k in G[n].parts) { const w = k.startsWith('ail'), o = new THREE.InstancedMesh(G[n].parts[k], w ? G[n].wm : G[n].m, MAX[k.replace('_lo', '')] || 70); o.layers.enable(MOBILE); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3).fill(1), 3); o.frustumCulled = false; o.castShadow = !w && !/^(funicle|antenne)/.test(k); o.receiveShadow = !w; o.count = 0; o.visible = false; if (w) o.renderOrder = 4; scene.add(o); this.pool[n + k] = o; } this.f = 0; }
+  avecVer() { this.ver ||= new Vers(this.scene); }
   begin() { this.ver?.begin(); this.yeux.count = 0; for (const k in this.pool) this.pool[k].count = 0; this.f++; }
   end() { this.ver?.end(); const y = this.yeux; y.visible = y.count > 0; if (y.count) { y.instanceMatrix.clearUpdateRanges(); y.instanceMatrix.addUpdateRange(0, y.count * 16); y.instanceMatrix.needsUpdate = true; y.material.color.setRGB(1.9 * this.nuit, .07 * this.nuit, .01 * this.nuit); } for (const k in this.pool) { const o = this.pool[k]; o.visible = o.count > 0; if (o.count) { o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, o.count * 16); o.instanceMatrix.needsUpdate = true; o.instanceColor.clearUpdateRanges(); o.instanceColor.addUpdateRange(0, o.count * 3); o.instanceColor.needsUpdate = true; } } }
   remove() { this.ver?.remove(); this.yeux.removeFromParent(); this.yeux.dispose(); for (const k in this.pool) { this.pool[k].removeFromParent(); this.pool[k].dispose(); } }

@@ -17,7 +17,7 @@ const ciels = async (u, v) => { const h = await encore(() => new HDRLoader().loa
 // armes, figurines et introduction : la petite image d'abord (petites() l'attend), la fine ensuite, deux à la fois et une seule posée par image affichée, dès que suite() l'autorise
 const PETITS = new Set([...['gun', 'arms', 'arms2', 'moderne', 'labo', 'helico'].flatMap(a => ['orm', 'albedo', 'normal'].map(b => `${a}_${b}.webp`)), 'soldat_normal.webp', 'soldat_masque.webp']), attente = [], file = []; let actif = 0, ouvert = false;
 export const petites = () => Promise.all(attente);
-export const suite = () => { ouvert = true; while (actif < 2 && file.length) { const [t, n] = file.shift(); actif++; fine('assets/tex/' + n).then(async b => { await new Promise(requestAnimationFrame); poser([t], b); }).catch(() => {}).finally(() => { actif--; suite(); }); } };
+export const suite = () => { ouvert = true; while (actif < 1 && file.length) { const [t, n] = file.shift(); actif++; fine('assets/tex/' + n).then(async b => { await new Promise(requestAnimationFrame); poser([t], b); await new Promise(r => setTimeout(r, 90)); }).catch(() => {}).finally(() => { actif--; suite(); }); } };
 const petite = n => { const t = new THREE.Texture(); attente.push(fine('assets/petit/' + n).then(b => { t.image = b; t.needsUpdate = true; file.push([t, n]); if (ouvert) suite(); })); return t; };
 export const tex = (n, srgb) => { const t = PETITS.has(n) ? petite(n) : texl.load('assets/tex/' + n); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
