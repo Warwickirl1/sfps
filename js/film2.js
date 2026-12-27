@@ -111,7 +111,7 @@ const SCENES = {
     toutes: { l: 1, seul: 1, a: { ...TOUS, aubry: AT({ g: 'debout', r: 'vasseur' }) }, sort: .05, c: gros('aubry', 1.5, 1.35, -.2, 1.58, .1, 27) },
     titre: { titre: 1 },
     x1: { b: troupe([TYPES.ouvriere, TYPES.soldat, NOIRE], { n: 20, vit: 2.6, avant: 1 }), c: ras(.94, .45, [1.7, 1.2], [.6, .85], .3, 44) },
-    x2: { b: troupe([TYPES.nymphe, T_('blinde')], { n: 14, vit: 2.8, avant: 1 }), c: ras(.9, .45, [-1.3, -1.0], [.3, .4], .4, 42, .8, .04) },
+    x2: { b: troupe([TYPES.nymphe, T_('blinde')], { n: 11, vit: 2.8, avant: 2.1, long: .52 }), c: ras(.9, .45, [-1.3, -1.0], [.36, .44], .4, 42, .8, .04) },
     x3: { b: (f, w) => { troupe([TYPES.araigneau], { n: 10, vit: 2.6, avant: 1 })(f, w); f.bete(80, LOUP, f.sur(f.n * .36 + w * 1.2), f.d, 'walk', 3, { haut: 1 }); }, c: ras(.88, .4, [.5, .2], [.35, .45], 1.3, 50, .8, -.03) },
     x4: { b: troupe([TYPES.guepe], { n: 12, vit: 3.0, avant: 1 }), c: ras(.9, .4, [.9, .4], [.6, .9], 1.7, 48) },
     ligne: { b: troupe([TYPES.ouvriere, TYPES.nymphe, TYPES.araigneau, TYPES.guepe, TYPES.soldat], { n: 34, vit: 2.0, large: 1.6, avant: 2, long: .8 }), c: ras(.97, .35, [-.4, .3], [.5, 1.9], .6, 50) },
@@ -195,7 +195,7 @@ export class Film2 extends Film {
     this.eclaire(P, u);
   }
   eclaire(P, u) {
-    for (let i = 0; i < 4; i++) this.projo(i); const cle = ([w, c1, c2, s]) => { const p = this.R[w].m.o.p0, y = this.R[w].m.o.y0, f = v3(-Math.sin(y), 0, -Math.cos(y)), d = v3(f.z, 0, -f.x).multiplyScalar(s), P = p.clone().addScaledVector(f, 2.6).addScaledVector(d, 1.9), B = p.clone().addScaledVector(f, -2.4).addScaledVector(d, -1.5), v = w === 'vasseur'; this.projo(2, [P.x, 3.0, P.z], [p.x, 1.45, p.z], c1, v && !this.tb?.visible ? 1.7 : 4.2, .34); this.projo(3, [B.x, 3.1, B.z], [p.x, 1.45, p.z], c2, v ? 5 : 7.5, .40); };
+    for (let i = 0; i < 4; i++) this.projo(i); const cle = ([w, c1, c2, s]) => { const p = this.R[w].m.o.p0, y = this.R[w].m.o.y0, f = v3(-Math.sin(y), 0, -Math.cos(y)), d = v3(f.z, 0, -f.x).multiplyScalar(s), P = p.clone().addScaledVector(f, 2.6).addScaledVector(d, 1.9), B = p.clone().addScaledVector(f, -2.4).addScaledVector(d, -1.5), v = w === 'vasseur'; this.projo(2, [P.x, 3.0, P.z], [p.x, 1.45, p.z], c1, v && !this.tb?.visible ? 1.7 : 4.2, .34); this.projo(3, [B.x, 3.1, B.z], [p.x, 1.45, p.z], c2, v ? 3.4 : 7, .40); };
     if (P.lu === 'table') { this.projo(2, [-3.0, 3.2, -9.9], [-3.2, .92, -8.93], [1, .86, .66], 6.5, .30); this.projo(1, null, null, null, 1.2); } else if (P.lu) cle(P.lu);
     // alarme : la salle bat en rouge, les visages gardent un filet de lumière froide
     if (this.S.alarme) { const b = .35 + .65 * Math.max(0, Math.sin(u * 3.35)) ** 1.5; this.projo(0, null, null, [1, .10, .05], 6.5 * b); this.projo(1, null, null, [1, .16, .08], 7 * b); this.projo(3, null, null, [1, .10, .05], 5 * b); const w = this.nom === 'marche' ? null : ['vasseur', 'morel', 'aubry'].find(n => this.CI?.[0] === n); if (w) { const p = this.R[w].m.o.p0, y = this.R[w].m.o.y0; this.projo(2, [p.x - Math.sin(y) * 2.4 - Math.cos(y) * 1.6, 2.8, p.z - Math.cos(y) * 2.4 + Math.sin(y) * 1.6], [p.x, 1.5, p.z], [.62, .84, 1], w === 'vasseur' ? 1.3 : 2.6, .34); } }

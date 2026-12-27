@@ -69,7 +69,7 @@ function salle(n) {
   const r = new THREE.Group(); r.scale.setScalar(K); for (let k = -4; k <= 4; k++) { const q = new THREE.Group(); q.position.x = k * PAS; mesh('Salle', M.s, q); mesh('LueurSalle', M.lueur, q); r.add(q); } // l'autre moitié du hall, le plafond et ses poutres
   for (let k = -4; k <= 4; k++) { const q = new THREE.Group(); q.position.set(k * PAS, 0, -12.8); q.rotation.y = Math.PI; mesh('Salle', M.s, q); mesh('LueurSalle', M.lueur, q); r.add(q); }
   const po = new THREE.BoxGeometry(.28, .42, 20.2); for (let k = -4; k <= 4; k++) { const m = mesh(po, M.poutre, r); m.position.set((k + .5) * PAS, 6.35, -6.4); } const pl = mesh(new THREE.BoxGeometry(42, .2, 13.5), M.poutre, r); pl.position.set(0, 6.75, -10.2);
-  for (const [x, z] of [[-4.4, -9.4], [.45, -9.4], [5.3, -9.4], [-2.2, -4.2], [3.1, -4.2]]) { const n = mesh(new THREE.BoxGeometry(1.5, .07, .24), M.neon, r); n.position.set(x, 6.05, z); const f = mesh(FAIS, M.fais, r); f.position.set(x, 3.4, z); f.scale.set(1, 1, .55); f.renderOrder = 6; }
+  for (const [x, z] of [[-4.4, -9.4], [.45, -9.4], [5.3, -9.4], [-2.2, -4.2], [3.1, -4.2]]) { const n = mesh(new THREE.BoxGeometry(1.5, .07, .24), M.neon, r); n.position.set(x, 6.05, z); const f = mesh(FAIS, M.fais, r); f.position.set(x, 3.4, z); f.scale.set(1, 1, .55); f.renderOrder = 6; (r.userData.fais ||= []).push(f); }
   const b = mesh(new THREE.BoxGeometry(60, 20, 26), M.noir, r); b.position.set(0, 7.8, -7.2); solide(r); return r;
 }
 // préparation des images et des matières pendant le chargement : aucun accroc au début de la scène

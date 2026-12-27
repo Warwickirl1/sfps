@@ -225,7 +225,7 @@ export const film = k => Object.hasOwn(FILMS, k) ? FILMS[k] : undefined;
 export const SCENE = {}; const pret = [];
 export function chargeFilm(k) {
   const F = film(k); if (!F) return null; sfx.film(F.son); sfx.film(F.fin); const deux = k !== 'fourmis';
-  return pret[+deux] ||= Promise.all([import('./film.js'), deux ? import('./film2.js') : null]).then(async ([m, d]) => { await m.gestes(); if (d) { SCENE.Film2 = d.Film2; SCENE.FilmFin2 = d.FilmFin2; } else { SCENE.Film = m.Film; SCENE.FilmFin = m.FilmFin; } }).catch(() => { pret[+deux] = null; });
+  return pret[+deux] ||= Promise.all([import('./film.js'), deux ? import('./film2.js') : null]).then(async ([m, d]) => { await Promise.all([m.gestes(), m.heros()]); if (d) { SCENE.Film2 = d.Film2; SCENE.FilmFin2 = d.FilmFin2; } else { SCENE.Film = m.Film; SCENE.FilmFin = m.FilmFin; } }).catch(() => { pret[+deux] = null; });
 }
 // film indisponible (réseau coupé) : la mission garde son prologue habituel
 export const filme = k => SCENE[k === 'fourmis' ? 'Film' : 'Film2'] && film(k);
