@@ -33,11 +33,200 @@ export const FILMS = {
    {"t": 4.29, "d": 3.23, "q": "morel", "x": "Il y a de la terre, ici. Elle ne vient pas du pot.", "fin": 1},
    {"t": 8.63, "d": 1.28, "q": "vasseur", "x": "Répétez, sergent.", "fin": 1}
   ]
+ },
+ "cafard": {
+  "son": "film_cafard",
+  "fin": "film_cafard_fin",
+  "duree": 65.12,
+  "finale": 25.01,
+  "cri": 5.48,
+  "plans": {"doigts": 0.0, "sauf": 7.06, "revenir": 11.08, "saispas": 13.11, "titre": 16.64, "salle": 19.64, "loin": 25.21, "cuisine": 27.79, "ensemble": 32.56, "male": 37.06, "immeuble": 44.24, "combien": 48.59, "compter": 51.8, "tete": 55.46, "marche": 60.82},
+  "dit": [
+   {"t": 2.4, "d": 1.15, "q": "aubry", "x": "Bougez les doigts."},
+   {"t": 4.45, "d": 2.1, "q": "morel", "x": "Je les bouge. Je ne les sens pas."},
+   {"t": 7.51, "d": 3.07, "q": "aubry", "x": "La machine vous a tout rendu. Sauf ça."},
+   {"t": 11.58, "d": 0.83, "q": "morel", "x": "Ça va revenir ?"},
+   {"t": 14.21, "d": 0.93, "q": "aubry", "x": "Je ne sais pas."},
+   {"t": 21.64, "d": 3.07, "q": "vasseur", "x": "La terre du pot vient du jardin. C'est à quarante mètres."},
+   {"t": 25.61, "d": 1.57, "q": "vasseur", "x": "Aucune fourmi ne va aussi loin."},
+   {"t": 29.19, "d": 2.18, "q": "vasseur", "x": "Cette nuit, une cuisine est tombée."},
+   {"t": 33.26, "d": 2.9, "q": "vasseur", "x": "Les cafards et les fourmis avancent ensemble, maintenant."},
+   {"t": 38.26, "d": 3.88, "q": "vasseur", "x": "Un seul mâle tient tout le mur. Le poison ne lui fait plus rien."},
+   {"t": 44.94, "d": 3.05, "q": "vasseur", "x": "Derrière ce mur, il y a l'immeuble entier."},
+   {"t": 49.19, "d": 2.1, "q": "morel", "x": "Combien de fois vous pouvez nous renvoyer là-dedans ?"},
+   {"t": 52.6, "d": 1.47, "q": "aubry", "x": "Je préfère ne pas compter."},
+   {"t": 56.06, "d": 2.92, "q": "vasseur", "x": "Visez la tête. Sa carapace arrête les balles."},
+   {"t": 59.59, "d": 0.53, "q": "morel", "x": "Compris."},
+   {"t": 67.07, "d": 2.85, "q": "aubry", "x": "Deuxième passage. Ne bougez plus."},
+   {"t": 70.27, "d": 2.33, "q": "aubry", "x": "Matière stable. Je réduis."},
+   {"t": 73.87, "d": 0.98, "q": "vasseur", "x": "Le mâle d'abord."},
+   {"t": 75.4, "d": 1.02, "q": "vasseur", "x": "Et revenez entiers."},
+   {"t": 1.6, "d": 2.09, "q": "morel", "x": "Commandante. Le mâle est mort.", "fin": 1},
+   {"t": 4.69, "d": 3.37, "q": "morel", "x": "Il a des marques sur la carapace. Toutes au même endroit.", "fin": 1},
+   {"t": 9.05, "d": 1.62, "q": "vasseur", "x": "Quelqu'un l'a attaqué avant vous ?", "fin": 1},
+   {"t": 11.97, "d": 2.24, "q": "morel", "x": "Non. Quelqu'un le conduisait.", "fin": 1}
+  ]
+ },
+ "araignee": {
+  "son": "film_araignee",
+  "fin": "film_araignee_fin",
+  "duree": 58.49,
+  "finale": 22.97,
+  "plans": {"radio": 0.0, "guet": 5.54, "feu": 12.48, "titre": 15.04, "hier": 18.64, "loup": 23.8, "petits": 29.08, "depuis": 33.48, "retour": 36.42, "dire": 38.41, "place": 40.53, "oui": 43.3, "signaux": 45.57, "chercher": 51.91, "marche": 54.19},
+  "dit": [
+   {"t": 1.2, "d": 3.84, "q": "kessler", "x": "Ici Kessler, équipe Deux. On est dans le bureau."},
+   {"t": 7.04, "d": 3.24, "q": "kessler", "x": "Il y a quelque chose au-dessus de nous. Ça marche."},
+   {"t": 12.58, "d": 2.33, "q": "kessler", "x": "Ne tirez pas. Ne tirez pas !"},
+   {"t": 20.84, "d": 2.16, "q": "vasseur", "x": "C'était hier soir. Quatre hommes."},
+   {"t": 24.4, "d": 4.08, "q": "vasseur", "x": "C'est une araignée-loup. Elle ne tisse pas de toile. Elle chasse."},
+   {"t": 29.58, "d": 3.0, "q": "vasseur", "x": "Ses petits viennent de naître. Elle reviendra pour eux."},
+   {"t": 34.18, "d": 1.85, "q": "morel", "x": "Une équipe Deux. Depuis quand ?"},
+   {"t": 36.87, "d": 1.04, "q": "vasseur", "x": "Depuis votre retour."},
+   {"t": 38.81, "d": 1.31, "q": "morel", "x": "Vous auriez pu nous le dire."},
+   {"t": 41.03, "d": 1.78, "q": "vasseur", "x": "Vous auriez voulu y aller à leur place."},
+   {"t": 44.0, "d": 0.26, "q": "morel", "x": "Oui."},
+   {"t": 46.27, "d": 4.84, "q": "aubry", "x": "Leurs plaques émettent encore. Quatre signaux. Ils ne bougent plus."},
+   {"t": 52.51, "d": 1.19, "q": "morel", "x": "Alors on va les chercher."},
+   {"t": 60.44, "d": 1.36, "q": "aubry", "x": "Troisième passage."},
+   {"t": 62.29, "d": 1.99, "q": "aubry", "x": "Matière stable. Je réduis."},
+   {"t": 67.24, "d": 1.28, "q": "vasseur", "x": "Elle voit tout ce qui bouge."},
+   {"t": 69.07, "d": 1.52, "q": "vasseur", "x": "Morel. Ramenez-les."},
+   {"t": 1.4, "d": 2.0, "q": "morel", "x": "On a les plaques. Toutes les quatre.", "fin": 1},
+   {"t": 4.4, "d": 3.14, "q": "morel", "x": "Elles étaient posées en ligne. Bien droites.", "fin": 1},
+   {"t": 8.44, "d": 0.65, "q": "vasseur", "x": "Posées par qui ?", "fin": 1},
+   {"t": 10.4, "d": 1.77, "q": "morel", "x": "Par quelque chose qui savait qu'on viendrait.", "fin": 1}
+  ]
+ },
+ "guepes": {
+  "son": "film_guepes",
+  "fin": "film_guepes_fin",
+  "duree": 55.2,
+  "finale": 22.54,
+  "cri": 4.47,
+  "plans": {"plaques": 0.0, "familles": 6.22, "quoi": 8.36, "accident": 10.19, "titre": 13.52, "table": 16.52, "ligne": 21.3, "drones": 25.93, "protege": 32.1, "vue": 34.1, "aubry": 39.24, "docteur": 41.88, "rien": 44.48, "ouvrez": 48.12, "marche": 50.9},
+  "dit": [
+   {"t": 1.9, "d": 3.42, "q": "morel", "x": "Kessler. Arnaud. Weiss. Diallo."},
+   {"t": 6.72, "d": 1.24, "q": "vasseur", "x": "J'ai appelé les familles."},
+   {"t": 8.76, "d": 1.02, "q": "morel", "x": "Vous leur avez dit quoi ?"},
+   {"t": 10.79, "d": 1.24, "q": "vasseur", "x": "Que c'était un accident."},
+   {"t": 17.82, "d": 2.88, "q": "vasseur", "x": "Depuis trois jours, les guêpes occupent la salle à manger."},
+   {"t": 21.9, "d": 3.33, "q": "vasseur", "x": "Elles n'ont pas de nid ici. Elles tiennent une position."},
+   {"t": 26.83, "d": 3.27, "q": "vasseur", "x": "On a lancé six drones vers la fenêtre. Aucun n'est passé."},
+   {"t": 32.7, "d": 1.0, "q": "morel", "x": "Elles protègent quoi ?"},
+   {"t": 34.9, "d": 3.84, "q": "vasseur", "x": "La vue. Derrière cette fenêtre, il y a le jardin."},
+   {"t": 40.14, "d": 0.84, "q": "aubry", "x": "Le jardin."},
+   {"t": 42.38, "d": 1.7, "q": "vasseur", "x": "Vous avez quelque chose à dire, docteur ?"},
+   {"t": 45.28, "d": 1.74, "q": "aubry", "x": "Non. Rien."},
+   {"t": 48.62, "d": 1.59, "q": "vasseur", "x": "Alors ouvrez-moi cette fenêtre."},
+   {"t": 57.15, "d": 2.56, "q": "aubry", "x": "Quatrième passage. Respirez."},
+   {"t": 60.06, "d": 2.4, "q": "aubry", "x": "Matière stable. Je réduis."},
+   {"t": 63.95, "d": 0.96, "q": "vasseur", "x": "Comptez vos balles."},
+   {"t": 65.46, "d": 1.79, "q": "vasseur", "x": "Elles attaquent quand vous rechargez."},
+   {"t": 1.2, "d": 2.57, "q": "morel", "x": "Le ciel est libre. On voit le jardin.", "fin": 1},
+   {"t": 4.57, "d": 0.68, "q": "vasseur", "x": "Décrivez.", "fin": 1},
+   {"t": 6.25, "d": 3.31, "q": "morel", "x": "Il n'y a plus d'herbe au fond. Il y a une colline.", "fin": 1},
+   {"t": 10.66, "d": 1.08, "q": "morel", "x": "Et la colline bouge.", "fin": 1}
+  ]
+ },
+ "invasion": {
+  "son": "film_invasion",
+  "fin": "film_invasion_fin",
+  "duree": 53.47,
+  "finale": 22.35,
+  "plans": {"combien": 0.0, "toutes": 1.77, "titre": 3.42, "x1": 6.42, "x2": 7.95, "x3": 9.11, "x4": 10.24, "ligne": 11.54, "mur": 17.41, "tient": 22.83, "detruis": 24.94, "peutpas": 29.31, "quica": 33.07, "morceau": 34.15, "saviez": 40.7, "jour": 43.02, "tenez": 45.87, "marche": 49.17},
+  "dit": [
+   {"t": 1.0, "d": 0.47, "q": "vasseur", "x": "Combien ?"},
+   {"t": 2.27, "d": 0.45, "q": "aubry", "x": "Toutes."},
+   {"t": 6.77, "d": 4.27, "q": "vasseur", "x": "Les fourmis. Les cafards. Les araignées. Les guêpes."},
+   {"t": 11.94, "d": 4.16, "q": "vasseur", "x": "Elles se dévorent depuis toujours. Ce soir, elles marchent ensemble."},
+   {"t": 18.31, "d": 4.03, "q": "vasseur", "x": "Le bureau est juste derrière ce mur. On n'a nulle part où reculer."},
+   {"t": 23.33, "d": 1.21, "q": "morel", "x": "Et si on ne tient pas ?"},
+   {"t": 25.44, "d": 3.17, "q": "vasseur", "x": "Je détruis la machine. Et vous restez à cette taille."},
+   {"t": 30.01, "d": 2.76, "q": "aubry", "x": "Commandante. Il ne peut pas y retourner."},
+   {"t": 33.37, "d": 0.49, "q": "vasseur", "x": "Qui ça ?"},
+   {"t": 34.75, "d": 5.45, "q": "aubry", "x": "À chaque passage, la machine en garde un morceau. Le prochain pourrait tout garder."},
+   {"t": 41.3, "d": 1.21, "q": "vasseur", "x": "Depuis quand vous le savez ?"},
+   {"t": 43.62, "d": 1.15, "q": "morel", "x": "Depuis le premier jour."},
+   {"t": 46.67, "d": 1.8, "q": "vasseur", "x": "Alors tenez. Et revenez."},
+   {"t": 55.42, "d": 2.96, "q": "aubry", "x": "Sixième passage. Pardon, sergent."},
+   {"t": 58.73, "d": 0.81, "q": "aubry", "x": "Je réduis."},
+   {"t": 62.22, "d": 1.52, "q": "vasseur", "x": "Personne ne passe cette porte."},
+   {"t": 1.6, "d": 1.01, "q": "morel", "x": "La ligne a tenu.", "fin": 1},
+   {"t": 3.61, "d": 3.55, "q": "morel", "x": "Avant de mourir, elles se sont toutes tournées vers le jardin.", "fin": 1},
+   {"t": 8.27, "d": 0.84, "q": "vasseur", "x": "Elle les appelait.", "fin": 1},
+   {"t": 10.31, "d": 1.24, "q": "morel", "x": "Alors on va lui répondre.", "fin": 1}
+  ]
+ },
+ "ver": {
+  "son": "film_ver",
+  "fin": "film_ver_fin",
+  "duree": 54.6,
+  "finale": 19.75,
+  "cri": 3.26,
+  "plans": {"secousse": 0.0, "fuite": 7.07, "titre": 12.7, "bras": 15.7, "hier": 19.31, "encore": 22.57, "deux": 24.89, "elle": 28.11, "non": 30.22, "taire": 32.2, "creuse": 34.93, "pas": 40.17, "perd": 45.03, "replonge": 47.94, "marche": 50.3},
+  "dit": [
+   {"t": 1.8, "d": 4.07, "q": "vasseur", "x": "Retour au premier pot. La terre y tremble toutes les neuf minutes."},
+   {"t": 7.67, "d": 2.83, "q": "vasseur", "x": "Les fourmis remontent. Elles ne nous attaquent pas."},
+   {"t": 11.05, "d": 0.64, "q": "vasseur", "x": "Elles fuient."},
+   {"t": 17.2, "d": 1.31, "q": "aubry", "x": "Montrez-moi votre bras."},
+   {"t": 19.71, "d": 2.36, "q": "aubry", "x": "Avant-hier, ce n'était que la main."},
+   {"t": 23.17, "d": 1.22, "q": "morel", "x": "Combien de fois encore ?"},
+   {"t": 25.69, "d": 1.62, "q": "aubry", "x": "Deux. Peut-être."},
+   {"t": 29.11, "d": 0.61, "q": "morel", "x": "Elle le sait ?"},
+   {"t": 30.92, "d": 0.48, "q": "aubry", "x": "Non."},
+   {"t": 32.8, "d": 1.13, "q": "morel", "x": "Alors ne lui dites rien."},
+   {"t": 35.93, "d": 3.74, "q": "vasseur", "x": "C'est lui qui a apporté la terre. Il a creusé depuis le jardin."},
+   {"t": 40.77, "d": 2.46, "q": "vasseur", "x": "Il ne voit rien. Il sent vos pas."},
+   {"t": 45.63, "d": 1.9, "q": "vasseur", "x": "S'il replonge, on le perd."},
+   {"t": 48.54, "d": 1.16, "q": "morel", "x": "Il ne replongera pas."},
+   {"t": 56.55, "d": 1.22, "q": "aubry", "x": "Cinquième passage."},
+   {"t": 58.4, "d": 3.22, "q": "aubry", "x": "Matière... stable. Je réduis."},
+   {"t": 63.35, "d": 2.25, "q": "vasseur", "x": "Quand la terre se soulève, courez."},
+   {"t": 1.5, "d": 2.85, "q": "morel", "x": "Il est mort. Mais il y a une deuxième galerie.", "fin": 1},
+   {"t": 5.45, "d": 0.67, "q": "vasseur", "x": "Vers le jardin ?", "fin": 1},
+   {"t": 7.52, "d": 1.43, "q": "morel", "x": "Non. Vers vous.", "fin": 1}
+  ]
+ },
+ "jardin": {
+  "son": "film_jardin",
+  "fin": "film_jardin_fin",
+  "duree": 60.97,
+  "finale": 24.98,
+  "cri": 3.9,
+  "plans": {"silence": 0.0, "tout": 8.19, "imp": 12.82, "titre": 18.41, "faite": 21.81, "repetez": 26.62, "essai": 28.37, "change": 34.97, "comme": 40.35, "ramener": 42.97, "personne": 45.92, "ordre": 49.65, "viens": 51.56, "marche": 55.77},
+  "dit": [
+   {"t": 2.6, "d": 4.19, "q": "vasseur", "x": "Trois nuits sans un bruit. Plus un oiseau. Plus un chat."},
+   {"t": 8.99, "d": 3.02, "q": "vasseur", "x": "Tout vient d'ici. La terre. Les ordres."},
+   {"t": 13.82, "d": 2.5, "q": "vasseur", "x": "Une impératrice. Ça n'existe pas."},
+   {"t": 23.21, "d": 2.51, "q": "aubry", "x": "Si. C'est moi qui l'ai faite."},
+   {"t": 27.12, "d": 0.64, "q": "vasseur", "x": "Répétez."},
+   {"t": 29.07, "d": 5.4, "q": "aubry", "x": "Le premier essai de la machine. Neuf jours avant vous. J'y ai mis une reine."},
+   {"t": 35.37, "d": 4.59, "q": "aubry", "x": "Elle n'a pas rétréci. Elle a changé. Et elle s'est échappée."},
+   {"t": 41.25, "d": 0.92, "q": "morel", "x": "Elle est comme moi."},
+   {"t": 43.47, "d": 1.95, "q": "vasseur", "x": "Cette fois, vous pourrez les ramener ?"},
+   {"t": 46.72, "d": 1.93, "q": "aubry", "x": "Non. Plus personne."},
+   {"t": 50.25, "d": 0.71, "q": "morel", "x": "C'est un ordre ?"},
+   {"t": 52.46, "d": 2.41, "q": "vasseur", "x": "Je n'en donne pas. Je viens avec vous."},
+   {"t": 62.92, "d": 1.35, "q": "aubry", "x": "Dernier passage."},
+   {"t": 64.77, "d": 2.33, "q": "aubry", "x": "Matière stable. Je réduis."},
+   {"t": 69.72, "d": 2.63, "q": "vasseur", "x": "Restez groupés. Économisez vos lampes."},
+   {"t": 72.9, "d": 1.1, "q": "aubry", "x": "Revenez quand même."},
+   {"t": 1.4, "d": 2.25, "q": "vasseur", "x": "Elle est morte. Cinq heures cinquante-deux.", "fin": 1},
+   {"t": 5.15, "d": 0.72, "q": "morel", "x": "Vous entendez ?", "fin": 1},
+   {"t": 7.17, "d": 0.7, "q": "vasseur", "x": "Un oiseau.", "fin": 1},
+   {"t": 9.67, "d": 0.74, "q": "morel", "x": "Et maintenant ?", "fin": 1},
+   {"t": 11.31, "d": 0.54, "q": "vasseur", "x": "On rentre.", "fin": 1},
+   {"t": 12.85, "d": 0.53, "q": "morel", "x": "À pied.", "fin": 1}
+  ]
  }
 };
 export const film = k => Object.hasOwn(FILMS, k) ? FILMS[k] : undefined;
 // le code du film, les gestes et la bande-son ne sont chargés que pour une mission qui a un film ; la bande-son arrive pendant que la partie se prépare, sans la retarder
-export const SCENE = {}; let pret = null;
-export function chargeFilm(k) { const F = film(k); if (!F) return null; sfx.film(F.son); sfx.film(F.fin); return pret ||= import('./film.js').then(async m => { await m.gestes(); SCENE.Film = m.Film; SCENE.FilmFin = m.FilmFin; }).catch(() => { pret = null; }); }
+export const SCENE = {}; const pret = [];
+export function chargeFilm(k) {
+  const F = film(k); if (!F) return null; sfx.film(F.son); sfx.film(F.fin); const deux = k !== 'fourmis';
+  return pret[+deux] ||= Promise.all([import('./film.js'), deux ? import('./film2.js') : null]).then(async ([m, d]) => { await m.gestes(); if (d) { SCENE.Film2 = d.Film2; SCENE.FilmFin2 = d.FilmFin2; } else { SCENE.Film = m.Film; SCENE.FilmFin = m.FilmFin; } }).catch(() => { pret[+deux] = null; });
+}
 // film indisponible (réseau coupé) : la mission garde son prologue habituel
-export const filme = k => SCENE.Film && film(k);
+export const filme = k => SCENE[k === 'fourmis' ? 'Film' : 'Film2'] && film(k);
+export const classe = (k, fin) => SCENE[(fin ? 'FilmFin' : 'Film') + (k === 'fourmis' ? '' : '2')];

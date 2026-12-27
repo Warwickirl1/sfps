@@ -15,12 +15,12 @@ function skin() {
 }
 function mound() {
   const g = new THREE.CylinderGeometry(1.05, 2.5, .85, 40, 7, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + .10 * Math.sin(a * 5 + y * 3) + .07 * Math.sin(a * 11 + 1 + y * 9); p.setXYZ(i, x * k, (y + .42) * (1 + .22 * Math.sin(a * 7 + 2)) - .12, z * k); } g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 1, side: THREE.DoubleSide, flatShading: true })); m.receiveShadow = m.castShadow = true; m.layers.enable(MOBILE); return m;
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 1, side: THREE.DoubleSide, flatShading: true })); m.receiveShadow = m.castShadow = true; m.frustumCulled = false; m.layers.enable(MOBILE); return m;
 }
 export class Vers {
   constructor(scene) { this.scene = scene; this.L = new Map(); }
   begin() { for (const w of this.L.values()) w.on = false; }
-  end() { for (const [id, w] of this.L) if (!w.on) { this.kill(w); this.L.delete(id); } }
+  end() { for (const [id, w] of this.L) if (w.on) w.off = 0; else { w.m.visible = w.h.visible = false; if ((w.off = (w.off || 0) + 1) > 2400) { this.kill(w); this.L.delete(id); } } } // gardé caché un moment : le refaire à chaque changement de décor accrochait l'image
   kill(w) { w.m.removeFromParent(); w.h.removeFromParent(); w.m.geometry.dispose(); w.h.geometry.dispose(); w.m.material.dispose(); }
   remove() { for (const w of this.L.values()) this.kill(w); this.L.clear(); }
   make(b) {
@@ -29,7 +29,7 @@ export class Vers {
     const m = new THREE.Mesh(g, (b.T.holo ? holo(skin().clone(), true) : skin().clone())); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.layers.enable(MOBILE); const h = mound(); this.scene.add(m, h); const w = { m, h, A: { a: 0, b: 1, o: .2 } }; this.L.set(b.id, w); return w;
   }
   draw(b, dt) {
-    const w = this.L.get(b.id) || this.make(b); w.on = true; const t = b.t = (b.t || 0) + dt, st = b.st, s = b.stT, out = sorti(b), A = w.A, T = b.T;
+    const w = this.L.get(b.id) || this.make(b); w.on = w.h.visible = true; const t = b.t = (b.t || 0) + dt, st = b.st, s = b.stT, out = sorti(b), A = w.A, T = b.T;
     // courbure visée : a et b penchent le corps vers l'avant, o ouvre la gueule
     let a = .35, c = 1.15, o = .25 + .1 * Math.sin(t * 2), k = 5, sw = 1;
     if (b.dead) { a = 9; c = 0; o = .5; k = 3; sw = .1; } else if (st === 'bite') { if (s < T.wind) { a = -.55; c = -.1; o = 1; k = 7; } else { a = 14; c = 0; o = 1; k = 22; sw = 0; } } else if (st === 'stun') { a = 14; c = 0; o = .5; k = 20; sw = .35; } else if (st === 'spit') { a = .1; c = 1.45 + .35 * Math.sin(s * 19); o = 1; k = 12; } else if (st === 'roar') { a = -.3; c = .5; o = 1.1; k = 8; sw = 2.4; } else if (st === 'emerge' || st === 'plonge') { a = 0; c = .15; o = .8; k = 14; sw = .3; } else if (st === 'under' || st === 'wind') { a = 0; c = 0; k = 30; }

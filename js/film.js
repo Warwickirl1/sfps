@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { v3, lerp, clamp, smooth, damp } from './core.js'; import { Prologue, Epilogue, moderne } from './cine.js'; import { TYPES } from './mission.js'; import { K } from './entree.js'; import { sfx } from './sfx.js'; import { FILMS } from './filmdata.js';
 const $ = i => document.getElementById(i), Y = v3(0, 1, 0), Q = () => new THREE.Quaternion(), qE = (x, y, z) => Q().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')), el = (t, c, x) => { const e = document.createElement(t); e.className = c; if (x) e.textContent = x; return e; };
-const NOM = { vasseur: 'Vasseur', morel: 'Morel', aubry: 'Aubry' };
+const NOM = { vasseur: 'Vasseur', morel: 'Morel', aubry: 'Aubry', kessler: 'Kessler' };
 // main tenue : léger tremblé de caméra, jamais régulier
-const tremble = (t, a, g = 0) => v3(Math.sin(t * 1.13 + g) + .5 * Math.sin(t * 2.71 + g * 2), Math.sin(t * .97 + 2 + g) + .5 * Math.sin(t * 2.33 + g), Math.sin(t * .83 + 4 + g)).multiplyScalar(a);
+export const tremble = (t, a, g = 0) => v3(Math.sin(t * 1.13 + g) + .5 * Math.sin(t * 2.71 + g * 2), Math.sin(t * .97 + 2 + g) + .5 * Math.sin(t * 2.33 + g), Math.sin(t * .83 + 4 + g)).multiplyScalar(a);
 
 // ---------- gestes ----------
 let GE = null;
@@ -27,7 +27,7 @@ export class Acteur {
     const m = this.m, r = this.r; this.t += dt * this.vit; this.t0 += dt; this.f = Math.min(1, this.f + dt * (this.df || 9)); lit(this.c, this.t, A); r.p.copy(A.p); A.q.forEach((q, i) => r.q[i].copy(q)); if (this.f < 1) { const k = 1 - smooth(0, 1, this.f); lit(this.c0, this.t0, B); r.p.lerp(B.p, k); B.q.forEach((q, i) => r.q[i].slerp(q, k)); }
     const e = damp(4.5, dt); this.ry = lerp(this.ry, this.ny || 0, e); this.rp = lerp(this.rp, this.np || 0, e); this.py = lerp(this.py, parle, damp(9, dt)); const hoche = this.py * (.045 * Math.sin(now * 5.3) + .035 * Math.sin(now * 8.9 + 1)), pen = this.py * .05 * Math.sin(now * 2.1);
     r.q[1].premultiply(qE(0, this.ry * .22, 0)); r.q[2].premultiply(qE(this.rp + hoche, this.ry, pen)); const [pq, to, he] = r.q, hip = r.p.clone(); hip.y += .078; const pel = hip.clone().add(v3(0, .05, 0).applyQuaternion(pq)), tor = pel.clone().add(v3(0, .09, -.015).applyQuaternion(pq)), nk = tor.clone().add(v3(0, .48, 0).applyQuaternion(to));
-    m.put('Pelvis', pel, pq); m.put('Torso', tor, to); m.put('Head', nk, he); const W = [], g = m.rig;
+    this.plie?.(r); m.put('Pelvis', pel, pq); m.put('Torso', tor, to); m.put('Head', nk, he); const W = [], g = m.rig;
     ['L', 'R'].forEach((n, i) => { const s = i ? 1 : -1, sh = v3(s * .205, .355, 0).applyQuaternion(to).add(tor), u = r.q[3 + i], f = r.q[5 + i], el_ = sh.clone().add(dn(u, UA)); m.put('UpperArm' + n, sh, u); m.put('ForeArm' + n, el_, f); W.push(el_.clone().add(dn(f, FA))); const h = v3(s * .098, -.05, 0).applyQuaternion(pq).add(pel), a = r.q[7 + i], b = r.q[9 + i], kn = h.clone().add(dn(a, TH)); m.put('Thigh' + n, h, a); m.put('Shin' + n, kn, b); m.put('Foot' + n, kn.clone().add(dn(b, SH)), r.q[11 + i]); });
     // arme en bandoulière, plaquée sur le gilet, canon vers le bas
     g.position.copy(v3(...(this.o.ap || [.03, .10, -.235])).applyQuaternion(to).add(tor)); g.quaternion.copy(to).multiply(qE(...(this.o.ar || [-.95, 1.05, .15]))); const iq = g.quaternion.clone().invert();
@@ -61,7 +61,7 @@ export class Film extends Prologue {
     if (pl === 'vasseur' || pl === 'neuf' || pl === 'ordre') gros('vasseur', [1, .92, .82], [.4, .72, 1], -1); else if (pl === 'morel' || pl === 'retour' || pl === 'va') gros('morel', [.78, .9, 1], [1, .74, .46], 1); else if (pl === 'aubry' || pl === 'silence') gros('aubry', [.62, .86, 1], [1, .8, .58], 1);
   }
   tick(dt, t) {
-    const u = this.u = t + this.D, C = this.C, L = this.nomP, i = Math.max(L.findLastIndex(n => u >= C[n]), 0), pl = L[i], a = C[pl], rep = pl === 'titre' && u > a + 1, b = L[i + 1] ? C[L[i + 1]] : this.D, I = this.i, lab = u >= C.salle || rep, d = this.dir, g = this.g, W = g.world, n = this.L.length - 1, side = v3(-d.z, 0, d.x); this.k = (u - a) / (b - a); this.w = u - a; this.plan = i; this.nom = rep ? 'salle' : pl; /* le laboratoire se prépare derrière l'écran noir du titre : aucun à-coup à son arrivée */ I.brume(lab); I.r.visible = lab; this.vus = []; this.bs?.cale(u);
+    this.prepare(); const u = this.u = t + this.D, C = this.C, L = this.nomP, i = Math.max(L.findLastIndex(n => u >= C[n]), 0), pl = L[i], a = C[pl], rep = pl === 'titre' && u > a + 1, b = L[i + 1] ? C[L[i + 1]] : this.D, I = this.i, lab = u >= C.salle || rep, d = this.dir, g = this.g, W = g.world, n = this.L.length - 1, side = v3(-d.z, 0, d.x); this.k = (u - a) / (b - a); this.w = u - a; this.plan = i; this.nom = rep ? 'salle' : pl; /* le laboratoire se prépare derrière l'écran noir du titre : aucun à-coup à son arrivée */ I.brume(lab); I.r.visible = lab; this.vus = []; this.bs?.cale(u);
     this.textes(u); const dur = pl === 'eclaireuse' ? 2.4 : pl === 'titre' || pl === 'face' || pl === 'colonne' ? 0 : pl === 'salle' ? 1.2 : 0; this.noir.style.opacity = pl === 'titre' ? 1 : Math.max(dur ? 1 - smooth(a + (pl === 'eclaireuse' ? .5 : 0), a + dur, u) : 0, pl === 'marche' ? smooth(b - .35, b - .02, u) : 0);
     this.ti.style.opacity = pl === 'titre' ? smooth(a + .35, a + .5, u) * (1 - smooth(b - .8, b - .1, u)) : 0; const sa = pl === 'salle'; if (this.sa !== sa) { this.sa = sa; this.da.firstChild.textContent = sa ? 'Section 9' : this.h.quand; this.da.lastChild.textContent = sa ? 'Laboratoire, salle de réduction' : this.h.lieu; } this.da.style.opacity = pl === 'eclaireuse' ? smooth(2.2, 3.2, u) * (1 - smooth(b - .8, b - .1, u)) : sa ? smooth(a + 1, a + 1.8, u) * (1 - smooth(b - .8, b - .1, u)) : 0;
     const pose = (s, p, dir, st, v, up) => { const h = W.ray(p.clone().add(v3(0, 1.1, 0)), v3(0, -1, 0), 2.6); s.p.copy(h ? h.p : p); s.v.copy(dir).multiplyScalar(v); this.face(s, dir, up ? Y : h ? h.n : Y); if (s.st !== st) { s.st = st; s.stT = 0; } s.stT += dt; this.vus.push(s); };
@@ -71,7 +71,10 @@ export class Film extends Prologue {
     else if (pl === 'reine') { const s = this.B, k = this.w, av = 1.9 * (1 - smooth(0, 2.6, k)), cri = k > (this.F.cri ?? 3.6); s.look = undefined; pose(s, this.sur(n * .42).addScaledVector(d, -av * 1.6), d, cri ? 'roar' : 'walk', k < 2.4 ? 2.3 : 0, true); }
     if (lab) this.salle(dt, u, this.nom); else for (const w in this.R) this.R[w].m.g.visible = false; I.poste(dt, lab); if (lab) this.joueurs(dt, u, this.nom);
   }
-  textes(u) { const q = this.F.dit.find(q => u >= q.t - .05 && u < q.t + q.d + .45 && !q.fin); if (q !== this.qd) { this.qd = q; if (q) { this.st.textContent = ''; if (q.t > this.C.salle && NOM[q.q]) this.st.append(el('b', q.q, NOM[q.q])); this.st.append(q.x); } } this.st.style.opacity = q ? smooth(q.t - .05, q.t + .12, u) * (1 - smooth(q.t + q.d + .25, q.t + q.d + .45, u)) : 0; }
+  textes(u) { const q = this.F.dit.find(q => u >= q.t - .05 && u < q.t + q.d + .45 && !q.fin); if (q !== this.qd) { this.qd = q; if (q) { this.st.textContent = ''; if (this.nomme(q) && NOM[q.q]) this.st.append(el('b', q.q, NOM[q.q])); this.st.append(q.x); } } this.st.style.opacity = q ? smooth(q.t - .05, q.t + .12, u) * (1 - smooth(q.t + q.d + .25, q.t + q.d + .45, u)) : 0; }
+  // les personnages du laboratoire sont préparés pour ses lampes dès la première image, pendant le noir : aucun accroc quand ils apparaissent
+  prepare() { if (this.pret1) return; this.pret1 = true; const g = this.g, I = this.i, on = I.lu.on, vi = I.r.visible, f = () => g.r.compile(g.scene, g.cam); I.brume(true); I.r.visible = true; g.im ? g.im.avant(f) : f(); I.brume(on); I.r.visible = vi; }
+  nomme(q) { return q.t > this.C.salle; }
   parle(w, u) { const q = this.F.dit.find(q => q.q === w && u >= q.t && u < q.t + q.d); return q ? 1 : 0; }
   // direction du regard d'un personnage vers un point de la salle
   vers(w, x, y, z) { const R = this.R[w], p = R.m.o.p0, dx = x - p.x, dz = z - p.z, a = Math.atan2(-dx, -dz) - R.m.o.y0; R.regard(Math.atan2(Math.sin(a), Math.cos(a)), Math.atan2(y - 1.62, Math.hypot(dx, dz))); }

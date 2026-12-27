@@ -2,7 +2,7 @@
 // Tout suit l'horloge du compte à rebours (g.cd) : la scène est la même au même moment chez tous les joueurs.
 import * as THREE from 'three';
 import { R, COLORS, v3, lerp, clamp, smooth, rnd, rad, key } from './core.js';
-import { colis, tex } from './world.js'; import { mobile } from './ombres.js'; import { sfx } from './sfx.js'; import { COUPE } from './plastique.js'; import { Prologue, moderne, CINE } from './cine.js'; import { SCENE, filme } from './filmdata.js'; import { Lumiere, voile, solide } from './labo.js';
+import { colis, tex } from './world.js'; import { mobile } from './ombres.js'; import { sfx } from './sfx.js'; import { COUPE } from './plastique.js'; import { Prologue, moderne, CINE } from './cine.js'; import { classe, filme } from './filmdata.js'; import { Lumiere, voile, solide } from './labo.js';
 const $ = i => document.getElementById(i), Y = v3(0, 1, 0), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 export const INTRO = 14.2, K = 21;
 const PAS = 4.4, PAD = .295, HOOK = 3.7, CAP = .085, T = { in: 2, ferme: 2.05, tr0: 2.85, tr1: 4.85, rai: 6.15, fin: 8.5, macro: 8.75, pose: 9.95, vol: 10.8, sol: 13.15, saut: 13.25 };
@@ -87,7 +87,7 @@ export class Intro {
       const k = i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) : 0, o = { f, k, s: f.model.s, b: f.p.clone(), y: f.yaw, c: Math.abs(k) < 3 ? new Cabine(r, k) : null, h: new Heli(g, f.slot), e: 0, m: null }; if (o.c) { o.m = moderne(f, g.scene); o.m.g.visible = false; } this.trajet(o, W); this.L.push(o); o.n = el('div', '', f.name); o.n.style.color = COLORS[f.slot]; $('intro').append(o.n);
     });
     this.sk = el('p', '', ''); $('intro').append(this.sk); this.votes(0, 1); if (my.model) my.model.ghost(false); $('hud').classList.add('ent'); this.fg = g.scene.fog ? { ...g.scene.fog } : null; this.fl = g.flash.distance; this.lu = new Lumiere(g, r); solide(r); for (const o of this.L) o.f.att = 'garde'; this.brume(true);
-    this.et = el('q', 'st', ''); $('intro').append(this.et); if (histoire && g.mi) this.pro = filme(g.mi.key) ? new SCENE.Film(g, this) : new Prologue(g, this);
+    this.et = el('q', 'st', ''); $('intro').append(this.et); if (histoire && g.mi) this.pro = filme(g.mi.key) ? new (classe(g.mi.key))(g, this) : new Prologue(g, this);
   }
   // faisceau de l'hologramme, au milieu de la salle
   projecteur(q) { const a = mesh('Anneau', M.s, q), b = mesh('LueurAnneau', M.anneau, q), n = mesh(new THREE.CylinderGeometry(1.45, .98, 2.5, 64, 1, true), M.holo, q), d = mesh(new THREE.CylinderGeometry(1.2, 1.35, .5, 48), M.poutre, q); d.position.y = -.17; a.position.y = b.position.y = .16; n.position.y = 1.42; n.renderOrder = 5; solide(q); return n; }
