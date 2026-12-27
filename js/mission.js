@@ -1,7 +1,7 @@
 // Mode mission, en coopération : vagues d'insectes et boss. L'hôte décide de tout, les autres joueurs affichent.
 import * as THREE from 'three';
 import { R, WEAPONS, COLORS, BUG, damage, v3, lerp, clamp, damp, rnd, pick, smooth, store, tlog, UP } from './core.js';
-import { LONG, sorti } from './ver.js'; import { RIG, Zoo, hitBug, loadBugs } from './bugs.js'; import { sfx } from './sfx.js'; import { touche } from './touches.js'; import { Nuit } from './nuit.js'; import { Epilogue, FINALE } from './cine.js'; import { Boutique, prime } from './boutique.js';
+import { LONG, sorti } from './ver.js'; import { RIG, Zoo, hitBug, loadBugs } from './bugs.js'; import { sfx } from './sfx.js'; import { touche } from './touches.js'; import { Nuit } from './nuit.js'; import { Epilogue, FINALE } from './cine.js'; import { SCENE, filme } from './filmdata.js'; import { Boutique, prime } from './boutique.js';
 export { loadBugs };
 // hp : vie, v : vitesse, dmg : dégâts, reach : portée, wind : temps d'armement, cd : pause entre deux attaques, heal : vie rendue, rad / hl : encombrement
 export const TYPES = {
@@ -372,8 +372,8 @@ export class Mission {
     else if (m.t === 'me') this.over(m);
   }
   over(m) {
-    if (m.ok) this.nuit?.aube();     const g = this.g; g.phase = 'end'; g.frozen = true; const ep = m.ok && g.my?.model && !g.epi; if (ep) g.epi = new Epilogue(g); g.ui.fin(ep ? FINALE * 1000 : 1600); const t = `${Math.floor(m.s / 60)} min ${String(m.s % 60).padStart(2, '0')}`, k = (m.k || []).map(([i, n]) => `${g.fighters.get(i)?.name || 'Joueur'} ${n}`).join(', '); if (m.ok) { const d = store.get('mis', {}); d[this.key] = Math.max(d[this.key] ?? -1, this.lvl); store.set('mis', d); }
-    g.ui.msg(m.ok ? 'Mission réussie' : 'Mission échouée', `${m.ok ? `En ${t}, niveau ${LEVELS[this.lvl]}.` : `Vague ${m.w + 1} sur ${this.M.waves.length}, après ${t}.`} Éliminations : ${k}.`, true); sfx.play(m.ok ? 'win' : 'lose', -9); this.hud(); tlog('MISSION', m.ok ? 'REUSSIE' : 'ECHOUEE', this.key, 'niveau ' + this.lvl, 'vague ' + (m.w + 1), t, k);
+    if (m.ok) this.nuit?.aube();     const g = this.g; g.phase = 'end'; g.frozen = true; const ep = m.ok && g.my?.model && !g.epi; if (ep) g.epi = new (filme(this.key) ? SCENE.FilmFin : Epilogue)(g); g.ui.fin(ep ? (filme(this.key)?.finale ?? FINALE) * 1000 : 1600); const t = `${Math.floor(m.s / 60)} min ${String(m.s % 60).padStart(2, '0')}`, k = (m.k || []).map(([i, n]) => `${g.fighters.get(i)?.name || 'Joueur'} ${n}`).join(', '); if (m.ok) { const d = store.get('mis', {}); d[this.key] = Math.max(d[this.key] ?? -1, this.lvl); store.set('mis', d); }
+    g.ui.msg(m.ok ? 'Mission réussie' : 'Mission échouée', `${m.ok ? `En ${t}, niveau ${LEVELS[this.lvl]}.` : `Vague ${m.w + 1} sur ${this.M.waves.length}, après ${t}.`} Éliminations : ${k}.`, true); if (!m.ok || !filme(this.key)) sfx.play(m.ok ? 'win' : 'lose', -9); this.hud(); tlog('MISSION', m.ok ? 'REUSSIE' : 'ECHOUEE', this.key, 'niveau ' + this.lvl, 'vague ' + (m.w + 1), t, k);
   }
   touch(b, m, dead) {
     const g = this.g, my = g.my, mine = my && m.by === my.id, at = mine && g.hitP && performance.now() - g.hitT < 400 ? g.hitP.clone() : b.c, fx = g.fx; fx.a.emit(dead ? 22 : 7, at, v3(0, .4, 0), LYMPH); fx.a.emit(dead ? 14 : 3, at, v3(0, .5, 0), SHELL); if (b.T.sp !== 'ver' || !dead) { const z = clamp(b.T.s, .6, 4), o = vec(m.d) || at.clone().sub(b.p).setY(.3).normalize(); if (dead) { fx.sang.gicle(at, v3(o.x * .9, .75, o.z * .9), Math.round(clamp(18 + z * 6, 20, 40)), .034 * Math.sqrt(z), 5.5 + z * .6); fx.sang.sous(b.p, this.w, clamp(z * 1.1, .9, 5)); } else if (rnd() < .6) fx.sang.gicle(at, v3(o.x, .4, o.z), 3, .034, 3.6); }

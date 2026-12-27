@@ -14,9 +14,12 @@ export class Prologue {
     for (let i = 0; i < N; i++) { const T = TYPES[esp[i % esp.length]], s = this.bug(T, 60 + i); s.s0 = i / N * 1.25; s.lat = (i % 3 - 1) * 1.25 + rnd(-.3, .3); s.vit = rnd(2.7, 3.3); s.haut = T.fly ? rnd(1, 2.4) : 0; this.b.push(s); }
     this.B = this.bug(boss, 90); const T = boss.sp === 'ver' ? { ...boss, holo: 1 } : { ...boss, s: boss.s * (boss.sp === 'araignee' ? 8.5 : 13) / boss.hl, c: 0x1a78ff, lu: 60, holo: 1 }; this.H = this.bug(T, 91); 
     // au labo : le faisceau de l'hologramme et deux gardes
-    const q = this.q = new THREE.Group(); q.position.set(.45, 0, -8.7); intro.r.add(q); this.holo = intro.projecteur(q); this.gd = [[-2.35, -8.9, -1.35], [3.35, -9.1, 1.4]].map(([x, z, y], i) => { const m = moderne(g.my, g.scene, true); m.o.att = i ? 'ecoute' : 'garde'; m.o.reg = [0, 0]; m.o.p0 = v3(x, 0, z); m.o.yaw = intro.ry + y; m.g.scale.setScalar(m.s * K); return m; });
-    this.son = sfx.nappe('h_nappe', -20, 3);
+    const q = this.q = new THREE.Group(); q.position.set(.45, 0, -8.7); intro.r.add(q); this.holo = intro.projecteur(q); this.gd = this.troupe().map(([x, z, y], i) => { const m = moderne(g.my, g.scene, true); m.o.att = i ? 'ecoute' : 'garde'; m.o.reg = [0, 0]; m.o.p0 = v3(x, 0, z); m.o.yaw = intro.ry + y; m.g.scale.setScalar(m.s * K); return m; });
+    this.son = this.musique();
   }
+  // ce qu'un film parlé remplace : les gardes et la musique
+  troupe() { return [[-2.35, -8.9, -1.35], [3.35, -9.1, 1.4]]; }
+  musique() { return sfx.nappe('h_nappe', -20, 3); }
   bug(T, id) { return { T, id, p: v3(0, -500, 0), q: new THREE.Quaternion(), v: v3(), st: 'walk', stT: 0, k: 1 }; }
   // une longue ligne de sol dégagée, pas trop loin du départ
   piste() {
