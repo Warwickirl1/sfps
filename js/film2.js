@@ -111,7 +111,7 @@ const SCENES = {
     toutes: { l: 1, seul: 1, a: { ...TOUS, aubry: AT({ g: 'debout', r: 'vasseur' }) }, sort: .05, c: gros('aubry', 1.5, 1.35, -.2, 1.58, .1, 27) },
     titre: { titre: 1 },
     x1: { b: troupe([TYPES.ouvriere, TYPES.soldat, NOIRE], { n: 20, vit: 2.6, avant: 1 }), c: ras(.94, .45, [1.7, 1.2], [.6, .85], .3, 44) },
-    x2: { b: troupe([TYPES.nymphe, T_('blinde')], { n: 14, vit: 2.8, avant: 1 }), c: ras(.9, .45, [-1.3, -1.0], [.3, .4], .4, 42, .8, .04) },
+    x2: { b: troupe([TYPES.nymphe, T_('blinde')], { n: 11, vit: 2.8, avant: 2.1, long: .52 }), c: ras(.9, .45, [-1.3, -1.0], [.36, .44], .4, 42, .8, .04) },
     x3: { b: (f, w) => { troupe([TYPES.araigneau], { n: 10, vit: 2.6, avant: 1 })(f, w); f.bete(80, LOUP, f.sur(f.n * .36 + w * 1.2), f.d, 'walk', 3, { haut: 1 }); }, c: ras(.88, .4, [.5, .2], [.35, .45], 1.3, 50, .8, -.03) },
     x4: { b: troupe([TYPES.guepe], { n: 12, vit: 3.0, avant: 1 }), c: ras(.9, .4, [.9, .4], [.6, .9], 1.7, 48) },
     ligne: { b: troupe([TYPES.ouvriere, TYPES.nymphe, TYPES.araigneau, TYPES.guepe, TYPES.soldat], { n: 34, vit: 2.0, large: 1.6, avant: 2, long: .8 }), c: ras(.97, .35, [-.4, .3], [.5, 1.9], .6, 50) },
