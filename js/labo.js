@@ -13,12 +13,13 @@ let env = null;
 // reflets : une petite salle noire avec quelques néons, calculée une seule fois
 function reflets(r) {
   if (env) return env; const s = new THREE.Scene(), b = (x, y, z, w, h, d, c, k) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(...c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); s.add(m); };
-  b(0, 0, 0, 20, 12, 20, [.055, .065, .075], 1); b(0, -5.8, 0, 19, .1, 19, [.035, .037, .04], 1); for (const x of [-5, 0, 5]) b(x, 5.4, 0, .7, .1, 14, [.75, .9, 1], 9); b(-9.6, 1, 0, .1, .5, 12, [.3, .8, 1], 7); b(9.6, 2.4, 3, .1, 2.4, 3, [1, .72, .42], 4); b(0, 1, 9.6, 8, .4, .1, [.3, .8, 1], 6);
+  // une vraie loge de tournage : grande toile froide d'un côté, toile chaude de l'autre, néons au plafond, le reste presque noir pour garder du contraste
+  b(0, 0, 0, 20, 12, 20, [.040, .048, .056], 1); b(0, -5.8, 0, 19, .1, 19, [.045, .048, .052], 1); for (const x of [-6, 0, 6]) b(x, 5.4, 0, .8, .1, 14, [.75, .9, 1], 8); b(-9.4, 2.2, -2, .1, 3.6, 5, [.55, .80, 1], 3.4); b(9.4, 2.6, 3, .1, 3.2, 3.6, [1, .70, .42], 4.6); b(0, 1.6, 9.4, 7, 1.8, .1, [.42, .78, 1], 1.5); b(3, 1.2, -9.4, 5, 1.6, .1, [.9, .85, .8], 1.0);
   const p = new THREE.PMREMGenerator(r); env = p.fromScene(s, .03).texture; p.dispose(); return env;
 }
 export class Lumiere {
   constructor(g, r) {
-    this.g = g; this.on = false; const S = this.S = [], add = (p, a, col, i, ang, pen, sh) => { const l = new THREE.SpotLight(new THREE.Color(...col), i, 0, ang, pen, 0); l.position.set(...p); l.target.position.set(...a); l.userData.i = i; if (sh) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0007; l.shadow.normalBias = .05; l.shadow.radius = 3; l.shadow.camera.near = 20; l.shadow.camera.far = 420; } l.visible = false; r.add(l, l.target); S.push(l); return l; };
+    this.g = g; this.on = false; const S = this.S = [], add = (p, a, col, i, ang, pen, sh) => { const l = new THREE.SpotLight(new THREE.Color(...col), i, 0, ang, pen, 0); l.position.set(...p); l.target.position.set(...a); l.userData.i = i; if (sh) { l.castShadow = true; l.shadow.mapSize.setScalar(S.length === 2 ? 2048 : 1024); l.shadow.bias = -.0007; l.shadow.normalBias = .16; l.shadow.radius = 4; l.shadow.camera.near = 20; l.shadow.camera.far = 420; } l.visible = false; r.add(l, l.target); S.push(l); return l; };
     add([.45, 5.6, -11.2], [.45, .7, -6.6], [.62, .86, 1], 7.5, .62, .75, true);      // au-dessus de l'hologramme, vers les visages
     add([-5.2, 5.4, -1.6], [.3, .7, -5.6], [1, .80, .58], 5.2, .52, .8, true);       // contre-jour chaud
     add([1.9, 5.3, -4.4], [0, .9, .1], [.82, .92, 1], 5.5, .50, .8, true);          // devant la cabine

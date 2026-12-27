@@ -374,7 +374,7 @@ export class Mission {
     else if (m.t === 'me') this.over(m);
   }
   over(m) {
-    if (m.ok) this.nuit?.aube();     const g = this.g; g.phase = 'end'; g.frozen = true; const ep = m.ok && g.my?.model && !g.epi; if (ep) g.epi = new (filme(this.key) ? classe(this.key, true) : Epilogue)(g); g.ui.fin(ep ? (filme(this.key)?.finale ?? FINALE) * 1000 : 1600); const t = `${Math.floor(m.s / 60)} min ${String(m.s % 60).padStart(2, '0')}`, k = (m.k || []).map(([i, n]) => `${g.fighters.get(i)?.name || 'Joueur'} ${n}`).join(', '); if (m.ok) { const d = store.get('mis', {}); d[this.key] = Math.max(d[this.key] ?? -1, this.lvl); store.set('mis', d); }
+    this.gagne = m.ok; if (m.ok) this.nuit?.aube();     const g = this.g; g.phase = 'end'; g.frozen = true; const ep = m.ok && g.my?.model && !g.epi; if (ep) g.epi = new (filme(this.key) ? classe(this.key, true) : Epilogue)(g); g.ui.fin(ep ? (filme(this.key)?.finale ?? FINALE) * 1000 : 1600); const t = `${Math.floor(m.s / 60)} min ${String(m.s % 60).padStart(2, '0')}`, k = (m.k || []).map(([i, n]) => `${g.fighters.get(i)?.name || 'Joueur'} ${n}`).join(', '); if (m.ok) { const d = store.get('mis', {}); d[this.key] = Math.max(d[this.key] ?? -1, this.lvl); store.set('mis', d); }
     g.ui.msg(m.ok ? 'Mission réussie' : 'Mission échouée', `${m.ok ? `En ${t}, niveau ${LEVELS[this.lvl]}.` : `Vague ${m.w + 1} sur ${this.M.waves.length}, après ${t}.`} Éliminations : ${k}.`, true); if (!m.ok || !filme(this.key)) sfx.play(m.ok ? 'win' : 'lose', -9); this.hud(); tlog('MISSION', m.ok ? 'REUSSIE' : 'ECHOUEE', this.key, 'niveau ' + this.lvl, 'vague ' + (m.w + 1), t, k);
   }
   touch(b, m, dead) {
