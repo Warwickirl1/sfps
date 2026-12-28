@@ -1,0 +1,20 @@
+// Mode Mission : des missions indépendantes, sans histoire qui les relie. Une entrée ici = une mission de plus dans le salon.
+import { store } from './core.js'; import { touche } from './touches.js';
+export const COURSES = { fourmilier: { n: 'Course à dos de fourmi', ou: 'Forêt', d: 'À cheval sur une fourmi, traverse la forêt et rentre au nid avant que le fourmilier ne t\'attrape. Évite les obstacles, esquive sa langue, tire sur son museau pour le ralentir.' } };
+export const estCourse = k => Object.hasOwn(COURSES, k);
+const NIV = ['Normal', 'Difficile', 'Cauchemar'];
+export const lancer = async (G, m) => new (await import('./course.js')).Course(G, m);
+// réglages du salon quand le mode Mission est choisi
+export function salon(G, $, el) {
+  const L = G.lob, H = G.isHost, D = store.get('cou', {}); if (!L.co) return; $('missions').hidden = false; const M = COURSES[L.co];
+  $('quand').textContent = 'Mission'; $('mdesc').textContent = M.d; $('ah').textContent = M.n; $('lt').textContent = 'Cavaliers'; $('arenas').hidden = true; $('lvlt').textContent = 'Difficulté'; [...$('lvl').options].forEach((o, i) => o.textContent = NIV[i]);
+  $('fait').textContent = D[L.co] ? `Réussie en ${NIV[D[L.co][0]].toLowerCase()}, record ${temps(D[L.co][1])}` : ''; $('bots').parentElement.hidden = true;
+  $('missions').replaceChildren(...Object.entries(COURSES).map(([k, m]) => { const b = el('button', k === L.co ? 'on' : ''), i = el('img'), t = el('div'); i.src = `assets/ui/course_${k}.webp`; i.alt = ''; t.append(el('span', '', m.ou), el('b', '', m.n)); if (D[k]) b.classList.add('ok'); b.append(i, t); b.disabled = !H; b.onclick = () => { L.co = k; G.pushLobby(); }; return b; }));
+  $('go').disabled = false; $('go').textContent = 'Lancer la mission'; if (H) $('wait').textContent = L.code && L.pl.length < 2 ? 'Donne le code à tes amis, ou pars seul.' : '';
+}
+export const temps = t => `${Math.floor(t / 60)} min ${String(Math.floor(t % 60)).padStart(2, '0')} s`;
+// écran de chargement : les touches de la course à la place de celles du combat à pied ; renvoie de quoi tout remettre
+export function aide() {
+  const h = document.querySelector('#load .keys'); if (!h) return () => {}; const old = [...h.childNodes]; h.replaceChildren(...[[touche('ga') + ' ' + touche('dr'), 'diriger la fourmi'], [touche('saut'), 'sauter'], [touche('course'), 'élan'], [touche('use'), 'regarder derrière'], [touche('tir'), 'tirer sur le museau'], ['V', 'changer de vue']].flatMap(([k, t]) => { const s = document.createElement('span'), b = document.createElement('kbd'); b.textContent = k; s.append(b, ' ' + t); return [s, ' ']; }));
+  return () => h.replaceChildren(...old);
+}

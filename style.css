@@ -95,3 +95,5 @@ body.film #msg{visibility:hidden}
 #fait .tro,#ftro .tro{gap:14px}#fait .tro img{width:62px}#fait figcaption,#ftro figcaption{font-size:13px;color:var(--dim)}#fait .eu figcaption,#ftro .eu figcaption{color:var(--os)}#ftro .tro{justify-content:center;margin:0 0 14px}#ftro .tro img{width:92px}#ftro .neuf img{animation:tro .9s cubic-bezier(.2,1.5,.4,1) .3s backwards}@keyframes tro{0%{transform:scale(0) rotate(-25deg)}100%{transform:none}}
 .rec{display:flex;flex-wrap:wrap;gap:2px 26px;align-items:baseline}.rec p{flex-basis:100%;margin:0;font-size:13px;color:var(--dim)}.rec b{font-size:30px;font-weight:680;font-stretch:80%;margin-right:7px;font-variant-numeric:tabular-nums;opacity:.45}.rec .eu b{opacity:1}
 #hud.imm::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 16vh #2f86ffd9;animation:imm .36s steps(2,jump-none) infinite alternate}@keyframes imm{from{opacity:.5}to{opacity:1}}
+#missions button:only-child{width:190px}
+#hud.intro>:not(#msg){opacity:0!important}
