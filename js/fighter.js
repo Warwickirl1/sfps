@@ -2,6 +2,7 @@
 import { R, WEAPONS, v3, lerp, clamp, smooth, toward, wrap, rnd, damp, rad, fwd, pick, UP } from './core.js';
 import { TEST } from './core.js'; import { CLASSES } from './classes.js';
 import { Soldier } from './actors.js'; import { okKit } from './skins.js'; import { sfx } from './sfx.js';
+const w0 = f => f.g.world?.eau && f.vis.y < -.3;   // dans l'eau : js/eau.js fait les bruits
 export class Fighter {
   constructor(g, id, slot, name, kind) { Object.assign(this, { g, id, slot, name, kind, hp: 100, alive: false, protect: 0, ix: 0, iz: 0, jump: false, icrouch: false, iwalk: false, ifire: false, iads: false, ireload: false, yaw: 0, pitch: 0, rx: 0, ry: 0, tx: 0, ty: 0, eye: R.EYE, crouch: 0, ads: 0, grounded: true, p: v3(), pp: v3(), vis: v3(), v: v3(), step: 0, fall: 0, sm: 0, iprone: false, prone: 0, pp0: false, ps0: false, kit: okKit(), next: null, w: 0, lw: 1, am: WEAPONS.map(w => w.mag), sw: 0, isprint: false, sprint: 0, slide: 0, slcd: 0, cp: false, dj: true, jb: 0, cd: 0, reload: -1, spray: 0, bloom: 0, held: false, buf: [], off: null, kills: 0, deaths: 0, model: null, view: null, sendT: 0, lastFire: -9, cl: 'soldat', team: -1, glide: false, mant: null, ihold: false, iuse: false }); }
   get C() { return CLASSES[this.cl]; }
@@ -40,7 +41,7 @@ export class Fighter {
     if (this.p.y < this.g.world.cfg.kill) this.g.fell(this);
   }
   move(dt) {
-    const g = this.g, w = g.world, fr = g.frozen, v = this.v, p = this.p, C = this.C, S = C.s, HS = Math.min(1.8, 1.8 * S); if (this.mant) { this.climb(dt); return; } const press = this.icrouch && !this.cp; this.cp = this.icrouch; this.slcd -= dt; this.jb -= dt;
+    const g = this.g, w = g.world, fr = g.frozen, v = this.v, p = this.p, C = this.C, S = C.s, HS = Math.min(1.8, 1.8 * S); if (this.mant) { this.climb(dt); return; } const nage = this.nage = !!w.eau && this.grounded && this.surf === 'eau'; if (nage) this.iprone = false; const press = this.icrouch && !this.cp && !nage; this.cp = this.icrouch; this.slcd -= dt; this.jb -= dt;
     // allongé : bascule ; en pleine course on plonge ; sauter, courir ou s'accroupir relève
     const sp0 = this.isprint && !this.ps0; this.ps0 = this.isprint;
     if (this.pp0 && this.iprone && (this.jump || press || sp0 && this.iz < -.3)) { this.iprone = false; this.jump = false; }
@@ -48,12 +49,12 @@ export class Fighter {
     else if (!this.iprone && this.pp0 && w.push(p.clone(), 1.28, R.STEP + .1) < .03) this.pp0 = false;
     this.prone = toward(this.prone, this.pp0 ? 1 : 0, dt * (this.dive ? 4.5 : 3)); if (this.grounded) this.dive = false; const pr = smooth(0, 1, this.prone);
     // course : vers l'avant, sans viser ni tirer ; glissade : s'accroupir en courant
-    const spr = this.isprint && this.iz < -.3 && !this.iads && !this.ifire && !this.icrouch && !fr && !this.pp0; this.sprint = toward(this.sprint, spr && this.speed() > 3 ? 1 : 0, dt * 7);
-    if ((press || this.icrouch && this.land0) && this.grounded && !fr && !this.pp0 && this.slcd <= 0 && this.speed() > R.RUN * .97) { const s = this.speed(), k = Math.min(Math.max(s + 3.6, R.SLIDE - 1.5), Math.max(R.SLIDE, s)) / s; v.x *= k; v.z *= k; this.slide = .95; this.slcd = 1.25; sfx.at('slide', p, this.kind === 'local' ? -14 : -5, 5); this.view?.slid(); } this.land0 = false;
-    if (this.slide > 0) { this.slide -= dt; if (!this.icrouch && this.slide < .75 || this.speed() < 4.2 || fr) this.slide = 0; }
+    const spr = this.isprint && this.iz < -.3 && !this.iads && !this.ifire && !this.icrouch && !fr && !this.pp0 && !nage; this.sprint = toward(this.sprint, spr && this.speed() > 3 ? 1 : 0, dt * 7);
+    if ((press || this.icrouch && this.land0) && this.grounded && !nage && !fr && !this.pp0 && this.slcd <= 0 && this.speed() > R.RUN * .97) { const s = this.speed(), k = Math.min(Math.max(s + 3.6, R.SLIDE - 1.5), Math.max(R.SLIDE, s)) / s; v.x *= k; v.z *= k; this.slide = .95; this.slcd = 1.25; sfx.at('slide', p, this.kind === 'local' ? -14 : -5, 5); this.view?.slid(); } this.land0 = false;
+    if (nage) this.slide = 0; if (this.slide > 0) { this.slide -= dt; if (!this.icrouch && this.slide < .75 || this.speed() < 4.2 || fr) this.slide = 0; }
     let wc = this.icrouch || this.slide > 0 || this.prone > .35; if (!wc && this.crouch > .01 && w.push(p.clone(), HS, R.STEP + .1) > .03) wc = true;
     this.crouch = toward(this.crouch, wc ? 1 : 0, dt * (this.slide > 0 ? 10 : 6.5)); this.eye = lerp(R.EYE, this.el = lerp(this.el || R.EYE_C, this.slide > 0 ? R.EYE_S : R.EYE_C, damp(12, dt)), smooth(0, 1, this.crouch)); this.eye = lerp(this.eye, R.EYE_P, pr) * S; const H = lerp(lerp(HS, Math.min(1.28, 1.35 * S), this.crouch), R.H_P, pr);
-    let mx = (this.iwalk ? R.WALK : spr ? R.SPRINT : R.RUN) * this.W.mv * C.mv; mx *= lerp(1, R.ADS_K, this.ads); if (this.slowT > 0) { this.slowT -= dt; mx *= .45; } mx = lerp(mx, Math.min(mx, R.CROUCH), this.crouch); mx = lerp(mx, Math.min(mx, R.PRONE), pr);
+    let mx = (this.iwalk ? R.WALK : spr ? R.SPRINT : R.RUN) * this.W.mv * C.mv; if (nage) mx *= .68; mx *= lerp(1, R.ADS_K, this.ads); if (this.slowT > 0) { this.slowT -= dt; mx *= .45; } mx = lerp(mx, Math.min(mx, R.CROUCH), this.crouch); mx = lerp(mx, Math.min(mx, R.PRONE), pr);
     const wi = v3(this.ix, 0, this.iz); if (fr) wi.set(0, 0, 0); if (wi.lengthSq() > 1) wi.normalize(); wi.applyAxisAngle(UP, this.yaw);
     if (this.grounded) {
       const s = Math.hypot(v.x, v.z); if (s > 0) { const k = Math.max(s - Math.max(s, R.STOP) * (this.slide > 0 ? .75 : this.pp0 && s > 2.4 ? 2.6 : R.FRICTION) * dt, 0) / s; v.x *= k; v.z *= k; } if (this.slide > 0) this.accel(wi, 2.5, 5, 2.5, dt); else this.accel(wi, mx, R.ACCEL, Math.max(mx, 2.7), dt); v.y = 0; this.dj = true;
@@ -71,7 +72,7 @@ export class Fighter {
     this.jump = false; p.addScaledVector(v, dt); g.mi?.block(this); const y0 = p.y, vy = v.y; w.push(p, H, this.grounded ? lerp(R.STEP, R.STEP_P, pr) : .04, v); if (this.grounded) { p.y = y0; v.y = 0; }
     w.bound(p, v); const gr = w.ground(p, .75, this.grounded ? .42 : .02);
     if (gr && (this.grounded || vy <= 0) && gr.p.y - p.y < (this.grounded ? .5 : .74)) {
-      if (!this.grounded) { if (this.fall > 3) { sfx.at('land', p, lerp(-18, -6, clamp(this.fall / 9, 0, 1)), 5); this.view?.land(this.fall); } this.grounded = true; this.land0 = true; } else { const d = p.y - gr.p.y; if (Math.abs(d) > .03) this.sm = clamp(this.sm + d, -.5, .5); }
+      if (!this.grounded) { if (this.fall > 3 && gr.surf !== 'eau') { sfx.at('land', p, lerp(-18, -6, clamp(this.fall / 9, 0, 1)), 5); this.view?.land(this.fall); } this.grounded = true; this.land0 = true; } else { const d = p.y - gr.p.y; if (Math.abs(d) > .03) this.sm = clamp(this.sm + d, -.5, .5); }
       p.y = gr.p.y; v.y = 0; this.surf = gr.surf;
     } else if (this.grounded) { this.grounded = false; this.fall = 0; }
   }
@@ -94,7 +95,7 @@ export class Fighter {
   accel(w, cap, a, mx, dt) { const l = w.length(); if (l < .01) return; const x = w.x / l, z = w.z / l, ad = cap * l - this.v.x * x - this.v.z * z; if (ad <= 0) return; const k = Math.min(a * mx * dt, ad); this.v.x += x * k; this.v.z += z * k; }
   steps(dt) {
     if (this.kind !== 'remote') this.slidefx(dt); const s = this.speed(); if (!this.grounded || s < .6 || this.slide > 0 || this.prone > .5) { this.step = Math.min(this.step, .6); return; } this.step += s * dt;
-    if (this.step >= lerp(1.35, 2.6, clamp(s / R.SPRINT, 0, 1))) { this.step = 0; let db = s < 3.1 ? -26 : -9; if (this.kind === 'local') db -= 10; sfx.at(this.surf === 'metal' ? 'step_metal' : 'step_concrete', this.vis, db, 6, .07); }
+    if (w0(this)) { this.step = 0; return; } if (this.step >= lerp(1.35, 2.6, clamp(s / R.SPRINT, 0, 1))) { this.step = 0; let db = s < 3.1 ? -26 : -9; if (this.kind === 'local') db -= 10; sfx.at(this.surf === 'metal' ? 'step_metal' : 'step_concrete', this.vis, db, 6, .07); }
   }
   spread() { const W = this.W, m = clamp((this.speed() - 1.2) / (R.RUN - 1.2), 0, 1) * (this.slide > 0 ? .3 : 1) * (1 - .4 * this.prone), z = W.pel ? .4 : 1; return lerp(W.hip * (1 - .35 * this.prone) + (m * 1.9 - this.crouch * .2) * z, W.aim + m * .85 * z, smooth(0, 1, this.ads)) + (this.grounded ? 0 : 1.8 * z) + this.bloom; }
   weapon(dt) {

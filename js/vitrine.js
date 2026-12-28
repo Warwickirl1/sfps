@@ -8,7 +8,7 @@ export class Vitrine {
   constructor(g) { this.g = g; this.F = []; this.k = [...CADRE.home]; this.n = 1; this.t = 0; this.mx = this.my = 0; addEventListener('pointermove', e => { this.sx = e.clientX / innerWidth - .5; this.sy = e.clientY / innerHeight - .5; }); }
   // un coin de sol plat, éclairé de trois quarts, avec de la profondeur derrière
   coin(W) {
-    if (W.vit) return W.vit; const L = W.goodL, so = this.g.sd.clone().negate(), sh = so.clone().setY(0).normalize(), dn = v3(0, -1, 0); let best = null, note = -1e9;
+    if (W.vit) return W.vit; const q0 = W.L.coin; if (q0) { const y = W.ray(v3(q0[0], 6, q0[1]), v3(0, -1, 0), 12)?.p.y || 0; return W.vit = { p: v3(q0[0], y, q0[1]), d: v3(q0[2], 0, q0[3]).normalize() }; } const L = W.goodL, so = this.g.sd.clone().negate(), sh = so.clone().setY(0).normalize(), dn = v3(0, -1, 0); let best = null, note = -1e9;
     for (let i = 0; i < 170; i++) {
       const p = W.pos(L[Math.floor((i + .5) / 170 * L.length)]); if (W.cfg.secteurs && p.distanceTo(v3(...W.cfg.spawns[0])) > 26) continue; const o = p.clone().add(v3(0, 1.2, 0)), nu = W.ray(o, so, 90) ? 0 : 1; if (!nu && i % 3) continue;
       for (let k = 0; k < 12; k++) {

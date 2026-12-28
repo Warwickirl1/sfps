@@ -24,6 +24,7 @@ export class Petards {
     });
   }
   eclat(u, p) {
+    const w = this.g.world.eau; if (w && p.y < .6 && w.dans(p.x, p.z)) for (let i = 0; i < 3; i++) w.plouf(this.g.fx, v3(p.x + rnd(-.8, .8), 0, p.z + rnd(-.8, .8)), 1.3, i > 0);
     const g = this.g, B = WEAPONS[13].boum;
     g.fx.b.emit(55, u, v3(0, .7, 0), FEU); g.fx.a.emit(26, u, v3(0, .8, 0), NUEE); g.fx.a.emit(46, u, v3(0, .8, 0), PAPIER); g.fx.ring(u, B.r, 3, true, .35); g.fx.ring(p, B.r * 1.15, 3, false, .45);
     g.flash.color.set(0xff8a38); g.flash.position.copy(u); g.flash.intensity = 90; sfx.at('boum', p, 2, 12, .08);

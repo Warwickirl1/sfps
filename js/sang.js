@@ -24,12 +24,12 @@ export class Sang {
   gicle(p, d, n, s, v = 5, ouvert = .8) { for (let i = 0; i < n; i++) { const q = this.d[this.i]; this.i = (this.i + 1) % ND; const u = v3(rnd(-1, 1), rnd(-.4, 1.2), rnd(-1, 1)).multiplyScalar(ouvert).add(d).normalize().multiplyScalar(v * rnd(.35, 1.25)); Object.assign(q, { on: true, p: p.clone(), v: u, s: s * rnd(.45, 1.25) * (i % 5 ? 1 : 1.5), t: 0 }); } }
   flaque(p, n, s) { const t = this.t[rnd() < .5 ? 0 : 1]; t.l[t.i] = { p: p.clone().addScaledVector(n, .006 + rnd(.006)), q: new THREE.Quaternion().setFromUnitVectors(Z, n).multiply(new THREE.Quaternion().setFromAxisAngle(Z, rnd(6.28))), s, k: 0 }; t.i = (t.i + 1) % NT; }
   // tache sous un point, si le sol n'est pas loin
-  sous(p, W, s) { const h = W.ray(p.clone().add(v3(0, .2, 0)), v3(0, -1, 0), 4); if (h) this.flaque(h.p, h.n, s); }
+  sous(p, W, s) { const h = W.ray(p.clone().add(v3(0, .2, 0)), v3(0, -1, 0), 4); if (h && h.surf !== 'eau') this.flaque(h.p, h.n, s); }
   tick(dt, W) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), u = v3(); let any = false;
     this.d.forEach((o, i) => {
       if (!o.on) return; any = true; o.t += dt; o.v.y -= R.GRAVITY * .8 * dt; const l = o.v.length(), s = l * dt; u.copy(o.v).divideScalar(l || 1); const h = W.ray(o.p, u, s + .02);
-      if (h || o.t > 3) { o.on = false; this.g.setMatrixAt(i, HID); if (h && o.s > .02) this.flaque(h.p, h.n, o.s * rnd(5, 9)); return; }
+      if (h || o.t > 3) { o.on = false; this.g.setMatrixAt(i, HID); if (h && h.surf !== 'eau' && o.s > .02) this.flaque(h.p, h.n, o.s * rnd(5, 9)); return; }
       o.p.addScaledVector(o.v, dt); const e = Math.min(1 + l * .16, 2.6); this.g.setMatrixAt(i, m.compose(o.p, q.setFromUnitVectors(Z, u), v3(o.s / Math.sqrt(e), o.s / Math.sqrt(e), o.s * e)));
     });
     this.g.visible = any; if (any) this.g.instanceMatrix.needsUpdate = true;
