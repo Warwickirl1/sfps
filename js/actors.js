@@ -77,6 +77,8 @@ export class GunRig extends THREE.Group {
 }
 
 const HIP = v3(.105, -.185, -.33);
+// arme lourde : l'ancienne descend, le changement se fait hors de l'écran, puis la nouvelle monte
+const range = (f, g) => { const u = clamp(f.sw / f.sw0, 0, 1); if (u < .55 && g.w !== f.w) g.setW(f.w); return u > .55 ? smooth(1, .55, u) * 1.15 : smooth(0, .55, u) * 1.15; };
 export class ViewModel {
   constructor(f) {
     this.f = f; this.scene = new THREE.Scene(); this.rig = new GunRig(true, f.w, f.kit); this.rig.rotation.order = 'YXZ'; this.scene.add(this.rig);
@@ -105,7 +107,7 @@ export class ViewModel {
     p.y += -.02 * q + by + Math.sin(now * 1.7) * .0016 * br + s[1] * .018 * lerp(1, .12, a) + this.k.y + this.dip * lerp(1, .35, a) + this.air * hip - (.006 * Math.abs(this.tz) + .012 * f.crouch) * hip;
     p.z += .015 * q + this.k.z + (this.tz * .01 + .01 * f.crouch) * hip;
     const w = lerp(1, .1, a), r = v3(.012 * hip + s[1] * .05 * w + this.r.x + by * 1.2 + this.air * 1.5 * hip, .035 * hip - s[0] * .07 * w + this.r.y + bx, -s[0] * .06 * w + this.r.z - this.tx * .045 * lerp(1, .25, a) + bx * 1.6 - .1 * f.crouch * hip), t = f.reload < 0 ? -1 : f.reload * 2.15 / f.W.rl;
-    { const s = smooth(0, 1, f.sprint) * (t >= 0 ? .3 : 1), w = (f.sw / R.SWAP) ** 2, c = g.cyk, l = this.sl * hip; p.x += -.03 * s - .02 * l; p.y -= .045 * s + .34 * w - .012 * c + .01 * l; p.z += .05 * s + .02 * c; r.x += -.10 * s - 1.0 * w + .05 * c; r.y += .62 * s + .3 * w; r.z += .16 * s + .42 * l - .09 * c - .5 * w; }
+    { const s = smooth(0, 1, f.sprint) * (t >= 0 ? .3 : 1), w = f.tard ? range(f, g) : (f.sw / R.SWAP) ** 2, c = g.cyk, l = this.sl * hip; p.x += -.03 * s - .02 * l; p.y -= .045 * s + .34 * w - .012 * c + .01 * l; p.z += .05 * s + .02 * c; r.x += -.10 * s - 1.0 * w + .05 * c; r.y += .62 * s + .3 * w; r.z += .16 * s + .42 * l - .09 * c - .5 * w; }
     { const q = Math.sin(clamp(f.prone, 0, 1) * Math.PI) * hip, c = f.prone * Math.min(sp / R.PRONE, 1) * hip * Math.sin(now * 5.5); p.y -= .09 * q + .006 * Math.abs(c); p.x += .012 * c; r.x -= .30 * q; r.z += .38 * q + .07 * c; r.y += .05 * c; }
     if (t >= 0) { const k = key(t, [[0, 0], [.25, 1], [1.15, 1], [1.45, .55], [1.72, .55], [2.1, 0]]), b = key(t, [[.98, 0], [1.03, 1], [1.16, 0]]) + key(t, [[1.58, 0], [1.63, .8], [1.76, 0]]); p.x -= .035 * k; p.y += .055 * k + .012 * b; p.z += .02 * k + .006 * b; r.x += .3 * k + .05 * b; r.y += .16 * k; r.z -= .42 * k; }
     // cure-dent : un coup d'estoc, puis un coup en travers, et la main revient en garde

@@ -12,7 +12,7 @@ const vec = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) 
 
 const ends = e => { if (!Array.isArray(e) || !e.length || e.length > 12) return null; const o = e.map(x => Array.isArray(x) ? [vec(x[0]), vec(x[1]), String(x[2])] : [null]); return o.every(x => x[0] && x[1]) ? o : null; };
 
-const MI = new Set('bn bs bh bk bg be mf bp bx br mw mp ml mi me mz mb mo mu mg'.split(' ')), RDM = new Set('rr rg rp rx rb rw'.split(' '));
+const MI = new Set('bn bs bt bh bk bg be mf bp bx br mw mp ml mi me mz mb mo mu mg'.split(' ')), RDM = new Set('rr rg rp rx rb rw'.split(' '));
 export const MODES = { duel: ['Duel', 'Chacun pour soi, premier à 10 éliminations. Toucher rend de la vie.'], gg: ['Gun Game', 'Deux éliminations pour passer à l\'arme suivante. Le dernier coup se fait au cure-dent.'], rd: ['Recherche et destruction', 'Deux équipes, sans retour en jeu. Les uns posent un pétard, les autres l\'en empêchent.'], mi: ['Histoire', 'En équipe contre les insectes.'] }, BIG = ['cuisine', 'jouets'];
 class Game {
   constructor() {
@@ -61,7 +61,7 @@ class Game {
     if (m.t === 'kit') { this.newKit(from, m.k); return; }
     if (m.t === 'ready' && this.phase === 'load') { this.ready?.add(from); return; } // l'invité a fini de charger avant l'hôte
     const f = this.fighters.get(from); if (!f) return;
-    if (m.t === 'ready') { this.ready.add(from); this.mi?.hello(from); this.rd?.hello(from); if (this.phase === 'play' && !this.rd && !(this.mi && this.mi.state === 'fight' && f.died)) this.spawn(f); for (const o of this.fighters.values()) if (o.alive && o !== f) this.net.to(from, { t: 'spawn', id: o.id, p: arr(o.p), y: o.yaw, hp: o.hp }); }
+    if (m.t === 'ready') { this.ready.add(from); this.mi?.hello(from); this.rd?.hello(from); if (this.phase === 'count') { this.spawn(f); this.net.to(from, { t: 'count', s: (this.t1 - performance.now()) / 1000 }); this.passe(-1); } if (this.phase === 'play' && !this.rd && !(this.mi && this.mi.state === 'fight' && f.died)) this.spawn(f); for (const o of this.fighters.values()) if (o.alive && o !== f) this.net.to(from, { t: 'spawn', id: o.id, p: arr(o.p), y: o.yaw, hp: o.hp }); }
     else if (m.t === 's') { if (Array.isArray(m.s)) { f.push(m.s); this.net.all({ t: 's', id: from, s: m.s }, true, from); } }
     else if (m.t === 'fire') { if (f.alive) { const e = ends(m.e); if (e) { this.net.all({ t: 'fire', id: from, w: m.w, e: m.e }, false, from); this.showShot(f, e, m.w); } } }
     else if (m.t === 'gr') { const o = vec(m.o), v = vec(m.v); if (f.alive && o && v && v.length() < 60 && o.distanceTo(f.eyePos()) < 5) { this.net.all({ t: 'gr', id: from, o: m.o, v: m.v }, false, from); this.pet.add(f, o, v, false); } }
@@ -75,7 +75,7 @@ class Game {
   equip() { if (!this.lob) return; if (this.isHost) this.newKit(this.me, myKit()); else this.net.to(0, { t: 'kit', k: myKit() }); }
   setTeam(id) { const L = this.lob, p = L.pl.find(p => p.id === id); if (L.md === 'rd' && p) { const n = [0, 1].map(t => L.pl.filter(q => q !== p && q.tm === t).length); p.tm = n[0] <= n[1] ? 0 : 1; } }
   startMsg() { return { t: 'start', md: this.lob.md, mi: this.lob.mi, lvl: this.lob.lvl, ar: this.lob.ar, pl: this.cast(), sc: [...this.fighters.values()].map(f => [f.id, f.kills]), ph: this.phase }; }
-  gone(id) { if (!this.isHost) { leave('L\'hôte a quitté la partie.'); return; } const L = this.lob; if (!L) return; const p = L.pl.find(p => p.id === id); L.pl = L.pl.filter(p => p.id !== id); if (this.phase !== 'lobby') { this.removeFighter(id, true); if (p) feed(`${p.n} a quitté la partie`); } this.pushLobby(); }
+  gone(id) { if (!this.isHost) { leave('L\'hôte a quitté la partie.'); return; } const L = this.lob; if (!L) return; const p = L.pl.find(p => p.id === id); L.pl = L.pl.filter(p => p.id !== id); if (this.phase !== 'lobby') { this.ready?.delete(id); this.vp?.delete(id); this.removeFighter(id, true); if (p) feed(`${p.n} a quitté la partie`); this.passe(-1); } this.pushLobby(); }
   removeFighter(id, tell) { this.fighters.get(id)?.remove(); this.fighters.delete(id); this.bots.delete(id); if (tell) this.net.all({ t: 'del', id }); drawScore(); }
   addFighter(p) { if (this.fighters.has(p.id) || !Number.isInteger(p.s) || p.s < 0 || p.s >= R.MAX) return; const k = p.id === this.me ? 'local' : p.id >= 100 && this.isHost ? 'bot' : 'remote', f = new Fighter(this, p.id, p.s, okName(p.n), k); f.team = this.rd ? p.tm : -1; f.setKit(p.k); this.fighters.set(p.id, f); if (k === 'local') { this.my = f; f.view = this.view = new ViewModel(f); this.lightView(); } if (k === 'bot') this.bots.set(p.id, new Bot(f, this.lob.lvl)); if (TEST && k === 'local' && Q.has('auto')) this.bots.set(p.id, new Bot(f, +Q.get('auto'))); drawScore(); }
   async start(m) {
@@ -96,8 +96,19 @@ class Game {
     else if (this.phase === 'play') { if (!this.rd) for (const f of this.fighters.values()) if (!f.alive && f.back && now > f.back) this.spawn(f); }
     else if (this.phase === 'end' && now > this.t1) this.toLobby();
   }
-  // passer l'entrée : quand tous les joueurs l'ont demandé, l'hôte avance le compte à rebours
-  passe(id) { if (!this.isHost) { this.net.to(0, { t: 'pass' }); return; } const now = performance.now(); if (this.phase !== 'count' || this.t1 - now < R.COUNTDOWN * 1000 + 400) return; const hu = [...this.fighters.keys()].filter(i => i < 100); this.vp.add(id); const n = hu.filter(i => this.vp.has(i)).length; if (n >= hu.length) { const s = R.COUNTDOWN + (this.t1 - now > (R.COUNTDOWN + INTRO) * 1000 + 400 ? INTRO : 0); this.vp.clear(); this.t1 = now + s * 1000; this.send({ t: 'count', s }); } else this.send({ t: 'vp', n, h: hu.length }); }
+  // passer une cinématique : quand tous les joueurs présents l'ont demandé, l'hôte la coupe pour tout le monde
+  passe(id) {
+    if (!this.isHost) { this.net.to(0, { t: 'pass' }); return; } const fin = this.phase === 'end' && this.mi?.gagne; if (!fin && (this.phase !== 'count' || this.t1 - performance.now() < R.COUNTDOWN * 1000 + 400)) return;
+    const V = this.votants(); if (V.includes(id)) this.vp.add(id); if (V.length && V.every(i => this.vp.has(i))) { this.vp.clear(); if (fin) this.send({ t: 'vp', go: 1 }); else { this.t1 = performance.now() + R.COUNTDOWN * 1000; this.send({ t: 'count', s: R.COUNTDOWN }); } } else this.send({ t: 'vp', v: V.filter(i => this.vp.has(i)), h: V });
+  }
+  // ceux dont on attend l'accord : les vrais joueurs qui ont la scène à l'écran
+  votants() { const L = [...this.fighters.keys()].filter(i => i < 100 && this.ready?.has(i)); return this.phase === 'end' ? L.filter(i => this.vfin?.has(i)) : L; }
+  // liste sous la scène : qui a déjà appuyé, qui il reste
+  votes(v, h) {
+    const p = $('passer'), tac = 'ontouchstart' in window && matchMedia('(pointer:coarse)').matches, L = h.map(i => this.fighters.get(i)).filter(Boolean), moi = v.includes(this.me); p.replaceChildren(el('span', '', moi && L.length > 1 ? 'On attend les autres' : tac ? 'Touche l\'écran pour passer' : 'Espace pour passer'));
+    if (L.length > 1) for (const f of L) { const o = v.includes(f.id), d = el('b', o ? 'ok' : '', f.name); d.style.setProperty('--c', COLORS[f.slot]); d.title = o ? 'veut passer' : 'n\'a pas appuyé'; p.append(d); }
+    if (L.length > 1) p.append(el('span', '', `${v.length} sur ${L.length}`));
+  }
   send(m, fast) { this.net.all(m, fast); this.apply(m); }
   // en mission, les cibles sont les insectes ; un insecte peut aussi être l'auteur d'un coup
   foes() { return this.mi ? this.mi.bugs.values() : this.fighters.values(); }
@@ -140,9 +151,9 @@ class Game {
     if (m.t === 'gr') { const o = vec(m.o), v = vec(m.v); if (f && f !== this.my && o && v) this.pet.add(f, o, v, false); return; }
     if (m.t === 'lp') { if (f && f !== this.my) f.noire = !m.l; return; }
     if (m.t === 'gb') { const p = vec(m.p); if (p) { this.pet?.blast(f, p); this.rj?.boum(f, p); } return; }
-    if (m.t === 'vp') { this.intro?.votes(+m.n || 0, +m.h || 1); return; }
+    if (m.t === 'vp') { if (m.go) { if (this.epi) this.finGo?.(); } else if (Array.isArray(m.v) && Array.isArray(m.h)) this.votes(m.v, m.h); return; }
     if (m.t === 'spawn') { const p = vec(m.p); if (!f || !p) return; f.place(p, +m.y || 0); f.hp = m.hp; this.mi?.up(f); if (this.mi) f.protect = 2.5; if (f === this.my) { this.rj?.stop(); this.kc = null; if (this.phase !== 'count') msg(); } drawScore(); }
-    else if (m.t === 'count') { this.phase = 'count'; this.frozen = true; this.cd = performance.now() + m.s * 1000; this.intro?.end(); if (m.s > R.COUNTDOWN + 1 && this.my?.alive && !FREE) { this.intro = new Intro(this, m.s > R.COUNTDOWN + INTRO + 1); msg(); } }
+    else if (m.t === 'count') { this.phase = 'count'; this.frozen = true; this.cd = performance.now() + m.s * 1000; this.intro?.end(); if (m.s > R.COUNTDOWN + 1 && this.my?.alive && !FREE) { this.intro = new Intro(this, m.s > R.COUNTDOWN + INTRO + 1); this.votes([], [...this.fighters.keys()].filter(i => i < 100)); msg(); } }
     else if (m.t === 'go') { this.intro?.end(); this.phase = 'play'; this.frozen = false; if (this.rd) return; msg(this.mi ? this.mi.M.n : this.gg ? 'Gun Game !' : 'Duel !', this.mi ? this.mi.M.d : '', true); sfx.play('go', -12); setTimeout(() => this.phase === 'play' && msg(), this.mi ? 2400 : 800); }
     else if (m.t === 'hp') { if (!f) return; const by = this.who(m.by); f.hp = m.hp; if (f.model) f.model.fl = 1; const hp = v3(f.vis.x, f.vis.y + f.eye * (m.k === 'head' ? 1 : m.k === 'leg' ? .3 : .73), f.vis.z); this.fx.blood(hp); if (f !== this.my) this.fx.hit(hp, f.slot, m.k === 'head'); sfx.at(m.k === 'head' ? 'headshot' : 'flesh', f.vis, -6, 5); if (f === this.my && by) { hurt(by, f); this.shake(.5); } if (by === this.my && by) { hitmark(m.hp <= 0, m.k === 'head'); number(hp, m.a, m.k === 'head', m.hp <= 0); this.shake(m.k === 'head' ? .35 : .12); sfx.play(m.hp <= 0 ? 'kill' : m.k === 'head' ? 'headshot' : 'hitmarker', m.hp <= 0 ? -7 : -11, .04); } }
     else if (m.t === 'kill') {
@@ -193,7 +204,7 @@ class Game {
     if (play && !halt) { this.input(); this.acc += dt; const h = 1 / 120; let n = 0; while (this.acc >= h && n++ < 14) { this.acc -= h; for (const b of this.bots.values()) b.tick(h); for (const f of this.fighters.values()) f.tick(h); if (!this.my) return; } if (n >= 14) this.acc = 0; for (const f of this.fighters.values()) f.frame(dt, this.acc / h); this.dead = this.dead.filter(d => d.rag(dt) || d.remove()); this.mi?.tick(dt); this.rd?.tick(dt); this.pet?.tick(dt); this.intro?.tick(dt); this.epi?.tick(dt); if (this.vols?.length) this.vols = this.vols.filter(h => h.fuit(dt)); this.rj?.tick(dt); this.fx.tick(dt * (this.rj?.vit ?? 1), this.world, this.r.domElement.height / 2 / Math.tan(rad(this.cam.fov / 2)), this.cam); }
     this.flash.intensity = Math.max(this.flash.intensity - dt * 260, 0); this.shk = Math.max((this.shk || 0) - dt * 3.6, 0) * Math.exp(-3 * dt); if (this.intro) this.intro.cam(this.cam, dt); else if (this.epi) this.epi.cam(this.cam); else this.camera(dt, play); this.mi?.nuit?.lampes(this.cam, dt); const r = this.r; this.image();
     const ju = this.oeil(), vm = this.rj?.on ? this.rj.view : this.view; if (play && ju?.alive && vm && !FREE && !this.intro && !this.epi) { const v = vm; v.update(dt * (this.rj?.vit ?? 1), now / 1000); const e = ju.eyePos(), lit = this.world.ray(e.clone().add(v3(0, -.15, 0)), this.sd.clone().negate(), 90) ? 0 : 1; v.lit = lerp(v.lit, lit, damp(12, dt)); v.sun.intensity = this.world.cfg.sun * v.lit * (this.mi?.nuit ? Math.max(1 - this.mi.nuit.k, .02) + this.mi.nuit.ec * .2 : 1); v.sun.position.copy(this.sd).negate().applyQuaternion(this.cam.quaternion.clone().invert()); v.scene.environmentRotation.setFromQuaternion(this.cam.quaternion.clone().invert().multiply(CIEL)); if (!this.scoped()) { r.clearDepth(); r.render(v.scene, this.vcam); } }
-    if (cur === 'kits' && onglet() === 'a') drawPreview(this, dt); if (play) hudTick(dt);
+    $('passer').hidden = !(this.intro || this.epi && cur !== 'fin'); if (cur === 'kits' && onglet() === 'a') drawPreview(this, dt); if (play) hudTick(dt);
   }
   image() { const r = this.r; this.world?.vu(this.cam, set.qual); if (!this.im) { r.clear(); r.render(this.scene, this.cam); return; } if (this.vit?.F.length) { this.im.render(this.scene, this.cam, this.vit.image); return; } const f = this.oeil(), a = f?.alive ? 1 - f.ads : 1; this.im.render(this.scene, this.cam, { flou: this.scoped() ? 0 : .35 + .45 * a, ...this.mi?.nuit?.image, noir: this.mi?.nuit?.k || 0, ...(this.intro || this.epi ? { flou: 1, objectif: true, ray: .013, loin: [this.foy * 1.55 + .5, this.foy * 5 + 4], halo: .08, ...(this.intro?.pro?.image) } : {}) }); }
   // les yeux par lesquels on regarde : les siens, ou ceux du tireur pendant la kill cam
@@ -285,8 +296,8 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 document.addEventListener('mousemove', e => { if (document.pointerLockElement === $('c') && G.my?.alive) { const k = .00061 * set.sens * lerp(1, G.my.W.scope ? (G.scoped() ? .3 : 1) : .72, G.my.ads); G.my.look(clamp(e.movementX, -400, 400) * k, clamp(e.movementY, -400, 400) * k); } });
 addEventListener('mousedown', e => { if (document.pointerLockElement === $('c')) { G.keys.add('m' + e.button); press('m' + e.button); e.preventDefault(); } }); addEventListener('mouseup', e => G.keys.delete('m' + e.button)); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', () => G.keys.clear());
 function press(code) { const f = G.my, a = action(code); if (!f || !a) return; if (a === 'saut') f.jump = true; if (a === 'rech') f.ireload = true; if (a === 'lampe') G.mi?.nuit?.touche(); if (a === 'shop' && G.mi) { G.mi.eco.bascule(); return; } if (!f.alive) return; if (a === 'all' && (document.pointerLockElement === $('c') || TEST)) f.iprone = !f.iprone; if (G.gg) return; if (a === 'a1') f.arm(f.kit.g[0]); if (a === 'a2') f.arm(f.kit.g[1]); if (a === 'a3' && f.kit.g[2] !== undefined) f.arm(f.kit.g[2]); if (a === 'prec') f.arm(f.lw); }
-addEventListener('pointerdown', e => { if (G.intro && !cur && e.pointerType === 'touch') G.passe(G.me); });
-addEventListener('keydown', e => { if (e.target.matches?.('input,select') || !G.my) return; if (['Space', 'Tab', 'ControlLeft'].includes(e.code) || e.ctrlKey || document.pointerLockElement === $('c') && action(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space' && G.epi && !cur) { G.finGo?.(); return; } if (e.code === 'Space' && G.intro && !cur) { G.passe(G.me); return; } if (e.code === 'Space' && !G.my.alive && !cur && G.passeKc()) return; G.keys.add(e.code); press(e.code); });
+addEventListener('pointerdown', e => { if ((G.intro || G.epi) && !cur && e.pointerType === 'touch') G.passe(G.me); });
+addEventListener('keydown', e => { if (e.target.matches?.('input,select') || !G.my) return; if (['Space', 'Tab', 'ControlLeft'].includes(e.code) || e.ctrlKey || document.pointerLockElement === $('c') && action(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space' && (G.epi || G.intro) && (!cur || cur === 'pause')) { G.passe(G.me); return; } if (e.code === 'Space' && !G.my.alive && !cur && G.passeKc()) return; G.keys.add(e.code); press(e.code); });
 let whT = 0; addEventListener('wheel', e => { if (document.pointerLockElement !== $('c') || !G.my?.alive || Math.abs(e.deltaY) < 4 || performance.now() - whT < 160) return; whT = performance.now(); if (!G.gg) { const g = G.my.kit.g, n = g.length; G.my.arm(g[(g.indexOf(G.my.w) + (e.deltaY > 0 ? 1 : n - 1)) % n]); } }, { passive: true }); addEventListener('keyup', e => G.keys.delete(e.code));
 addEventListener('beforeunload', () => G.net.close()); setInterval(() => { if (G.isHost && G.lob) G.hostTick(); }, 50);
 (async () => {

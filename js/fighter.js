@@ -11,7 +11,7 @@ export class Fighter {
   get ammo() { return this.am[this.w]; }
   set ammo(v) { this.am[this.w] = v; }
   // changement d'arme : la recharge en cours est perdue
-  arm(i) { if (i === this.w || !WEAPONS[i]) return; const o = this.kind === 'remote' ? undefined : this.g.only?.(this); if (o !== undefined && o !== i) return; this.lw = this.w; this.w = i; this.sw = R.SWAP; this.reload = -1; this.spray = 0; this.cd = Math.max(this.cd, 0); this.ads = Math.min(this.ads, .3); this.model?.rig.setW(i); this.view?.rig.setW(i); if (this.kind === 'local') { sfx.play('swap', -12, .05); this.g.armed?.(); } }
+  arm(i) { if (i === this.w || !WEAPONS[i]) return; const o = this.kind === 'remote' ? undefined : this.g.only?.(this); if (o !== undefined && o !== i) return; const lent = WEAPONS[i].lourd || WEAPONS[this.w]?.lourd; this.lw = this.w; this.w = i; this.sw = Math.max(lent ? R.SWAP_L : R.SWAP, this.sw); this.sw0 = this.sw; this.tard = !!lent; this.reload = -1; this.spray = 0; this.cd = Math.max(this.cd, 0); this.ads = Math.min(this.ads, .3); this.model?.rig.setW(i); if (!lent) this.view?.rig.setW(i); if (this.kind === 'local') { sfx.play('swap', -12, .05); this.g.armed?.(); } }
   // set choisi : pris en main à la prochaine apparition
   setKit(k) { this.next = okKit(k); if (!this.alive) this.takeKit(); }
   takeKit() { if (this.next) { this.kit = this.next; this.next = null; } const eco = this.g.mi?.eco; if (eco) { this.kit = eco.kit(this, this.kit); eco.secours(this); } this.cl = this.kit.c; this.gun0(); this.view?.body(this.cl); this.view?.rig.setKit(this.kit); this.view?.rig.setW(this.w); }
@@ -19,7 +19,7 @@ export class Fighter {
   gun0() { const o = this.g.only?.(this); this.w = o ?? this.kit.g[0]; this.lw = o ?? this.kit.g[1]; }
   place(p, yaw) {
     this.takeKit();
-    for (const k of ['p', 'pp', 'vis']) this[k].copy(p); this.v.set(0, 0, 0); this.yaw = yaw; Object.assign(this, { pitch: 0, rx: 0, ry: 0, tx: 0, ty: 0, buf: [], hp: this.max, alive: true, glide: false, mant: null, cv: null, protect: R.PROTECT, am: this.res ? this.am : WEAPONS.map(w => w.mag), sw: 0, sprint: 0, slide: 0, slcd: 0, dj: true, jb: 0, reload: -1, spray: 0, bloom: 0, cd: 0, crouch: 0, eye: R.EYE, ads: 0, step: 0, sm: 0, ix: 0, iz: 0, ifire: false, fall: 0, grounded: true, iprone: false, prone: 0, pp0: false });
+    for (const k of ['p', 'pp', 'vis']) this[k].copy(p); this.v.set(0, 0, 0); this.yaw = yaw; Object.assign(this, { pitch: 0, rx: 0, ry: 0, tx: 0, ty: 0, buf: [], hp: this.max, alive: true, glide: false, mant: null, cv: null, protect: R.PROTECT, am: this.res ? this.am : WEAPONS.map(w => w.mag), sw: 0, tard: false, sprint: 0, slide: 0, slcd: 0, dj: true, jb: 0, reload: -1, spray: 0, bloom: 0, cd: 0, crouch: 0, eye: R.EYE, ads: 0, step: 0, sm: 0, ix: 0, iz: 0, ifire: false, fall: 0, grounded: true, iprone: false, prone: 0, pp0: false });
     this.model?.remove(); this.model = new Soldier(this, this.g.scene); this.view?.reset(); if (this.kind === 'local') this.g.armed?.(); this.model.pose(0);
   }
   die(dir, part) { this.alive = false; this.reload = -1; if (this.model) { this.model.ragdoll(dir, part, this.v, this.g.world); this.g.dead.push(this.model); this.model = null; } sfx.at('body', this.vis, -6, 5); }

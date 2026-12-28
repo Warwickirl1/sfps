@@ -86,7 +86,7 @@ export class Intro {
     const F = [...g.fighters.values()].filter(f => f.model).sort((a, c) => (c === my) - (a === my)); F.forEach((f, i) => {
       const k = i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) : 0, o = { f, k, s: f.model.s, b: f.p.clone(), y: f.yaw, c: Math.abs(k) < 3 ? new Cabine(r, k) : null, h: new Heli(g, f.slot), e: 0, m: null }; if (o.c) { o.m = moderne(f, g.scene); o.m.g.visible = false; } this.trajet(o, W); this.L.push(o); o.n = el('div', '', f.name); o.n.style.color = COLORS[f.slot]; $('intro').append(o.n);
     });
-    this.sk = el('p', '', ''); $('intro').append(this.sk); this.votes(0, 1); if (my.model) my.model.ghost(false); $('hud').classList.add('ent'); this.fg = g.scene.fog ? { ...g.scene.fog } : null; this.fl = g.flash.distance; this.lu = new Lumiere(g, r); solide(r); for (const o of this.L) o.f.att = 'garde'; this.brume(true);
+    if (my.model) my.model.ghost(false); $('hud').classList.add('ent'); this.fg = g.scene.fog ? { ...g.scene.fog } : null; this.fl = g.flash.distance; this.lu = new Lumiere(g, r); solide(r); for (const o of this.L) o.f.att = 'garde'; this.brume(true);
     this.et = el('q', 'st', ''); $('intro').append(this.et); if (histoire && g.mi) this.pro = filme(g.mi.key) ? new (classe(g.mi.key))(g, this) : new Prologue(g, this);
   }
   // faisceau de l'hologramme, au milieu de la salle
@@ -101,7 +101,6 @@ export class Intro {
   pose(o, m, dt, yaw, vel, big) { const f = o.f, y0 = f.yaw, v0 = f.v.clone(), p0 = f.pitch; f.yaw = yaw; f.crouch = f.prone = f.slide = 0; f.eye = R.EYE * o.s; f.pitch = 0; f.v.copy(vel).multiplyScalar(m.s); f.grounded = true; m.pose(dt); m.g.scale.setScalar(m.s * big); f.yaw = y0; f.pitch = p0; f.v.copy(v0); m.g.updateMatrixWorld(true); }
   // dans la salle, pas de brouillard de la map
   brume(on) { this.lu.mettre(on); this.lu.tick(); const f = this.g.scene.fog; if (!f || this.bon === on) return; this.bon = on; if ('density' in f) f.density = on ? 0 : this.fg.density; else { f.near = on ? 1e4 : this.fg.near; f.far = on ? 2e4 : this.fg.far; } }
-  votes(n, h) { const t = document.body.classList.contains('tactile') || 'ontouchstart' in window && matchMedia('(pointer:coarse)').matches ? 'Touche l\'écran pour passer' : 'Espace pour passer'; this.sk.textContent = n ? `${n} sur ${h} veulent passer` : t; }
   // point de dépose à ciel ouvert près du départ, puis la direction d'arrivée la plus dégagée
   trajet(o, W) {
     const up = p => W.ray(p.clone().add(v3(0, .4, 0)), Y, 40)?.d ?? 40, sol = p => { const h = W.ray(p.clone().add(v3(0, 1.3, 0)), v3(0, -1, 0), 2.2); return h && Math.abs(h.p.y - o.b.y) < .5 ? h.p.clone() : null; }; let D = null; const ba = v3(Math.sin(o.y), 0, Math.cos(o.y));

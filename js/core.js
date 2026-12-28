@@ -6,7 +6,7 @@ export const R = {
   MAX: 8, SCORE: 10, RESPAWN: 2.6, KILLCAM: 4.7, PROTECT: 1.0, COUNTDOWN: 3, END: 9, WAIT: 25,
   RUN: 6.0, SPRINT: 8.8, SLIDE: 12.6, WALK: 2.7, CROUCH: 2.5, ADS_K: .68, ACCEL: 9.5, FRICTION: 8, STOP: 2.4, AIR_ACCEL: 14, AIR_CAP: 1.5, GRAVITY: 19, JUMP: 6.5, JUMP2: 6.2,
   EYE: 1.64, EYE_C: 1.12, EYE_S: 1.0, EYE_P: .42, PRONE: 1.5, H_P: .68, STEP_P: .2, RADIUS: .34, STEP: .42,
-  SWAP: .36,
+  SWAP: .36, SWAP_L: 1.15,    // prendre ou ranger le lance-pétards est long
   CLIMB: 2.0, CLIMB0: .55,   // rebord escaladé : jusqu'à 2 m à notre échelle
   HEAD: .95,                  // tirs à la tête : 5 % de dégâts en moins
   STEAL: .2, STEAL_K: 25,     // vol de vie en duel : part des dégâts, puis bonus par élimination
@@ -33,7 +33,7 @@ export const WEAPONS = [
   { n: 'Levier', rpm: 100, mag: 8, rl: 2.4, ads: .18, dmg: { head: 168, torso: 67, arm: 55, leg: 50 }, fall: [36, 70, .8], hip: 1.1, aim: .01, kick: 1.9, rk: 0, up: 2.7, mv: 1, zoom: .58, snd: 'levier', sh: 1.05, cyc: [.12, .48], levier: true, fl: 1.5, bd: 32 },
   { n: 'Arbalète', rpm: 220, mag: 1, rl: 1.4, ads: .2, dmg: { head: 240, torso: 118, arm: 96, leg: 90 }, fall: [60, 90, .9], hip: 1.6, aim: 0, kick: 1.1, rk: 0, up: 1.3, mv: 1.04, zoom: .55, snd: 'corde', sh: .5, fleche: true, cart: true, fl: 0, bd: 36 },
   { n: 'Moulinette', rpm: 1150, mag: 150, rl: 4.2, ads: .3, dmg: { head: 50, torso: 19, arm: 16, leg: 15 }, fall: [18, 42, .6], hip: 2.3, aim: .9, kick: .5, rk: .3, mv: .74, zoom: .84, snd: 'mouli', sh: .28, spin: .55, fl: .95, bd: 14 },
-  { n: 'Lance-pétards', rpm: 75, mag: 5, rl: 3, ads: .2, boum: { r: 3.8, d: 125, v: 36 }, dmg: { torso: 0 }, fall: [60, 90, 1], hip: .5, aim: .1, kick: 2.3, rk: 0, up: 2.8, mv: .94, zoom: .82, snd: 'bouchon', sh: .8, fl: 1.2, bd: 13 }
+  { n: 'Lance-pétards', rpm: 120, mag: 1, rl: 1.7, lourd: true, ads: .2, boum: { r: 3.8, d: 125, v: 36 }, dmg: { torso: 0 }, fall: [60, 90, 1], hip: .5, aim: .1, kick: 2.3, rk: 0, up: 2.8, mv: .94, zoom: .82, snd: 'bouchon', sh: .8, fl: 1.2, bd: 13 }
 ];
 // Gun Game : deux éliminations par arme, puis une seule au cure-dent
 export const LADDER = [1, 8, 0, 9, 12, 5, 13, 11, 4, 7], GG_K = 2, GG_END = (LADDER.length - 1) * GG_K + 1;

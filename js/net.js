@@ -1,7 +1,11 @@
 // Liaison directe entre navigateurs (WebRTC). Le service public PeerJS sert seulement à se trouver grâce au code.
-import { tlog } from './core.js';
-const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'sfps-v2-'; export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+import { tlog, TEST, Q } from './core.js';
+const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'sfps-v3-'; export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), x => AL[x % AL.length]).join('');
+// second canal, sans ordre ni renvoi : un paquet perdu est oublié au lieu de retenir tous les suivants (le mode « non fiable » de PeerJS les renvoie quand même)
+const rapide = (l, got) => { try { const c = l.v = l.r.peerConnection.createDataChannel('v', { negotiated: true, id: 77, ordered: false, maxRetransmits: 0 }); c.onmessage = e => { l.seen = performance.now(); let d; try { d = JSON.parse(e.data); } catch { return; } got(d); }; } catch (e) { tlog('CANAL', e.message); } };
+// réseau difficile, pour les essais seulement : ?reseau=retard,gigue,perte
+const DUR = TEST && Q.has('reseau') ? Q.get('reseau').split(',').map(Number) : null;
 export class Net {
   constructor() { this.role = 'solo'; this.links = new Map(); this.on = {}; this.next = 1; this.ping = 0; }
   host(code) {
@@ -16,8 +20,8 @@ export class Net {
   }
   accept(c) {
     c.on('open', () => {
-      if (c.label === 'r') { const id = this.next++, l = { id, r: c, u: null, seen: performance.now(), pid: c.peer }; this.links.set(id, l); c.on('data', d => { l.seen = performance.now(); this.got(id, d); }); c.on('close', () => this.drop(id)); }
-      else { const l = [...this.links.values()].find(x => x.pid === c.peer); if (!l) { c.close(); return; } l.u = c; c.on('data', d => { l.seen = performance.now(); this.got(l.id, d); }); }
+      if (c.label === 'r') { const id = this.next++, l = { id, r: c, v: null, seen: performance.now(), pid: c.peer }; this.links.set(id, l); rapide(l, d => this.got(id, d)); c.on('data', d => { l.seen = performance.now(); this.got(id, d); }); c.on('close', () => this.drop(id)); }
+      else c.close();
     });
   }
   join(code) {
@@ -26,14 +30,14 @@ export class Net {
       p.on('error', e => { tlog('peer', e.type); if (!done) { clearTimeout(to); no(e); } });
       p.on('open', () => {
         const r = p.connect(PRE + code, { label: 'r', reliable: true, serialization: 'json' });
-        r.on('open', () => { const u = p.connect(PRE + code, { label: 'u', reliable: false, serialization: 'json' }); done = true; clearTimeout(to); this.role = 'client'; this.code = code; const l = { id: 0, r, u: null, seen: performance.now() }; this.links.set(0, l); u.on('open', () => l.u = u); for (const c of [r, u]) c.on('data', d => { l.seen = performance.now(); this.got(0, d); }); r.on('close', () => this.drop(0)); this.beat(); ok(); });
+        r.on('open', () => { done = true; clearTimeout(to); this.role = 'client'; this.code = code; const l = { id: 0, r, v: null, seen: performance.now() }; this.links.set(0, l); const g = d => DUR && (d?.t === 'bs' || d?.t === 's') ? Math.random() * 100 < DUR[2] || setTimeout(() => this.got(0, d), DUR[0] + (Math.random() < .12 ? 2.5 : 1) * Math.random() * DUR[1]) : this.got(0, d); rapide(l, g); r.on('data', d => { l.seen = performance.now(); g(d); }); r.on('close', () => this.drop(0)); this.beat(); ok(); });
       });
     });
   }
   got(from, d) { if (!d || typeof d !== 'object' || typeof d.t !== 'string') return; if (d.t === 'ping') { this.to(from, { t: 'pong', k: d.k }); return; } if (d.t === 'pong') { if (Number.isFinite(d.k)) { const v = performance.now() - d.k, l = this.links.get(from); if (l) l.ms = v; if (!from) this.ping = v; } return; } try { this.on.msg?.(from, d); } catch (e) { tlog('MSG ERR', d.t, String(e.stack)); console.error(e); } }
   beat() { this.iv = setInterval(() => { for (const l of [...this.links.values()]) { this.to(l.id, { t: 'ping', k: performance.now() }); if (performance.now() - l.seen > 12000) this.drop(l.id); } }, 1500); }
-  drop(id) { const l = this.links.get(id); if (!l) return; this.links.delete(id); try { l.r.close(); l.u?.close(); } catch {} this.on.gone?.(id); }
-  to(id, m, fast) { const l = this.links.get(id); if (!l) return; const c = fast && l.u?.open ? l.u : l.r; if (fast && c.dataChannel?.bufferedAmount > 60000) return; try { if (c.open) c.send(m); } catch {} }
+  drop(id) { const l = this.links.get(id); if (!l) return; this.links.delete(id); try { l.r.close(); } catch {} this.on.gone?.(id); }
+  to(id, m, fast) { const l = this.links.get(id); if (!l) return; const v = l.v; try { if (fast && v?.readyState === 'open') { if (v.bufferedAmount < 24000) v.send(JSON.stringify(m)); return; } if (fast && l.r.dataChannel?.bufferedAmount > 60000) return; if (l.r.open) l.r.send(m); } catch {} }
   all(m, fast, but) { for (const id of this.links.keys()) if (id !== but) this.to(id, m, fast); }
   close() { clearInterval(this.iv); this.on = {}; for (const l of this.links.values()) { try { l.r.close(); } catch {} } this.links.clear(); const p = this.peer; this.peer = null; setTimeout(() => p?.destroy(), 200); this.role = 'solo'; }
 }

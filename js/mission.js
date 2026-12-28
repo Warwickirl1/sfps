@@ -1,7 +1,7 @@
 // Mode mission, en coopération : vagues d'insectes et boss. L'hôte décide de tout, les autres joueurs affichent.
 import * as THREE from 'three';
-import { R, WEAPONS, COLORS, BUG, damage, v3, lerp, clamp, damp, rnd, pick, smooth, store, tlog, UP } from './core.js';
-import { LONG, sorti } from './ver.js'; import { RIG, Zoo, hitBug, loadBugs } from './bugs.js'; import { sfx } from './sfx.js'; import { touche } from './touches.js'; import { Nuit } from './nuit.js'; import { Epilogue, FINALE } from './cine.js'; import { classe, filme } from './filmdata.js'; import { Boutique, prime } from './boutique.js';
+import { R, WEAPONS, COLORS, BUG, damage, v3, lerp, clamp, damp, rnd, pick, smooth, store, tlog, fwd, UP } from './core.js';
+import { LONG, sorti } from './ver.js'; import { RIG, Zoo, hitBug, loadBugs } from './bugs.js'; import { sfx } from './sfx.js'; import { touche } from './touches.js'; import { Nuit } from './nuit.js'; import { Epilogue, FINALE } from './cine.js'; import { classe, filme } from './filmdata.js'; import { Boutique, prime } from './boutique.js'; import { ecrit, relit, Horloge, place, ajoute } from './suivi.js';
 export { loadBugs };
 // espèces qui apparaissent dans une mission
 export const especes = k => [...new Set(MISSIONS[k].waves.flatMap(w => [...(w.boss || []), ...Object.keys(w.o || {})]).map(t => TYPES[t]?.sp).filter(Boolean))];
@@ -114,7 +114,7 @@ export const MISSIONS = {
 };
 export const LEVELS = ['Normal', 'Difficile', 'Cauchemar'];
 const DIF = [{ hp: .75, dmg: .6, n: .8, heal: .6, tok: 2, cd: 1.3 }, { hp: 1, dmg: .9, n: 1, heal: .5, tok: 3, cd: 1 }, { hp: 1.3, dmg: 1.3, n: 1.3, heal: .35, tok: 5, cd: .78 }], REV = 3, REVR = 2.3;
-const ST = ['walk', 'bite', 'spit', 'wind', 'charge', 'rear', 'slam', 'fly', 'dive', 'leap', 'stun', 'roar', 'under', 'emerge', 'plonge'], CAP = 60, r2 = x => Math.round(x * 100) / 100, r3 = x => Math.round(x * 1000) / 1000, $ = i => document.getElementById(i);
+const ST = ['walk', 'bite', 'spit', 'wind', 'charge', 'rear', 'slam', 'fly', 'dive', 'leap', 'stun', 'roar', 'under', 'emerge', 'plonge'], CAP = 60, PAS = 1 / 20, TROU = .42, r2 = x => Math.round(x * 100) / 100, r3 = x => Math.round(x * 1000) / 1000, $ = i => document.getElementById(i);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const vec = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? v3(...a) : null, arr = v => [r2(v.x), r2(v.y), r2(v.z)], flat = v => v3(v.x, 0, v.z);
 const LYMPH = { c: [.80, .58, .02, .8], s0: .07, s1: .28, life: .5, v0: 1, v1: 3.4, g: -7, sp: 1.6 }, SHELL = { c: [.10, .035, .015, 1], s0: .05, s1: .035, life: .9, v0: 2, v1: 5.5, g: -14, sp: 1.4 }, HEAL = { c: [.35, 2.6, .7, .9], s0: .13, s1: .03, life: .8, v0: .5, v1: 2, g: 2.4, sp: 2 }, ACID = { c: [.9, 2.2, .15, .7], s0: .16, s1: .04, life: .4, v0: .1, v1: .7, g: -2, sp: 2 }, DUST = { c: [.62, .56, .47, .45], s0: .3, s1: 1.5, life: .9, v0: 1.5, v1: 5, g: .4, sp: .7 }, BOUE = { c: [.12, .07, .035, 1], s0: .12, s1: .05, life: .7, v0: .6, v1: 3.6, g: -12, sp: 1.5 }, SILK = { c: [.9, .9, .92, .6], s0: .1, s1: .2, life: .4, v0: .1, v1: .6, g: -1, sp: 2 };
@@ -122,7 +122,7 @@ const LYMPH = { c: [.80, .58, .02, .8], s0: .07, s1: .28, life: .5, v0: 1, v1: 3
 const _ry = new THREE.Ray(); function cast(W, o, d, far) { _ry.origin.copy(o); _ry.direction.copy(d); const h = W.bvh.raycastFirst(_ry, THREE.DoubleSide, 0, far); if (!h) return null; const n = h.face.normal.clone(), k = n.dot(d) > 0; return { p: h.point, n: k ? n.negate() : n, back: k, d: h.distance }; }
 class Bug {
   constructor(id, ty, p, q) {
-    const T = TYPES[ty]; Object.assign(this, { id, ty, T, slot: BUG, name: T.n, p: p.clone(), q: q.clone(), v: v3(), alive: true, dead: false, st: 'walk', stT: 0, k: .05, fl: 0, ph: rnd(1), curl: 0, prone: 0, cd: 0, eye: .5, kills: 0, buf: [], off: null });
+    const T = TYPES[ty]; Object.assign(this, { id, ty, T, slot: BUG, name: T.n, p: p.clone(), q: q.clone(), v: v3(), alive: true, dead: false, st: 'walk', stT: 0, k: .05, fl: 0, ph: rnd(1), curl: 0, prone: 0, cd: 0, eye: .5, kills: 0, buf: [], er: v3(), saut: 0, ter: 0, trou: false });
     this.model = { hit: (o, d, m) => hitBug(this, o, d, m) };
     // corps physique, chez l'hôte
     this.b = p.clone(); this.n = v3(0, 1, 0); this.d = v3(0, 0, -1).applyQuaternion(q); this.air = null; this.act = rnd(.3, 1.2); this.orb = rnd(6.28); this.prog = 0; this.lp = p.clone(); this.stuck = 0; this.det = 0; this.phz = 0; this.vel = v3(); this.steal = {};
@@ -137,7 +137,7 @@ class Bug {
 const ECO = new Set(['mb', 'mo', 'mu', 'mg']), PAUSE = 20;   // secondes de répit entre deux vagues
 export class Mission {
   constructor(g, key, lvl) {
-    Object.assign(this, { g, key, M: MISSIONS[key], lvl, D: DIF[lvl], bugs: new Map(), gone: [], proj: new Map(), pools: [], waves: [], wv: -1, queue: [], state: 'intro', t: 3.2, sec: 0, nid: 1000, pid: 1, graves: new Map(), rev: new Map(), snap: 0, left: 0, tot: 0, w: g.world });
+    Object.assign(this, { g, key, M: MISSIONS[key], lvl, D: DIF[lvl], bugs: new Map(), gone: [], proj: new Map(), pools: [], waves: [], wv: -1, queue: [], state: 'intro', t: 3.2, sec: 0, nid: 1000, pid: 1, graves: new Map(), rev: new Map(), snap: 0, hor: new Horloge(PAS * 1000), left: 0, tot: 0, w: g.world });
     this.zoo = new Zoo(g.scene); if (especes(key).includes('ver')) this.zoo.avecVer(); const u = $('mi'); u.hidden = false; u.replaceChildren(...['top', 'boss', 'team', 'rev'].map(c => el('div', c))); u.lastChild.append(el('span'), el('div')); u.lastChild.lastChild.append(el('i')); u.lastChild.hidden = true; this.revU = u.lastChild; $('score').hidden = $('clock').hidden = true; this.eco = new Boutique(this);
     const sg = new THREE.SphereGeometry(1, 14, 10), M = (c, e, o = 1) => new THREE.MeshStandardMaterial({ color: c, emissive: e, roughness: .15, transparent: o < 1, opacity: o }); this.pm = { acide: M(0xb8e02a, 0x5a8a00, .85), toile: M(0xf4f4f0, 0x555550), dard: M(0x140c06, 0x000000), boue: M(0x3b2415, 0x080402) }; this.pg = { boue: new THREE.IcosahedronGeometry(1, 1), acide: sg, toile: new THREE.IcosahedronGeometry(1, 1), dard: new THREE.ConeGeometry(.5, 5, 8).rotateX(-Math.PI / 2) }; this.gm = new THREE.MeshStandardMaterial({ color: 0x9cc81a, emissive: 0x3c6400, roughness: .06, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }); this.gg = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
     this.wm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { o: { value: 1 } }, vertexShader: 'varying float h;void main(){h=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float o;varying float h;void main(){float a=pow(1.-h,1.6);gl_FragColor=vec4(vec3(1.9,.62,.16)*a*o,a*o);}' }); this.wg = new THREE.CylinderGeometry(1, 1, 1, 64, 1, true).translate(0, .5, 0);
@@ -187,13 +187,13 @@ export class Mission {
         this.queue = []; for (const b of [...this.bugs.values()]) this.slay(b, null, v3(rnd(-1, 1), 1, rnd(-1, 1)));
         if (this.wv + 1 >= this.M.waves.length) this.finish(true); else { this.state = 'pause'; this.t = PAUSE; this.eco.bonus(130 + 15 * this.wv); this.send({ t: 'mp', s: PAUSE }); setTimeout(() => this.eco.permis() && this.eco.bots(), 2500); for (const f of this.players(true)) if (!f.alive) f.back = performance.now() + 1200; else if (f.hp < f.max) this.send({ t: 'mh', id: f.id, hp: Math.min(f.max, f.hp + 40), a: Math.min(40, f.max - f.hp) }); }
       }
-      this.fin = !this.queue.length && this.bugs.size < 4 ? (this.fin || 0) + dt : 0; if (this.fin > 16) { this.fin = 12.1; for (const b of this.bugs.values()) if (!b.T.boss && !b.air && (this.near(b.b)?.p.distanceTo(b.b) || 0) > 14) this.relocate(b); } // les derniers viennent au contact au lieu de se cacher
+      this.fin = !this.queue.length && this.bugs.size < 4 ? (this.fin || 0) + dt : 0; if (this.fin > 16) { this.fin = 12.1; for (const b of this.bugs.values()) if (!b.T.boss && !b.air && (this.near(b.b)?.p.distanceTo(b.b) || 0) > 14 && !this.vu(b.b)) this.relocate(b); } // les derniers viennent au contact au lieu de se cacher
       const l = this.queue.length + this.bugs.size; if (l !== this.sentL && (this.lt = (this.lt || 0) - dt) <= 0) { this.lt = .25; this.sentL = l; this.send({ t: 'ml', l }); }
     }
     this.revive(dt); this.eco.hostTick(); for (const b of this.bugs.values()) this.think(b, dt); this.shots(dt);
-    if ((this.snap -= dt) <= 0) { this.snap = 1 / 14; if (this.g.net.links.size) { const a = [...this.bugs.values()].map(b => [b.id, r2(b.p.x), r2(b.p.y), r2(b.p.z), r3(b.q.x), r3(b.q.y), r3(b.q.z), r3(b.q.w), ST.indexOf(b.st)]), k = Math.round(performance.now()); for (let i = 0; i < a.length; i += 13) this.g.net.all({ t: 'bs', k, b: a.slice(i, i + 13) }, true); } }
+    if ((this.snap -= dt) <= 0) { this.snap = Math.max(this.snap + PAS, 0); if (this.g.net.links.size && this.bugs.size) { const a = [...this.bugs.values()].map(b => ecrit(b, ST.indexOf(b.st))), k = Math.round(this.g.last); for (let i = 0; i < a.length; i += 50) this.g.net.all({ t: 'bs', k, b: a.slice(i, i + 50).join('') }, true); } }
   }
-  finish(ok) { if (this.state === 'end') return; this.state = 'end'; this.g.phase = 'end'; this.g.t1 = performance.now() + R.WAIT * 1000; this.send({ t: 'me', ok, s: Math.round(this.sec), w: this.wv, k: this.players(true).map(f => [f.id, f.kills]) }); }
+  finish(ok) { if (this.state === 'end') return; this.state = 'end'; this.g.phase = 'end'; this.g.vp = new Set(); this.g.vfin = new Set(this.players().map(f => f.id)); this.g.t1 = performance.now() + R.WAIT * 1000; this.send({ t: 'me', ok, s: Math.round(this.sec), w: this.wv, k: this.players(true).map(f => [f.id, f.kills]) }); }
   // un joueur tombe : ses amis peuvent le réanimer, sinon il attend la fin de la vague
   down(v, by, part, d) {
     v.back = 0; const c = this.w.cell(v.p, true), q = part === 'chute' || c < 0 ? this.place()[0] : this.w.pos(c); this.send({ t: 'mi', id: v.id, p: arr(q) }); this.send({ t: 'kill', id: v.id, by: by ? by.id : -1, k: part, d: arr(d), sc: [] });
@@ -232,7 +232,7 @@ export class Mission {
 
   // ---------- hôte : intelligence ----------
   think(b, dt) {
-    const T = b.T; b.stT += dt; b.act -= dt; if (b.stT < 0) return; if (!b.tg?.alive || (b.tgT = (b.tgT || 0) - dt) <= 0) { b.tg = T.boss ? pick(this.players()) || null : this.near(b.b); b.tgT = T.boss ? 6 : rnd(1, 2); } const t = b.tg;
+    const T = b.T; b.stT += dt; b.act -= dt; if (b.ter > 0) { if ((b.ter -= dt) <= 0) this.deplace(b); return; } if (b.stT < 0) return; if (!b.tg?.alive || (b.tgT = (b.tgT || 0) - dt) <= 0) { b.tg = T.boss ? pick(this.players()) || null : this.near(b.b); b.tgT = T.boss ? 6 : rnd(1, 2); } const t = b.tg;
     if (b.air) { this.ball(b, dt); this.pose(b, dt); return; }
     const to = t ? v3(t.p.x, t.p.y + .8, t.p.z).sub(b.b) : v3(b.d.x, 0, b.d.z), dist = to.length(), dir = to.clone().divideScalar(dist || 1); b.look = t ? v3(t.p.x, t.p.y + 1.1, t.p.z) : null;
     if (T.ai === 'vol' || T.ai === 'frelon') this.fly(b, t, to, dist, dir, dt); else if (T.ai === 'ver') this.ver(b, t, to, dist, dir, dt); else if (T.boss) this.boss(b, t, to, dist, dir, dt); else this.small(b, t, to, dist, dir, dt); this.pose(b, dt);
@@ -255,14 +255,18 @@ export class Mission {
     const p = b.b, B = W.b, z = v3(); if (!W.inside(p.x, p.z, .2)) W.bound(p, z);
   }
   // passé dans un objet ou sous le sol : il ressort par la surface juste au-dessus, sinon il tombe
-  emerge(b) { let y = 1.2; for (let i = 0; i < 7; i++, y += 1.6) { const h = cast(this.w, b.b.clone().add(v3(0, y, 0)), v3(0, -1, 0), y + 2.5); if (h && !h.back && h.n.y > .3) { b.b.copy(h.p); b.n.copy(h.n); b.d.addScaledVector(h.n, -b.d.dot(h.n)); return; } } this.relocate(b); }
+  emerge(b) { let y = 1.2; for (let i = 0; i < 7; i++, y += 1.6) { const h = cast(this.w, b.b.clone().add(v3(0, y, 0)), v3(0, -1, 0), y + 2.5); if (h && !h.back && h.n.y > .3) { b.b.copy(h.p); b.n.copy(h.n); b.d.addScaledVector(h.n, -b.d.dot(h.n)); return; } } this.relocate(b, true); }
   // grand insecte : le corps suit le plan moyen sous ses pattes
   plane(b, dt) { const x = b.d.clone().cross(b.n), L = b.T.hl, P = [[b.d, L], [b.d, -L], [x, L * .8], [x, -L * .8]].map(([a, k]) => { const o = b.b.clone().addScaledVector(a, k).addScaledVector(b.n, 2.6), h = this.w.ray(o, b.n.clone().negate(), 5.2); return h ? h.p : b.b.clone().addScaledVector(a, k); }), n = P[2].clone().sub(P[3]).cross(P[0].clone().sub(P[1])).normalize(); if (n.dot(b.n) < 0) n.negate(); b.n.lerp(n, damp(7, dt)).normalize(); const m = P.reduce((s, p) => s + p.sub(b.b).dot(b.n), 0) / 4; if (m > 0) b.b.addScaledVector(b.n, Math.min(m, 1.6) * .8); }
   ball(b, dt) {
     const A = b.air; A.v.y -= (A.g ?? 19) * dt; const s = A.v.clone().multiplyScalar(dt), l = s.length(), h = this.w.ray(b.b.clone().add(v3(0, .15, 0)), s.clone().normalize(), l + .2); b.n.lerp(UP, damp(6, dt)).normalize(); if (flat(A.v).length() > .5) this.turn(b, flat(A.v), 10, dt);
-    if (h && A.v.dot(h.n) < 0) { b.b.copy(h.p); b.n.copy(h.n); b.air = null; if (b.st === 'leap') this.landed(b); return; } b.b.add(s); const z = v3(); this.w.bound(b.b, z); if (b.b.y < this.w.cfg.kill + 1) this.relocate(b);
+    if (h && A.v.dot(h.n) < 0) { b.b.copy(h.p); b.n.copy(h.n); b.air = null; if (b.st === 'leap') this.landed(b); return; } b.b.add(s); const z = v3(); this.w.bound(b.b, z); if (b.b.y < this.w.cfg.kill + 1) this.relocate(b, true);
   }
-  relocate(b) { b.air = null; tlog('REPLACE', b.ty, arr(b.b), 'normale ' + arr(b.n)); b.b.copy(this.entry(11)); b.n.set(0, 1, 0); b.p.copy(b.b); b.stuck = 0; b.best = 1e9; b.lost = 0; b.set('walk'); if (b.T.fly) b.b.y += 6; }
+  // changer de place : jamais sous les yeux d'un joueur. Il creuse, disparaît dans la terre et ressort plus loin.
+  vu(p) { const c = v3(p.x, p.y + .5, p.z); return this.players().some(f => { const e = f.eyePos(), d = c.clone().sub(e), l = d.length(); return l < 7 || l < 60 && fwd(f.aimYaw(), f.aimPitch()).dot(d) / l > .35 && this.w.see(e, c); }); }
+  relocate(b, vite) { if (b.ter > 0) return; b.ter = vite || b.T.fly ? .01 : TROU; b.lost = 0; if (b.ter > .1) this.send({ t: 'bt', id: b.id }); }
+  deplace(b) { b.ter = 0; b.air = null; tlog('REPLACE', b.ty, arr(b.b), 'normale ' + arr(b.n)); let q = this.entry(11); for (let i = 0; i < 7 && this.vu(q); i++) q = this.entry(11); b.b.copy(q); b.n.set(0, 1, 0); b.p.copy(b.b); b.v.set(0, 0, 0); b.stuck = 0; b.best = 1e9; b.lost = 0; b.set('walk'); if (b.T.fly) { b.b.y += 6; b.p.y += 6; } b.saut ^= 1; this.sort(b); }
+  sort(b) { b.trou = false; b.k = .04; b.er.set(0, 0, 0); if (!b.T.fly) this.g.fx.a.emit(22, b.p, UP, DUST); }
   leap(b, to, T, up = 0) { const g = 19, d = to.clone().sub(b.b); b.air = { v: v3(d.x / T, d.y / T + .5 * g * T + up, d.z / T), g }; b.set('leap'); sfx.at('b_leap', b.p, b.T.boss ? 0 : -8, 6); }
   landed(b) { const T = b.T; if (T.boss) { this.ring(b, 5.5, 22, 13); for (const f of this.players()) if (f.p.distanceTo(b.b) < 2.8) this.hurt(f, T.dmg, b, flat(f.p.clone().sub(b.b)), T.kb, 5); b.act = .7; } else for (const f of this.players()) if (f.p.distanceTo(b.b) < 1.5) { this.hurt(f, T.dmg, b, b.d); break; } b.set('walk'); }
   // séparation : les insectes ne se marchent pas dessus
@@ -283,7 +287,7 @@ export class Mission {
     }
     if (b.det > 0) { b.det -= dt; w.copy(b.dv); } this.apart(b, w); if (sp || w.lengthSq() > 1.4) this.crawl(b, w, sp || T.v * .4, dt); else this.turn(b, dir, 8, dt); this.unstick(b, dist, dt);
   }
-  unstick(b, dist, dt) { if (dist < b.T.reach + 6 || dist < (b.best ?? 1e9) - 1) { b.lost = 0; b.best = dist; } else { b.lost = (b.lost || 0) + dt; b.best = Math.min(b.best + dt * .3, dist); } if (b.lost > (b.T.boss ? 14 : 8)) { b.lost = 0; if (!b.T.boss || this.near(b.b)?.p.distanceTo(b.b) > 12) { this.relocate(b); return; } } if ((b.prog += dt) < 1.6) return; const m = b.b.distanceTo(b.lp); b.prog = 0; b.lp.copy(b.b); if (m > 1.4 || dist < b.T.reach + 2.2) { b.stuck = Math.max(b.stuck - .5, 0); return; } b.stuck++; b.det = rnd(.6, 1.3); b.dv = v3(rnd(-1, 1), rnd(0, .4), rnd(-1, 1)).normalize(); if (b.stuck > 4 && dist > 7) this.relocate(b); }
+  unstick(b, dist, dt) { if (dist < b.T.reach + 6 || dist < (b.best ?? 1e9) - 1) { b.lost = 0; b.best = dist; } else { b.lost = (b.lost || 0) + dt; b.best = Math.min(b.best + dt * .3, dist); } if (b.lost > (b.T.boss ? 14 : 8)) { if ((this.near(b.b)?.p.distanceTo(b.b) || 0) > 12 && !this.vu(b.b)) { this.relocate(b); return; } b.lost -= .6; } if ((b.prog += dt) < 1.6) return; const m = b.b.distanceTo(b.lp); b.prog = 0; b.lp.copy(b.b); if (m > 1.4 || dist < b.T.reach + 2.2) { b.stuck = Math.max(b.stuck - .5, 0); return; } b.stuck++; b.det = rnd(.6, 1.3); b.dv = v3(rnd(-1, 1), rnd(0, .4), rnd(-1, 1)).normalize(); if (b.stuck > (this.vu(b.b) ? 9 : 4) && dist > 7) this.relocate(b); }
   ring(b, r, dmg, v = 14, p) { p = p || b.b; this.send({ t: 'br', p: arr(p), r, v, d: dmg, by: b.id }); }
   summon(b, n) { const k = Math.max(1, Math.round(n * (1 + .4 * (this.nj() - 1)) * this.D.n * (b.T.sum || 1))); for (let i = 0; i < k && this.bugs.size < CAP; i++) { const a = i / k * 6.28 + rnd(.5), ty = [].concat(b.T.add), at = ty[i % ty.length], T = TYPES[at]; let p; if (T.fly) p = b.b.clone().add(v3(Math.cos(a) * 3, -6, Math.sin(a) * 3)); else { const h = this.w.ray(b.b.clone().add(v3(Math.cos(a) * 3.4, 3.5, Math.sin(a) * 3.4)), v3(0, -1, 0), 9); p = h && h.n.y > .5 ? h.p : b.b.clone().add(v3(0, .2, 0)); } if (this.w.inside(p.x, p.z, .4)) { const o = this.add(at, p, v3(Math.cos(a), 0, Math.sin(a))); if (o) o.act = rnd(.6, 1.6); } } }
   hitLine(b, T, r) { for (const f of this.players()) { if (b.hitS?.has(f.id)) continue; const a = f.p.clone().add(v3(0, .8, 0)).sub(b.b), k = clamp(a.dot(b.d), -T.hl, T.hl * 1.3), q = a.addScaledVector(b.d, -k); if (q.length() < r) { b.hitS.add(f.id); const s = b.d.clone().cross(UP).multiplyScalar(Math.sign(q.dot(b.d.clone().cross(UP))) || 1); this.hurt(f, T.dmg, b, b.d.clone().add(s.multiplyScalar(.7)), T.kb, 6); } } }
@@ -357,7 +361,8 @@ export class Mission {
   apply(m) {
     const g = this.g, fx = g.fx, my = g.my, H = g.ui; if (ECO.has(m.t)) { this.eco.apply(m); return; }
     if (m.t === 'bn') { const [id, ty, p, q, hp, max] = m.b || [], P = vec(p); if (!TYPES[ty] || !P || this.bugs.has(id)) return; const b = new Bug(id, ty, P, new THREE.Quaternion(...q)); b.hp = hp; b.max = max; if (ty === 'ver') b.st = 'under'; this.bugs.set(id, b); if (b.T.boss) { H.msg(b.T.boss, b.T.tip || 'Tir à la tête et quand il est sonné : plus de dégâts', true); setTimeout(() => g.phase === 'play' && H.msg(), b.T.tip ? 4600 : 3200); sfx.play('b_boss', -5); sfx.at('b_roar', P, 4, 14); g.shake(1); this.hud(); } else if (!b.T.fly) fx.a.emit(6, P, UP, DUST); }
-    else if (m.t === 'bs') { if (!this.host) for (const s of m.b || []) { const b = this.bugs.get(s[0]); if (!b || s.length < 9 || !s.every(Number.isFinite)) continue; const o = performance.now() - m.k; if (b.off === null || Math.abs(o - b.off) > 500) { b.off = o; b.buf = []; } else b.off = o < b.off ? o : lerp(b.off, o, .01); if (b.buf.length && m.k <= b.buf[b.buf.length - 1].k) continue; b.buf.push({ k: m.k, p: v3(s[1], s[2], s[3]), q: new THREE.Quaternion(s[4], s[5], s[6], s[7]).normalize(), st: ST[s[8]] || 'walk' }); if (b.buf.length > 20) b.buf.shift(); } }
+    else if (m.t === 'bs') { if (this.host || !Number.isFinite(m.k)) return; this.hor.recu(m.k, performance.now()); for (const s of relit(m.b)) { const b = this.bugs.get(s.id); if (b) ajoute(b, { p: s.p, q: s.q, saut: s.saut, st: ST[s.st] || 'walk' }, m.k, this.hor.t); } }
+    else if (m.t === 'bt') { const b = this.bugs.get(m.id); if (b) { b.trou = true; b.trT = performance.now(); fx.a.emit(26, b.p, UP, DUST); fx.a.emit(16, b.p, UP, BOUE); sfx.at('b_step', b.p, 0, 8, .2); } }
     else if (m.t === 'bh') { const b = this.bugs.get(m.id); if (!b) return; b.hp = m.hp; b.fl = 1; this.touch(b, m, false); }
     else if (m.t === 'bg') { for (const [i, hp] of m.b || []) { const b = this.bugs.get(i); if (!b || !Number.isFinite(hp)) continue; b.hp = hp; fx.b.emit(10, b.c, v3(0, .5, 0), HEAL); } const s = this.bugs.get(m.by); if (s) sfx.at('b_chit', s.p, -2, 7, .1); }
     else if (m.t === 'be') { const p = vec(m.p); if (!p) return; const q = p.clone().add(v3(0, .5, 0)); fx.a.emit(50, q, v3(0, .8, 0), { ...LYMPH, s0: .16, s1: .5, v0: 3, v1: 10 }); fx.b.emit(60, q, v3(0, .6, 0), { c: [6, 2.2, .3, 1], s0: .32, s1: .05, life: .5, v0: 3, v1: 11, g: -4, sp: 2 }); fx.a.emit(20, p, v3(0, .4, 0), DUST); g.flash.color.set(0xff7a30); g.flash.position.copy(q); g.flash.intensity = 60; fx.ring(q, 3.4, BUG, true, .35); sfx.at('b_slam', p, 4, 10, .1); if (my?.alive) g.shake(clamp(1.4 - my.p.distanceTo(p) / 10, 0, 1.1)); }
@@ -374,7 +379,7 @@ export class Mission {
     else if (m.t === 'me') this.over(m);
   }
   over(m) {
-    this.gagne = m.ok; if (m.ok) this.nuit?.aube();     const g = this.g; g.phase = 'end'; g.frozen = true; const ep = m.ok && g.my?.model && !g.epi; if (ep) g.epi = new (filme(this.key) ? classe(this.key, true) : Epilogue)(g); g.ui.fin(ep ? (filme(this.key)?.finale ?? FINALE) * 1000 : 1600); const t = `${Math.floor(m.s / 60)} min ${String(m.s % 60).padStart(2, '0')}`, k = (m.k || []).map(([i, n]) => `${g.fighters.get(i)?.name || 'Joueur'} ${n}`).join(', '); if (m.ok) { const d = store.get('mis', {}); d[this.key] = Math.max(d[this.key] ?? -1, this.lvl); store.set('mis', d); }
+    this.gagne = m.ok; if (m.ok) this.nuit?.aube();     const g = this.g; g.phase = 'end'; g.frozen = true; const ep = m.ok && g.my?.model && !g.epi; if (ep) g.epi = new (filme(this.key) ? classe(this.key, true) : Epilogue)(g); if (ep) g.votes([], this.players().map(f => f.id).filter(i => i < 100)); g.ui.fin(ep ? (filme(this.key)?.finale ?? FINALE) * 1000 : 1600); const t = `${Math.floor(m.s / 60)} min ${String(m.s % 60).padStart(2, '0')}`, k = (m.k || []).map(([i, n]) => `${g.fighters.get(i)?.name || 'Joueur'} ${n}`).join(', '); if (m.ok) { const d = store.get('mis', {}); d[this.key] = Math.max(d[this.key] ?? -1, this.lvl); store.set('mis', d); }
     g.ui.msg(m.ok ? 'Mission réussie' : 'Mission échouée', `${m.ok ? `En ${t}, niveau ${LEVELS[this.lvl]}.` : `Vague ${m.w + 1} sur ${this.M.waves.length}, après ${t}.`} Éliminations : ${k}.`, true); if (!m.ok || !filme(this.key)) sfx.play(m.ok ? 'win' : 'lose', -9); this.hud(); tlog('MISSION', m.ok ? 'REUSSIE' : 'ECHOUEE', this.key, 'niveau ' + this.lvl, 'vague ' + (m.w + 1), t, k);
   }
   touch(b, m, dead) {
@@ -396,10 +401,14 @@ export class Mission {
   // repère de la prochaine zone, collé au bord de l'écran quand on lui tourne le dos
   capT(cam) { const c = this.cap; if (this.state !== 'marche') { c.style.opacity = 0; return; } const d = Math.round(cam.distanceTo(this.zone)), v = this.zone.clone().add(v3(0, 4, 0)).project(this.g.cam); if (v.z > 1) { v.x = v.x > 0 ? -1 : 1; v.y = 0; } const x = clamp(v.x, -.86, .86), y = clamp(v.y, -.6, .7), t = `${ZONES[this.z]} · ${Math.round(d / 2)} cm`; if (c.textContent !== t) c.textContent = t; c.style.opacity = 1; c.style.transform = `translate(${(x + 1) / 2 * innerWidth}px,${(1 - y) / 2 * innerHeight}px) translate(-50%,-50%)`; }
   tick(dt) {
-    const g = this.g, cam = g.cam.position; if (this.host) this.hostTick(dt); const S = performance.now();
+    const g = this.g, cam = g.cam.position; if (this.host) this.hostTick(dt); const S = performance.now(), T = this.host ? null : this.hor.tick(dt, S);
     for (const b of this.bugs.values()) {
-      b.k = Math.min(b.k + dt / .45, 1); b.fl = Math.max(b.fl - dt * 7, 0);
-      if (!this.host && b.buf.length) { const B = b.buf, t = S - b.off - 130; while (B.length > 2 && B[1].k <= t) B.shift(); const a = B[0], c = B[1] || a, k = a === c ? 0 : clamp((t - a.k) / Math.max(c.k - a.k, 1), 0, 1.3), p0 = b.p.clone(), far = a.p.distanceTo(c.p) > 5; b.p.lerpVectors(a.p, c.p, far ? 1 : k); b.q.slerpQuaternions(a.q, c.q, Math.min(k, 1)); if (dt && !far) b.v.lerp(b.p.clone().sub(p0).divideScalar(dt), damp(18, dt)); if (a.st !== b.st) { b.st = a.st; b.stT = 0; } else b.stT += dt; const n = this.near(b.p); b.look = n ? n.vis.clone().add(v3(0, 1.1, 0)) : null; }
+      if (b.trou && S - b.trT > 2500) b.trou = false; b.k = b.trou ? Math.max(b.k - dt / TROU, .02) : Math.min(b.k + dt / .45, 1); b.fl = Math.max(b.fl - dt * 7, 0);
+      if (!this.host && b.buf.length && T !== null) {
+        const p0 = b.p.clone(), a = place(b.buf, T, b.p, b.q), n = this.near(b.p); while (b.buf.length > 3 && b.buf[2].k <= T) b.buf.shift();
+        if (a.saut !== b.saut) { b.saut = a.saut; this.sort(b); } else { b.er.multiplyScalar(Math.exp(-9 * dt)); b.p.add(b.er); if (dt) b.v.lerp(b.p.clone().sub(p0).divideScalar(dt), damp(18, dt)); }
+        if (a.st !== b.st) { b.st = a.st; b.stT = 0; } else b.stT += dt; b.look = n ? n.vis.clone().add(v3(0, 1.1, 0)) : null;
+      }
       this.voice(b, dt); if (b.T.sp === 'ver') this.terre(b, dt);
     }
     this.gone = this.gone.filter(b => this.fallen(b, dt));
