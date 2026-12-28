@@ -15,15 +15,15 @@ export class Fighter {
   arm(i) { if (i === this.w || !WEAPONS[i]) return; const o = this.kind === 'remote' ? undefined : this.g.only?.(this); if (o !== undefined && o !== i) return; const lent = WEAPONS[i].lourd || WEAPONS[this.w]?.lourd; this.lw = this.w; this.w = i; this.sw = Math.max(lent ? R.SWAP_L : R.SWAP, this.sw); this.sw0 = this.sw; this.tard = !!lent; this.reload = -1; this.spray = 0; this.cd = Math.max(this.cd, 0); this.ads = Math.min(this.ads, .3); this.model?.rig.setW(i); if (!lent) this.view?.rig.setW(i); if (this.kind === 'local') { sfx.play('swap', -12, .05); this.g.armed?.(); } }
   // set choisi : pris en main à la prochaine apparition
   setKit(k) { this.next = okKit(k); if (!this.alive) this.takeKit(); }
-  takeKit() { if (this.next) { this.kit = this.next; this.next = null; } const eco = this.g.mi?.eco; if (eco) { this.kit = eco.kit(this, this.kit); eco.secours(this); } this.cl = this.kit.c; this.gun0(); this.view?.body(this.cl); this.view?.rig.setKit(this.kit); this.view?.rig.setW(this.w); }
+  takeKit() { if (this.next) { this.kit = this.next; this.next = null; } const eco = this.g.eco; if (eco) { this.kit = eco.kit(this, this.kit); eco.secours(this); } this.cl = this.kit.c; this.gun0(); this.view?.body(this.cl); this.view?.rig.setKit(this.kit); this.view?.rig.setW(this.w); }
   // arme en main au départ : celle du set, ou celle du palier en Gun Game
-  gun0() { const o = this.g.only?.(this); this.w = o ?? this.kit.g[0]; this.lw = o ?? this.kit.g[1]; }
+  gun0() { const o = this.g.only?.(this); if (o === undefined && this.g.eco && this.kit.g.includes(this.w) && !this.W.melee) { this.lw = this.kit.g.find(i => i !== this.w) ?? 7; return; } this.w = o ?? this.kit.g[0]; this.lw = o ?? this.kit.g[1]; }
   place(p, yaw) {
     this.takeKit();
     for (const k of ['p', 'pp', 'vis']) this[k].copy(p); this.v.set(0, 0, 0); this.yaw = yaw; Object.assign(this, { pitch: 0, rx: 0, ry: 0, tx: 0, ty: 0, buf: [], hp: this.max, alive: true, glide: false, mant: null, cv: null, protect: R.PROTECT, am: this.res ? this.am : WEAPONS.map(w => w.mag), sw: 0, tard: false, sprint: 0, slide: 0, slcd: 0, dj: true, jb: 0, reload: -1, spray: 0, bloom: 0, cd: 0, crouch: 0, eye: R.EYE, ads: 0, step: 0, sm: 0, ix: 0, iz: 0, ifire: false, fall: 0, grounded: true, iprone: false, prone: 0, pp0: false });
     this.model?.remove(); this.model = new Soldier(this, this.g.scene); this.view?.reset(); if (this.kind === 'local') this.g.armed?.(); this.model.pose(0);
   }
-  die(dir, part) { this.alive = false; this.reload = -1; if (this.model) { this.model.ragdoll(dir, part, this.v, this.g.world); this.g.dead.push(this.model); this.model = null; } sfx.at('body', this.vis, -6, 5); }
+  die(dir, part) { this.alive = false; this.imu = 0; this.model?.bleu(false); this.reload = -1; if (this.model) { this.model.ragdoll(dir, part, this.v, this.g.world); this.g.dead.push(this.model); this.model = null; } sfx.at('body', this.vis, -6, 5); }
   remove() { this.model?.remove(); this.model = null; this.alive = false; }
   eyePos() { return v3(this.vis.x, this.vis.y + this.eye + this.sm, this.vis.z); }
   aimYaw() { return this.yaw + this.ry; }
@@ -31,7 +31,7 @@ export class Fighter {
   speed() { return Math.hypot(this.v.x, this.v.z); }
   // tirer la souris vers le bas compense le recul avant de baisser la visée de base
   look(dx, dy) { this.yaw = wrap(this.yaw - dx); let d = -dy; if (d < 0 && this.rx > 0) { const u = Math.min(-d, this.rx); this.rx -= u; this.tx = Math.max(this.tx - u, 0); d += u; } this.pitch = clamp(this.pitch + d, -1.54, 1.54); this.view?.look(dx, dy); }
-  frame(dt, a) { if (this.kind === 'remote') this.interp(dt); else this.vis.lerpVectors(this.pp, this.p, a); this.sm *= Math.exp(-16 * dt); if (this.model && this.alive && !this.g.intro && !this.g.epi) this.model.pose(dt); }
+  frame(dt, a) { if (this.kind === 'remote') this.interp(dt); else this.vis.lerpVectors(this.pp, this.p, a); this.sm *= Math.exp(-16 * dt); if (this.model && this.alive && !this.g.intro && !this.g.epi) { this.model.pose(dt); const r = (this.imu || 0) - performance.now(); this.model.bleu(r > 0 && r % 360 > 150); } }
   tick(dt) {
     this.protect = Math.max(this.protect - dt, 0); if (!this.alive) return;
     if (this.kind === 'remote') { this.slidefx(dt); this.cd = Math.max(this.cd - dt, 0); if (this.reload >= 0 && (this.reload += dt) > this.W.rl) this.reload = -1; this.steps(dt); return; }

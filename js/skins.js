@@ -15,8 +15,10 @@ export const KITS = [
 ];
 export const okKit = k => {
   const g = Array.isArray(k?.g) ? k.g.slice(0, 2) : [], s = Array.isArray(k?.s) ? k.s : [];
-  if (g.length !== 2 || g[0] === g[1] || !g.every(i => Number.isInteger(i) && WEAPONS[i])) return { g: [0, 2], s: ['origine', 'origine'], c: okClass(k?.c) };
-  return { g, s: [0, 1].map(i => typeof s[i] === 'string' && Object.hasOwn(SKINS, s[i]) && !WEAPONS[g[i]].toy ? s[i] : 'origine'), c: okClass(k?.c) };
+  const ok = (x, i) => typeof x === 'string' && Object.hasOwn(SKINS, x) && !WEAPONS[i].toy ? x : 'origine', a = Array.isArray(k?.a) ? WEAPONS.map((_, i) => ok(k.a[i], i)) : null;
+  if (g.length !== 2 || g[0] === g[1] || !g.every(i => Number.isInteger(i) && WEAPONS[i])) return { g: [0, 2], s: ['origine', 'origine'], a: a || WEAPONS.map(() => 'origine'), c: okClass(k?.c) };
+  const t = [0, 1].map(i => ok(s[i], g[i])), f = t.find(x => x !== 'origine') || 'origine'; // a : le skin de chaque arme, pour les modes où elles s'achètent
+  return { g, s: t, a: a || WEAPONS.map((_, i) => g.includes(i) ? t[g.indexOf(i)] : ok(f, i)), c: okClass(k?.c) };
 };
 
 // ---------- dessins ----------
@@ -80,8 +82,11 @@ export const SKINS = {
 
 // réglages gardés dans le navigateur
 export const kits = { list: KITS.map((d, i) => { const k = store.get('kits', [])?.[i]; return { n: d.n, ...okKit(k || d) }; }), cur: Math.min(Math.max(store.get('kit', 0) | 0, 0), KITS.length - 1) };
-export const myKit = () => { const { g, s } = kits.list[kits.cur]; return { g: [...g], s: [...s], c: okClass(store.get('classe', 'soldat')) }; };
-export const saveKits = () => { store.set('kits', kits.list.map(({ g, s }) => ({ g, s }))); store.set('kit', kits.cur); };
+// skin de chaque arme : celui du set, sinon le dernier choisi pour elle, sinon celui d'un autre set, sinon le skin préféré du set
+export const peaux = store.get('peaux', {}) || {};
+const peau = i => { const { g, s } = kits.list[kits.cur], k = g.indexOf(i); if (k >= 0) return s[k]; if (peaux[i]) return peaux[i]; for (const q of kits.list) { const j = q.g.indexOf(i); if (j >= 0 && q.s[j] !== 'origine') return q.s[j]; } return s.find(x => x !== 'origine') || 'origine'; };
+export const myKit = () => { const { g, s } = kits.list[kits.cur]; return { g: [...g], s: [...s], a: okKit({ g, s, a: WEAPONS.map((_, i) => peau(i)) }).a, c: okClass(store.get('classe', 'soldat')) }; };
+export const saveKits = () => { store.set('kits', kits.list.map(({ g, s }) => ({ g, s }))); store.set('kit', kits.cur); store.set('peaux', peaux); };
 export const botKit = () => { const g = [...pick(KITS.slice(0, -1)).g], n = Object.keys(SKINS); return { g, s: g.map(() => pick(n)), c: pick(FIGS) }; };
 
 // ---------- matières ----------

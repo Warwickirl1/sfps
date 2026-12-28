@@ -1,4 +1,4 @@
-// Le récit du mode histoire. Une ligne par plan : le lieu vu de haut, la menace, le chef ; puis trois ordres au laboratoire, et le bilan.
+// Le récit du mode survie. Une ligne par plan : le lieu vu de haut, la menace, le chef ; puis trois ordres au laboratoire, et le bilan.
 // Ton : compte rendu d'opération. Phrases courtes, des faits, pas de plaisanterie.
 export const UNITE = 'Section 9';
 export const RECIT = {

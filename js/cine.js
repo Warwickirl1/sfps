@@ -1,4 +1,4 @@
-// Cinématiques du mode histoire : le prologue explique pourquoi il faut rétrécir, l'épilogue ramène l'équipe.
+// Cinématiques du mode survie : le prologue explique pourquoi il faut rétrécir, l'épilogue ramène l'équipe.
 // Le prologue suit l'horloge du compte à rebours, comme l'entrée en scène : tout le monde voit la même chose.
 import * as THREE from 'three';
 import { R, v3, lerp, clamp, smooth, rnd } from './core.js'; import { TYPES } from './mission.js'; import { Soldier } from './actors.js'; import { CLASSES } from './classes.js'; import { Heli, K } from './entree.js'; import { sfx } from './sfx.js'; import { LONG } from './ver.js'; import { RECIT, UNITE } from './recit.js';

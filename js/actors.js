@@ -143,6 +143,7 @@ const ATT = {
   accroche: { g: [.150, -.400, -.190], r: [-1.02, .80, -.10], lb: [-.275, .235, -.120], dos: .02, tw: -.10, tq: [0, .10], pi: [.170, .100], ha: .010 },
   course: { g: [.120, -.330, -.225], r: [.30, 1.02, .22], dos: .10, tw: -.10, tq: [0, 0], pi: [.110, .10], ha: 0 }
 };
+export const BLEU = new THREE.MeshStandardMaterial({ color: 0x2f86ff, emissive: 0x1d62ff, emissiveIntensity: 1.3, roughness: .35 });
 const UA = .29, FA = .25, TH = .43, SH = .415, m4 = new THREE.Matrix4();
 const HB = [['Head', 'head', 's', .13, 0, .145, -.005], ['Torso', 'torso', 'b', .185, .22, .15, .20], ['Pelvis', 'torso', 'b', .175, .13, .135, 0], ...['L', 'R'].flatMap(s => [['UpperArm' + s, 'arm', 'c', .07, .02, -.29], ['ForeArm' + s, 'arm', 'c', .055, .02, -.26], ['Thigh' + s, 'leg', 'c', .095, 0, -.42], ['Shin' + s, 'leg', 'c', .072, 0, -.42]])];
 export class Soldier {
@@ -165,6 +166,8 @@ export class Soldier {
   }
   // corps du joueur local : invisible, mais il garde son ombre
   ghost(on) { this.isGhost = on; this.g.traverse(o => { if (o.isMesh) { o.userData.m ??= o.material; o.material = on ? GH : o.userData.m; if (!Q.has('vieux')) o.layers.mask = on ? 1 << MOBILE : 1 | 1 << MOBILE; } }); this.rig.glass.traverse(o => { o.visible = !on; }); }
+  // joueur tout juste réanimé : il clignote en bleu
+  bleu(on) { if (on === !!this.bl || this.isGhost) return; this.bl = on; this.g.traverse(o => { if (!o.isMesh || o.material.transparent) return; if (on) { o.userData.b = o.material; o.material = BLEU; } else if (o.userData.b) { if (o.material === BLEU) o.material = o.userData.b; o.userData.b = null; } }); }
   shot() { this.rc = 1; this.idT = this.cal = 0; if (!this.isGhost) this.rig.fire(); }
   pose(dt) {
     if (this.dead) return; const f = this.f, S = this.s; dt = Math.min(dt, .05); this.g.position.copy(f.vis); { const h = f.g?.world?.leve?.(f.vis) || 0; this.lv = lerp(this.lv ?? h, h, damp(10, dt)); this.g.position.y += this.lv; } const yaw = f.aimYaw(), pit = f.aimPitch(); this.g.rotation.set(0, yaw, 0);

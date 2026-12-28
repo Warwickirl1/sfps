@@ -1,21 +1,23 @@
 // Mode Recherche et destruction.
 import * as THREE from 'three';
 import { R, TEST, COLORS, v3, lerp, clamp, damp, smooth, rnd, pick, fwd, tlog } from './core.js';
-import { bx, cy, tor, fuse, PLAST } from './classes.js'; import { sfx } from './sfx.js';
+import { bx, cy, tor, fuse, PLAST } from './classes.js'; import { sfx } from './sfx.js'; import { Armurerie, DEPART, SOLDE } from './boutique.js'; import { touche } from './touches.js';
 const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const vec = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? v3(...a) : null, arr = v => [v.x, v.y, v.z].map(x => Math.round(x * 100) / 100);
 
 // ---------- Recherche et destruction : un pétard à poser sur A ou B ----------
-const RT = { freeze: 4, time: 110, fuse: 38, plant: 3, defuse: 4.5, win: 4, half: 3, post: 5, rad: 3.4 };
+const RT = { freeze: 12, time: 110, fuse: 38, plant: 3, defuse: 4.5, win: 4, half: 3, post: 5, rad: 3.4 };
 const NAMES = ['Bleus', 'Rouges'];
 function disc(l) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.strokeStyle = '#ffd23c'; g.lineWidth = 12; g.setLineDash([34, 20]); g.beginPath(); g.arc(128, 128, 116, 0, 7); g.stroke(); g.fillStyle = '#ffd23c'; g.font = '800 130px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l, 128, 136); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })); m.scale.setScalar(RT.rad); return m; }
 export class RD {
   constructor(g) {
     Object.assign(this, { g, n: 0, sc: [0, 0], atk: 0, st: 'wait', t: 0, bomb: null, pr: new Map(), sites: [], obj: [], mk: [] });
     const u = $('rd'); u.hidden = false; u.replaceChildren(el('div', 'top'), el('div', 'use'), el('div', 'a site', 'A'), el('div', 'b site', 'B')); u.children[1].append(el('span'), el('div')); u.children[1].lastChild.append(el('i')); $('score').hidden = $('clock').hidden = true;
-    this.pet = new THREE.Mesh(fuse([cy(.16, .16, .62, 0, .33, 0, '#d8342a', 'y', 20), cy(.165, .165, .05, 0, .06, 0, '#f3e9d2', 'y', 20), cy(.165, .165, .05, 0, .6, 0, '#f3e9d2', 'y', 20), cy(.02, .02, .26, .03, .76, 0, '#c9b27a', 'y', 8), tor(.17, .012, 0, .33, 0, '#ffc62e')]), PLAST); this.pet.castShadow = true; this.pet.visible = false; g.scene.add(this.pet);
+    this.pet = new THREE.Mesh(fuse([cy(.16, .16, .62, 0, .33, 0, '#d8342a', 'y', 20), cy(.165, .165, .05, 0, .06, 0, '#f3e9d2', 'y', 20), cy(.165, .165, .05, 0, .6, 0, '#f3e9d2', 'y', 20), cy(.02, .02, .26, .03, .76, 0, '#c9b27a', 'y', 8), tor(.17, .012, 0, .33, 0, '#ffc62e')]), PLAST); this.pet.castShadow = true; this.pet.visible = false; g.scene.add(this.pet); this.eco = new Armurerie(this); this.pt = 0;
   }
-  remove() { this.pet.removeFromParent(); for (const m of this.mk) { m.material.map.dispose(); m.removeFromParent(); } $('rd').hidden = true; $('score').hidden = $('clock').hidden = false; }
+  send(m) { this.g.send(m); }
+  players(all) { return [...this.g.fighters.values()].filter(f => all || f.alive); }
+  remove() { this.eco.remove(); this.pet.removeFromParent(); for (const m of this.mk) { m.material.map.dispose(); m.removeFromParent(); } $('rd').hidden = true; $('score').hidden = $('clock').hidden = false; }
   get host() { return this.g.isHost; }
   // camps et sites : tirés du plan de la map, les défenseurs partent plus près
   plan() {
@@ -27,17 +29,20 @@ export class RD {
   team(t, all) { return [...this.g.fighters.values()].filter(f => f.team === t && (all || f.alive)); }
   begin() { this.plan(); this.round(); }
   round() {
-    this.n++; if (this.n > 1 && (this.n - 1) % RT.half === 0) this.atk = 1 - this.atk; this.st = 'freeze'; this.t = RT.freeze; this.bomb = null; this.pr.clear(); this.g.send({ t: 'rr', n: this.n, a: this.atk, sc: this.sc, si: this.sites.map(arr), s: RT.freeze });
+    this.n++; if (this.n > 1 && (this.n - 1) % RT.half === 0) this.atk = 1 - this.atk; this.st = 'freeze'; this.t = RT.freeze; this.bomb = null; this.pr.clear(); this.fait = false; for (const f of this.players(true)) if (f.g3) { if (!f.alive) f.g3 = [...DEPART]; this.g.send(this.eco.etat(f)); } this.g.send({ t: 'rr', n: this.n, a: this.atk, sc: this.sc, si: this.sites.map(arr), s: RT.freeze });
     const W = this.g.world, near = [0, 1].map(k => { const h = this.home[k]; return W.goodL.map(i => W.pos(i)).filter(p => p.distanceTo(h[0]) < 9 && Math.abs(p.y - h[0].y) < 1.5); }); for (const t of [0, 1]) { const k = t === this.atk ? 0 : 1, used = []; for (const f of this.team(t, true)) { let p = this.home[k][0]; for (let i = 0; i < 40; i++) { const q = pick(near[k]); if (q && used.every(u => u.distanceTo(q) > 2)) { p = q; break; } } used.push(p); f.back = 0; this.g.send({ t: 'spawn', id: f.id, p: arr(p), y: this.home[k][1], hp: f.nextMax() }); } }
   }
-  win(t, why) { if (this.st === 'post') return; this.st = 'post'; this.t = RT.post; this.sc[t]++; this.g.send({ t: 'rw', w: t, y: why, sc: this.sc }); if (this.sc[t] >= RT.win) { this.st = 'fin'; this.g.phase = 'end'; this.g.t1 = performance.now() + R.END * 1000; this.g.send({ t: 'end', tm: t }); } }
+  win(t, why) { if (this.st === 'post') return; this.st = 'post'; this.t = RT.post; this.sc[t]++; this.eco.verse(this.players(true).map(f => [f, f.team === t ? SOLDE.gagne : SOLDE.perd])); this.g.send({ t: 'rw', w: t, y: why, sc: this.sc }); if (this.sc[t] >= RT.win) { this.st = 'fin'; this.g.phase = 'end'; this.g.t1 = performance.now() + R.END * 1000; this.g.send({ t: 'end', tm: t }); } }
+  // un adversaire éliminé rapporte
+  tue(by, v) { if (by && by !== v && by.team !== v.team) this.eco.verse([[by, SOLDE.tue]]); }
   down() { if (this.st !== 'live') return; const a = this.team(this.atk).length, d = this.team(1 - this.atk).length; if (!d) this.win(this.atk, 'Défense éliminée'); else if (!a && !this.bomb) this.win(1 - this.atk, 'Attaque éliminée'); }
   hostTick(dt) {
     if (this.g.phase !== 'play') return; this.t -= dt;
+    if (this.st === 'freeze' && !this.fait && this.t < RT.freeze - 1.5) { this.fait = true; this.eco.bots(); }
     if (this.st === 'freeze' && this.t <= 0) { this.st = 'live'; this.t = RT.time; this.g.send({ t: 'rg', s: RT.time }); this.down(); }
     else if (this.st === 'post' && this.t <= 0) this.round();
     else if (this.st === 'live') {
-      for (const f of this.g.fighters.values()) { const q = f.alive && f.iuse ? this.can(f) : null, k = q ? (this.pr.get(f.id) || 0) + dt : 0; this.pr.set(f.id, k); if (q && k > (q.def ? RT.defuse : RT.plant)) { this.pr.set(f.id, 0); if (q.def) { this.g.send({ t: 'rx', id: f.id }); this.win(1 - this.atk, 'Pétard désamorcé'); } else { this.t = RT.fuse; this.g.send({ t: 'rp', id: f.id, i: q.i, p: arr(f.p), s: RT.fuse }); } } }
+      for (const f of this.g.fighters.values()) { const q = f.alive && f.iuse ? this.can(f) : null, k = q ? (this.pr.get(f.id) || 0) + dt : 0; this.pr.set(f.id, k); if (q && k > (q.def ? RT.defuse : RT.plant)) { this.pr.set(f.id, 0); if (q.def) { this.g.send({ t: 'rx', id: f.id }); this.eco.verse([[f, SOLDE.pose]]); this.win(1 - this.atk, 'Pétard désamorcé'); } else { this.t = RT.fuse; this.g.send({ t: 'rp', id: f.id, i: q.i, p: arr(f.p), s: RT.fuse }); this.eco.verse([[f, SOLDE.pose]]); } } }
       if (this.t <= 0) { if (this.bomb) { this.g.send({ t: 'rb' }); for (const f of this.g.fighters.values()) if (f.alive && f.p.distanceTo(this.bomb.p) < 13) this.g.kill(f, null, 'souffle', f.p.clone().sub(this.bomb.p).normalize()); this.win(this.atk, 'Le pétard a explosé'); } else this.win(1 - this.atk, 'Temps écoulé'); }
     }
   }
@@ -51,18 +56,18 @@ export class RD {
   }
   apply(m) {
     const g = this.g, H = g.ui, my = g.my;
-    if (TEST) tlog('RD', JSON.stringify(m).slice(0, 160)); if (m.t === 'rr') { this.n = m.n; this.atk = m.a; this.sc = m.sc; this.st = 'freeze'; this.t = m.s; this.bomb = null; this.pet.visible = false; g.frozen = true; for (const d of g.dead) d.remove(); g.dead = []; const S = (m.si || []).map(vec); if (S.length === 2 && S.every(Boolean)) { this.sites = S; if (!this.mk.length) this.mk = ['A', 'B'].map(disc); this.mk.forEach((d, i) => { d.position.copy(S[i]).add(v3(0, .06, 0)); g.scene.add(d); }); } const a = my?.team === this.atk; H.msg(`Manche ${m.n}`, a ? 'Tu attaques : pose le pétard sur A ou B' : 'Tu défends : empêche-les de poser le pétard', true); }
-    else if (m.t === 'rg') { this.st = 'live'; this.t = m.s; g.frozen = false; H.msg(); sfx.play('go', -12); }
+    if (TEST) tlog('RD', JSON.stringify(m).slice(0, 160)); if (m.t === 'rr') { this.n = m.n; this.atk = m.a; this.sc = m.sc; this.st = 'freeze'; this.t = m.s; this.pt = performance.now() + m.s * 1000; this.bomb = null; this.pet.visible = false; g.frozen = true; for (const d of g.dead) d.remove(); g.dead = []; const S = (m.si || []).map(vec); if (S.length === 2 && S.every(Boolean)) { this.sites = S; if (!this.mk.length) this.mk = ['A', 'B'].map(disc); this.mk.forEach((d, i) => { d.position.copy(S[i]).add(v3(0, .06, 0)); g.scene.add(d); }); } const a = my?.team === this.atk; H.msg(`Manche ${m.n}`, `${a ? 'Tu attaques : pose le pétard sur A ou B.' : 'Tu défends : empêche-les de poser le pétard.'} ${touche('shop')} : ouvrir la boutique.`, true); }
+    else if (m.t === 'rg') { this.st = 'live'; this.t = m.s; g.frozen = false; this.eco.ferme(); H.msg(); sfx.play('go', -12); }
     else if (m.t === 'rp') { const p = vec(m.p); if (!p) return; this.bomb = { p, i: m.i }; this.t = m.s; this.tk = 0; this.pet.position.copy(p); this.pet.visible = true; H.msg('Pétard posé', `Sur le site ${'AB'[m.i]}`, true); setTimeout(() => this.st === 'live' && H.msg(), 2200); sfx.play('b_wave', -12); }
     else if (m.t === 'rx') { this.bomb = null; this.pet.visible = false; }
     else if (m.t === 'rb') { const b = this.bomb; if (!b) return; this.pet.visible = false; for (let i = 0; i < 4; i++) g.fx.boom(b.p.clone().add(v3(rnd(-1, 1), i * .8, rnd(-1, 1))), i % 2 ? 1 : 3, true); g.fx.ring(b.p, 13, 3, false, .7); g.flash.color.set(0xffa040); g.flash.position.copy(b.p).add(v3(0, 2, 0)); g.flash.intensity = 300; sfx.at('b_slam', b.p, 8, 16); sfx.at('pump', b.p, 4, 14); g.shake(clamp(3 - (my?.p.distanceTo(b.p) || 0) / 14, .3, 2)); this.bomb = null; }
     else if (m.t === 'rw') { this.sc = m.sc; this.st = 'post'; this.t = RT.post; const w = my?.team === m.w; H.msg(w ? 'Manche gagnée' : 'Manche perdue', m.y, true); sfx.play(w ? 'win' : 'lose', -14); }
   }
-  hello(id) { this.g.net.to(id, { t: 'rr', n: this.n, a: this.atk, sc: this.sc, si: this.sites.map(arr), s: 0 }); if (this.st === 'live') this.g.net.to(id, { t: 'rg', s: this.t }); if (this.bomb) this.g.net.to(id, { t: 'rp', i: this.bomb.i, p: arr(this.bomb.p), s: this.t }); }
+  hello(id) { this.g.net.to(id, { t: 'rr', n: this.n, a: this.atk, sc: this.sc, si: this.sites.map(arr), s: 0 }); this.eco.hello(x => this.g.net.to(id, x)); if (this.st === 'live') this.g.net.to(id, { t: 'rg', s: this.t }); if (this.bomb) this.g.net.to(id, { t: 'rp', i: this.bomb.i, p: arr(this.bomb.p), s: this.t }); }
   tick(dt) {
-    const g = this.g, my = g.my; if (this.host) this.hostTick(dt); else this.t -= dt; const [top, use, ...S] = $('rd').children;
+    const g = this.g, my = g.my; if (this.host) this.hostTick(dt); else this.t -= dt; this.eco.tick(dt); const [top, use, ...S] = $('rd').children;
     if (this.bomb && this.pet.visible) { const p = this.bomb.p.clone().add(v3(.03, .9, 0)); if (rnd() < .6) g.fx.b.emit(1, p, v3(0, .8, 0), { c: [9, 5, 1.5, 1], s0: .07, s1: .02, life: .3, v0: 1, v1: 3, g: -6, sp: 1.2 }); if ((this.tk -= dt) <= 0) { this.tk = clamp(this.t / 34, .12, 1); sfx.at('tick', this.bomb.p, 2, 7); } }
-    if ((this.ht = (this.ht || 0) - dt) <= 0) { this.ht = .2; const s = Math.max(0, Math.ceil(this.t)), me = my?.team ?? 0, al = t => this.team(t).length; top.replaceChildren(el('b', '', this.sc[0]), el('span', '', `${NAMES[0]} (${al(0)})`), el('em', this.bomb ? 'z' : '', this.st === 'live' ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `Manche ${this.n}`), el('span', '', `${NAMES[1]} (${al(1)})`), el('b', '', this.sc[1])); top.firstChild.style.color = COLORS[0]; top.lastChild.style.color = COLORS[1]; }
+    if ((this.ht = (this.ht || 0) - dt) <= 0) { this.ht = .2; const s = Math.max(0, Math.ceil(this.t)), me = my?.team ?? 0, al = t => this.team(t).length; top.replaceChildren(el('b', '', this.sc[0]), el('span', '', `${NAMES[0]} (${al(0)})`), el('em', this.bomb ? 'z' : '', this.st === 'live' ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : this.st === 'freeze' && s > 0 ? `Achats ${s}` : `Manche ${this.n}`), el('span', '', `${NAMES[1]} (${al(1)})`), el('b', '', this.sc[1])); top.firstChild.style.color = COLORS[0]; top.lastChild.style.color = COLORS[1]; }
     this.sites.forEach((p, i) => { const v = (this.bomb && this.bomb.i === i ? this.bomb.p : p).clone().add(v3(0, 2.6, 0)).project(g.cam), o = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; S[i].style.opacity = o && !g.scoped() ? .85 : 0; S[i].className = 'site' + (this.bomb?.i === i ? ' z' : ''); S[i].style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px) translate(-50%,-50%)`; });
     const q = this.st === 'live' && my?.alive ? this.can(my) : null; use.hidden = !q; if (q) { this.up = my.iuse ? (this.up || 0) + dt : 0; const n = q.def ? RT.defuse : RT.plant; use.firstChild.textContent = q.def ? `Maintiens ${g.key('use')} pour désamorcer` : `Maintiens ${g.key('use')} pour poser le pétard`; use.lastChild.firstChild.style.width = clamp(this.up / n, 0, 1) * 100 + '%'; } else this.up = 0;
   }

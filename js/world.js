@@ -237,7 +237,7 @@ const borne = (t, k) => { const d = t.image.data, m = THREE.DataUtils.toHalfFloa
 const lumiere = t => { t.flipY = false; t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const _p2 = v3(), _p = v3(), UP = v3(0, 1, 0), FEET = [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3], [.21, .21], [-.21, .21], [.21, -.21], [-.21, -.21]], DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 // fichier allégé (tools/alleger.py puis tools/legers.py) : gzip et géométrie Draco, ou nombres sur 16 bits rangés en écarts
-export const V = '?v=2';   // à augmenter quand le format des fichiers change
+export const V = '?v=3';   // à augmenter quand le format des fichiers change
 export async function colis(url, onp) {
   const b = await encore(async i => { const r = await fetch(url + V, i ? { cache: 'reload' } : {}); if (!r.ok) throw new Error('Fichier introuvable : ' + url); const tot = +r.headers.get('content-length') || 0; let n = 0;
     return new Response(r.body.pipeThrough(new TransformStream({ transform(c, k) { n += c.length; onp?.(tot ? Math.min(n / tot, 1) : .5); k.enqueue(c); } })).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }, url), g = await gltf.parseAsync(b, ''), vu = new Set();

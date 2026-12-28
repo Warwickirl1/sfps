@@ -1,7 +1,7 @@
 // Écran « Armes et skins » : quatre sets de deux armes, un skin par arme, et l'arme choisie qui tourne à l'écran.
 import * as THREE from 'three';
 import { WEAPONS, lerp, damp, v3 } from './core.js';
-import { GunRig, armes, armesPretes } from './actors.js'; import { SKINS, kits, saveKits, art } from './skins.js';
+import { GunRig, armes, armesPretes } from './actors.js'; import { SKINS, peaux, kits, saveKits, art } from './skins.js';
 const $ = i => document.getElementById(i), btn = (on, f, ...kids) => { const b = document.createElement('button'); b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); b.append(...kids); b.onclick = f; return b; };
 const tx = (t, s) => { const e = document.createElement(t); e.textContent = s; return e; };
 let G, slot = 0, pv = null, drag = null;
@@ -22,7 +22,7 @@ export function showKits() {
   // prendre l'arme de l'autre emplacement échange les deux
   put('kguns', WEAPONS.map((a, i) => btn(i === w, () => { if (i === w) return; if (K.g[1 - slot] === i) { K.g.reverse(); K.s.reverse(); } else { K.g[slot] = i; } done(); }, a.n)));
   $('kt2').textContent = `Skin : ${WEAPONS[w].n}`;
-  put('kskins', (WEAPONS[w].toy ? ['origine'] : Object.keys(SKINS)).map(id => btn(K.s[slot] === id, () => { K.s[slot] = id; done(); }, swatch(id, w), tx('span', SKINS[id].n))));
+  put('kskins', (WEAPONS[w].toy ? ['origine'] : Object.keys(SKINS)).map(id => btn(K.s[slot] === id, () => { K.s[slot] = id; peaux[w] = id; done(); }, swatch(id, w), tx('span', SKINS[id].n))));
   $('kinfo').textContent = G.my ? 'Ton nouveau set sera en main à ta prochaine apparition.' : '';
   if (pv) { pv.rig.setKit(K); pv.rig.setW(w); }
 }

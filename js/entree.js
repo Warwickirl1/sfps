@@ -98,7 +98,7 @@ export class Intro {
   poste(dt, lab) {
     COUPE.value = -1e6; const r = this.r; for (const o of this.L) { const m = o.m, f = o.f; o.h.g.visible = false; if (f.model) f.model.g.visible = false; o.c?.tick(0); if (!m) continue; m.g.visible = lab; if (o.c) o.c.o.visible = false; if (!lab) continue; f.att = o.k % 2 ? 'ecoute' : 'garde'; f.reg = [-.04, clamp(o.k * .16, -.5, .5)]; f.vis.copy(r.localToWorld(v3(o.k * 1.15 + .45, 0, -5.75 + Math.abs(o.k) * .32))); this.pose(o, m, dt, this.ry + o.k * .16 + .02, v3(), K); }
   }
-  pose(o, m, dt, yaw, vel, big) { const f = o.f, y0 = f.yaw, v0 = f.v.clone(), p0 = f.pitch; f.yaw = yaw; f.crouch = f.prone = f.slide = 0; f.eye = R.EYE * o.s; f.pitch = 0; f.v.copy(vel).multiplyScalar(m.s); f.grounded = true; m.pose(dt); m.g.scale.setScalar(m.s * big); f.yaw = y0; f.pitch = p0; f.v.copy(v0); m.g.updateMatrixWorld(true); }
+  pose(o, m, dt, yaw, vel, big) { const f = o.f, e0 = f.eye, y0 = f.yaw, v0 = f.v.clone(), p0 = f.pitch; f.yaw = yaw; f.crouch = f.prone = f.slide = 0; f.eye = R.EYE * m.s; f.pitch = 0; f.v.copy(vel).multiplyScalar(m.s); f.grounded = true; m.pose(dt); m.g.scale.setScalar(m.s * big); f.yaw = y0; f.eye = e0; f.pitch = p0; f.v.copy(v0); m.g.updateMatrixWorld(true); }
   // dans la salle, pas de brouillard de la map
   brume(on) { this.lu.mettre(on); this.lu.tick(); const f = this.g.scene.fog; if (!f || this.bon === on) return; this.bon = on; if ('density' in f) f.density = on ? 0 : this.fg.density; else { f.near = on ? 1e4 : this.fg.near; f.far = on ? 2e4 : this.fg.far; } }
   // point de dépose à ciel ouvert près du départ, puis la direction d'arrivée la plus dégagée
