@@ -14,7 +14,8 @@ export const prime = T => T.boss ? 200 + Math.round(T.hp * .04 / 10) * 10 : Math
 let geo = null, vig = null; const boite = () => geo ||= fuse([bx(.46, .26, .30, 0, .13, 0, '#5d6a34', .02), bx(.48, .05, .32, 0, .255, 0, '#4a5529', .012), bx(.475, .075, .315, 0, .13, 0, '#ffc21a', .008), ...[-.14, -.07, 0, .07, .14].flatMap(x => [cy(.026, .026, .15, x, .33, 0, '#d9a23a', 'y', 12), cy(.008, .024, .06, x, .435, 0, '#b86a35', 'y', 12)])]);
 
 export class Boutique {
-  constructor(m, u = $('mi')) { this.m = m; this.g = m.g; this.b = new Map(); this.nid = 1; this.ouvert = false; this.hal = new THREE.SpriteMaterial({ map: tex('glow.png', true), color: new THREE.Color(2.6, 1.6, .25), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }); const o = this.or = el('div', 'or'); o.append(el('b', '', '0 $'), el('i')); u.append(o); }
+  constructor(m, u = $('mi')) { this.m = m; this.g = m.g; this.b = new Map(); this.nid = 1; this.ouvert = false; this.hal = new THREE.SpriteMaterial({ map: tex('glow.png', true), color: new THREE.Color(2.6, 1.6, .25), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }); const o = this.or = el('div', 'or'); o.append(el('b', '', '0 ' + this.sous), el('i')); u.append(o); }
+  get sous() { return '$'; }
   // ce que porte un joueur : rien d'autre que ce qu'il a acheté
   kit(f, base) {
     if (!f.res) { f.res = WEAPONS.map(() => 0); f.res[4] = 60; f.g3 = [...DEPART]; f.or = 0; f.deg = 0; }
@@ -63,16 +64,16 @@ export class Boutique {
     else if (m.t === 'mg') { const q = this.b.get(m.id), x = g.fighters.get(m.by); if (!q) return; this.ote(m.id); if (!x) return; if (x.kind !== 'remote' && x.res) for (const i of x.g3) if (RAYON[i]) x.res[i] = Math.min(RAYON[i][0], x.res[i] + RAYON[i][1]); if (x === g.my) { sfx.play('mag_in', -6, .05); const a = $('ammo'); a.classList.remove('plus'); void a.offsetWidth; a.classList.add('plus'); } else sfx.at('mag_in', q.p, -8, 4); }
   }
   ote(id) { this.b.get(id)?.o.removeFromParent(); this.b.delete(id); }
-  gain(n) { if (!n) return; const i = this.or.lastChild; i.textContent = `+${n} $`; i.classList.remove('on'); void i.offsetWidth; i.classList.add('on'); }
-  tick(dt) { for (const [, q] of this.b) { q.t += dt; const s = Math.min(q.t / .3, 1), y = Math.max(0, 1 - q.t * 2.2); q.o.position.y = q.p.y + .10 + Math.sin(q.t * 2.4) * .06 + (s < 1 ? Math.sin(s * Math.PI) * .8 : 0) * (1 + y); q.o.rotation.y = q.t * 1.5; q.o.scale.setScalar(s * (q.t > VIE - 6 && Math.sin(q.t * 14) > .3 ? .75 : 1)); } const f = this.g.my; if (f && this.vu !== f.or) { const v = this.vu; this.vu = f.or; this.or.firstChild.textContent = `${f.or || 0} $`; if (f.or > v) this.gain(f.or - v); if (this.ouvert) this.dessine(); } if (this.ouvert) { const p = this.m.state === 'pause' || this.m.st === 'freeze', s = p ? Math.max(0, Math.ceil((this.m.pt - performance.now()) / 1000)) : 0; $('shopt').textContent = p ? `Ferme dans ${s} s` : 'Ouverte jusqu\'à la prochaine zone'; } }
+  gain(n) { if (!n) return; const i = this.or.lastChild; i.textContent = `+${n} ${this.sous}`; i.classList.remove('on'); void i.offsetWidth; i.classList.add('on'); }
+  tick(dt) { for (const [, q] of this.b) { q.t += dt; const s = Math.min(q.t / .3, 1), y = Math.max(0, 1 - q.t * 2.2); q.o.position.y = q.p.y + .10 + Math.sin(q.t * 2.4) * .06 + (s < 1 ? Math.sin(s * Math.PI) * .8 : 0) * (1 + y); q.o.rotation.y = q.t * 1.5; q.o.scale.setScalar(s * (q.t > VIE - 6 && Math.sin(q.t * 14) > .3 ? .75 : 1)); } const f = this.g.my; if (f && this.vu !== f.or) { const v = this.vu; this.vu = f.or; this.or.firstChild.textContent = `${f.or || 0} ${this.sous}`; if (f.or > v) this.gain(f.or - v); if (this.ouvert) this.dessine(); } if (this.ouvert) { const p = this.m.state === 'pause' || this.m.st === 'freeze', s = p ? Math.max(0, Math.ceil((this.m.pt - performance.now()) / 1000)) : 0; $('shopt').textContent = p ? `Ferme dans ${s} s` : 'Ouverte jusqu\'à la prochaine zone'; } }
   // ---------- l'écran ----------
   bascule() { if (this.ouvert) this.ferme(true); else this.ouvre(); }
-  ouvre() { if (!this.permis() || this.g.phase !== 'play' || this.ouvert) return; this.ouvert = true; vig ||= photos(this.g); this.dessine(); this.g.ui.screen('shop'); document.exitPointerLock?.(); sfx.play('caisse', -10); }
+  ouvre() { if (!this.permis() || !['play', 'co'].includes(this.g.phase) || this.ouvert) return; this.ouvert = true; vig ||= photos(this.g); this.dessine(); this.g.ui.screen('shop'); document.exitPointerLock?.(); sfx.play('caisse', -10); }
   ferme(clic) { if (!this.ouvert) return; this.ouvert = false; this.g.ui.screen(null); this.g.ui.lock(clic); }
   demande(a) { if (this.g.isHost) this.achat(this.g.my, a); else this.g.net.to(0, { t: 'ach', a }); }
   dessine() {
-    if (!this.ouvert) return; const f = this.g.my, foc = document.activeElement?.dataset?.a; $('shopor').textContent = `${f.or} $`;
-    const carte = (a, img, n, d, p, etat) => { const b = el('button'), ok = p <= f.or && !etat; b.dataset.a = a; b.disabled = !ok; if (etat) b.classList.add('a'); if (img) { const i = el('img'); i.src = img; i.alt = ''; b.append(i); } b.append(el('b', '', n), el('span', '', d), el('em', '', etat || `${p} $`)); b.onclick = () => this.demande(a); return b; };
+    if (!this.ouvert) return; const f = this.g.my, foc = document.activeElement?.dataset?.a; $('shopor').textContent = `${f.or} ${this.sous}`;
+    const carte = (a, img, n, d, p, etat) => { const b = el('button'), ok = p <= f.or && !etat; b.dataset.a = a; b.disabled = !ok; if (etat) b.classList.add('a'); if (img) { const i = el('img'); i.src = img; i.alt = ''; b.append(i); } b.append(el('b', '', n), el('span', '', d), el('em', '', etat || `${p} ${this.sous}`)); b.onclick = () => this.demande(a); return b; };
     $('shopg').replaceChildren(...Object.keys(RAYON).map(Number).sort((a, b) => this.tarif(a) - this.tarif(b)).filter(i => i !== 4).map(i => carte(i, vig[i], WEAPONS[i].n, RAYON[i][3], this.tarif(i), f.g3.includes(i) ? 'À toi' : '')));
     $('shopx').replaceChildren(...this.extra(f, carte));
     const g = f.g3.filter(i => i !== 7); $('shopi').textContent = g.length < 2 ? 'Tu peux porter deux armes, plus le cure-dent.' : `Deux armes au maximum : la prochaine remplace ${WEAPONS[this.moins(g)].n}.`; if (foc) document.querySelector(`#shop [data-a="${foc}"]`)?.focus();
@@ -93,6 +94,21 @@ export class Armurerie extends Boutique {
   prix(f, a) { return RAYON[a] ? super.prix(f, a) : Infinity; }
   manque() { return 0; }
   extra() { return []; }
+}
+// Mission « Dans le sang » : ouverte à tout moment, munitions sans limite, bouteille d'oxygène à agrandir.
+export const BOUTEILLE = [350, 800];
+export class Officine extends Boutique {
+  get sous() { return 'golds'; }
+  kit(f, base) { if (!f.g3) { f.g3 = [...DEPART]; f.or = 350; f.deg = 0; f.air = 0; } return this.porte(f, base); }
+  secours() {}
+  permis() { return this.m.state === 'libre'; }
+  manque() { return 0; }
+  etat(f, a) { return { ...super.etat(f, a), r: f.air || 0 }; }
+  prix(f, a) { return a === 'air' ? BOUTEILLE[f.air || 0] ?? Infinity : a === 'mun' ? Infinity : super.prix(f, a); }
+  achat(f, a) { if (a !== 'air') { super.achat(f, a); return; } const p = f && this.permis() ? this.prix(f, a) : Infinity; if (!(p <= f?.or)) return; f.or -= p; f.air = (f.air || 0) + 1; this.m.send(this.etat(f, a)); }
+  apply(m) { const f = this.g.fighters.get(m.id); if (m.t === 'mb' && f) f.air = clamp(+m.r || 0, 0, BOUTEILLE.length); super.apply(m); }
+  tick(dt) { super.tick(dt); if (this.ouvert) $('shopt').textContent = this.g.lob?.code ? 'Les bactéries continuent' : 'Partie en pause'; }
+  extra(f, carte) { const L = super.extra(f, carte).slice(1), n = f.air || 0; return [...L, carte('air', 0, 'Grande bouteille', `Oxygène +40 %, niveau ${n} sur ${BOUTEILLE.length}`, BOUTEILLE[n] ?? 0, n >= BOUTEILLE.length ? 'Au maximum' : '')]; }
 }
 // une image de chaque arme, prise une seule fois
 function photos(g) { const A = atelier(g, 560, 210), rig = new GunRig(true, 0), out = {}; A.sc.add(rig); A.sc.environmentIntensity = 1.5; for (const h of [rig.hl, rig.hr]) h.visible = false; for (const i of Object.keys(RAYON).map(Number)) { rig.setW(i); rig.glass.visible = false; const len = rig.sets[i].muzzle.z, c = v3(0, -.01, (len + .28) / 2), w = Math.max(.62, Math.abs(len) + .30); A.cam.fov = 20; A.cam.updateProjectionMatrix(); A.cam.position.copy(c).add(v3(w / 2 / Math.tan(.176) / A.cam.aspect * 1.07, w * .22, -w * .30)); A.cam.lookAt(c); out[i] = A.photo(); } A.fin(); return out; }

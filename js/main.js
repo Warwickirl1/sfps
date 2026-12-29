@@ -55,7 +55,7 @@ class Game {
   cast() { return this.lob.pl.map(p => this.lob.md === 'rd' && !this.lob.mi ? { ...p, s: p.tm } : p); }
   only(f) { return this.gg ? ggGun(f.kills || 0) : undefined; }
   // argent et boutique : missions, et recherche et destruction
-  get eco() { return this.mi?.eco || this.rd?.eco; }
+  get eco() { return this.mi?.eco || this.rd?.eco || this.co?.eco; }
   job(f) { return this.rd?.job(f) || this.mi?.job(f); }
   key(id) { return touche(id); }
   fov0() { return set.fov; }
