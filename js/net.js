@@ -1,6 +1,6 @@
 // Liaison directe entre navigateurs (WebRTC). Le service public PeerJS sert seulement à se trouver grâce au code.
 import { tlog, TEST, Q } from './core.js';
-const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'sfps-v7-'; export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'sfps-v8-'; export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), x => AL[x % AL.length]).join('');
 // second canal, sans ordre ni renvoi : un paquet perdu est oublié au lieu de retenir tous les suivants (le mode « non fiable » de PeerJS les renvoie quand même)
 const rapide = (l, got) => { try { const c = l.v = l.r.peerConnection.createDataChannel('v', { negotiated: true, id: 77, ordered: false, maxRetransmits: 0 }); c.onmessage = e => { l.seen = performance.now(); let d; try { d = JSON.parse(e.data); } catch { return; } got(d); }; } catch (e) { tlog('CANAL', e.message); } };

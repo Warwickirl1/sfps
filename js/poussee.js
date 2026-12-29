@@ -46,7 +46,7 @@ export class Poussee {
     }
     // raté : le rocher retombe sur les bras du soldat et touche le sol
     if (this.e === 4) { if (!this.P) return; const t = this.t; for (const p of this.P) { p.f.crouch = Math.min(t / .45, 1); p.f.eye = 1.64 - .9 * p.f.crouch; if (t > .5 && p.f.model) p.f.model.g.visible = false; } if (b.tenu) { b.p0.copy(this.u).multiplyScalar(RT + lerp(this.y0, this.L * .2, Math.min(t / .55, 1) ** 2)); if (t > .55) { b.p0.addScaledVector(b.v, -b.t); b.tenu = false; } } return; }
-    if (this.e === 3) { const t = this.t; b.p0.copy(this.u).multiplyScalar(RT + this.y0 + 9 * t + 13 * t * t); b.dir.copy(this.u); b.cha = 1; for (const p of this.P) { p.f.porte = 1 - smooth(1.2, 2.2, t); p.f.crouch = 0; p.f.eye = 1.64; p.f.pitch = lerp(p.f.pitch, .7, damp(3, dt)); p.h = Math.max(1.1 * Math.sin(Math.min(t / .75, 1) * Math.PI), 0); p.sol = p.h < .02; } if (t > VOL && !this.boum) { this.boum = 1; b.tenu = false; co.bossMort(b); } }
+    if (this.e === 3) { const t = this.t; b.p0.copy(this.u).multiplyScalar(RT + this.y0 + 9 * t + 13 * t * t); b.dir.copy(this.u); b.cha = 1; for (const p of this.P) { p.f.porte = 1 - smooth(1.2, 2.2, t); p.f.crouch = 0; p.f.eye = 1.64; p.f.pitch = lerp(p.f.pitch, .7, damp(3, dt)); p.h = Math.max(1.1 * Math.sin(Math.min(t / .75, 1) * Math.PI), 0); p.sol = p.h < .02; } if (t > VOL && !this.boum) { this.boum = 1; b.tenu = false; if (co.phase === 2) co.bossMort(b); else if (co.G.isHost) co.revient(b); } }
   }
   get vue() { return this.e > 1 && this.P?.length > 0; }
   // caméra : elle recule doucement derrière le soldat, puis suit le rocher des yeux
@@ -60,5 +60,5 @@ export class Poussee {
   }
   // cercle de lumière là où il va tomber
   sol(dt) { if (this.e !== 1) return; const f = this.co.ci.f, p = this.u.clone().multiplyScalar(RT + .62); f.pose(1, p, 6.5, null, 0, [2.6, 1.3, .35], .55 + .25 * Math.sin(this.t * 7), 0, 0, 0); if ((this.on = (this.on || 0) - dt) < 0) { this.on = .8; f.ajoute({ k: 4, p, s0: 11, s1: 2, d: .8, c: [2, 1.1, .4], al: .6 }); } }
-  remove() { this.h.remove(); this.mk.remove(); document.getElementById('hud').classList.remove('porte'); for (const p of this.co.P.values()) { p.f.porte = 0; p.f.crouch = 0; } }
+  remove() { for (const p of this.co.P.values()) { const m = p.f.model; if (m?.nu) { m.nu = 0; for (const s of m.rig.sets) s.body.visible = s.mag.visible = s.bolt.visible = true; m.rig.glass.visible = m.rig.vi.visible = true; m.g.visible = true; m.rig.setW(p.f.w); } } this.h.remove(); this.mk.remove(); document.getElementById('hud').classList.remove('porte'); for (const p of this.co.P.values()) { p.f.porte = 0; p.f.crouch = 0; } }
 }

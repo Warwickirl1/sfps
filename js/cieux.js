@@ -72,9 +72,15 @@ void main(){float se=vB.y*31.,bo=step(6.,vB.w);vec3 P=vO*(1.+bo*1.6)+se;float h=
   }
   // o : { id, ty, p, v, hp, se, a (âge) }
   ne(o) { const Z = AST[o.ty], b = { ...o, Z, r: Z.r, p0: o.p.clone(), p: o.p.clone(), t: o.a || 0, max: o.max || o.hp, fl: 0, alive: true, cha: 0, ax: v3(h1(o.se * 999 | 0, 1, 1) - .5, h1(o.se * 999 | 0, 2, 1) - .5, h1(o.se * 999 | 0, 3, 1) - .5).normalize(), sp: Z.boss ? .10 : (.5 + 1.6 * o.se) / Math.sqrt(Z.r), q: new THREE.Quaternion(), sh: Z.boss ? 3 : (o.se * 997 | 0) % 3 }; b.dir = b.v.clone().normalize(); b.vv = b.v.length(); this.L.set(b.id, b); this.place(b); return b; }
-  place(b) { b.p.copy(b.p0); if (!b.tenu) b.p.addScaledVector(b.v, b.t); b.q.setFromAxisAngle(b.ax, b.se * 6 + (b.tenu ? b.tq ??= b.t : b.t) * b.sp); if (b.qr) b.q.premultiply(b.qr); b.h = b.p.length() - RT; }
+  // deuxième combat : la gravité lui fait faire deux passages dans le ciel avant la chute droite. o : { u, n : axe du tour, k : allure }
+  tour(b) {
+    const o = b.orb, S = [[14, -.80, .78, 96], [3, .78, 5.55, 90], [13, -.74, .74, 68], [3, .74, 5.48, 92], [4, -.80, -.45, 104]]; let t = b.t / o.k, i = 0; while (i < 5 && t > S[i][0]) t -= S[i++][0]; const ou = (th, h, r) => r.copy(o.u).applyAxisAngle(o.n, th).multiplyScalar(RT + h); b.pas = i;
+    if (i === 5) { const a = ou(-.45, 104, v3()), z = o.u.clone().multiplyScalar(RT); b.p0.copy(a); b.v.copy(z.sub(a)).divideScalar(24 * o.k); b.dir.copy(b.v).normalize(); b.vv = b.v.length(); b.t = t * o.k; b.orb = null; return false; }
+    const [d, a, z, h] = S[i], x = i === 4 ? 1 - (1 - t / d) ** 2 : t / d, h0 = i ? S[i - 1][3] : 80; ou(lerp(a, z, x), lerp(i % 2 ? h0 : h, h, x), b.p); b.dir.copy(o.n).cross(b.p).normalize(); return true;
+  }
+  place(b) { if (b.orb && this.tour(b)) { b.q.setFromAxisAngle(b.ax, b.se * 6 + b.t * b.sp * 4); b.h = b.p.length() - RT; return; } b.p.copy(b.p0); if (!b.tenu) b.p.addScaledVector(b.v, b.t); b.q.setFromAxisAngle(b.ax, b.se * 6 + (b.tenu ? b.tq ??= b.t : b.t) * b.sp); if (b.qr) b.q.premultiply(b.qr); b.h = b.p.length() - RT; }
   // temps avant l'impact au sol
-  reste(b) { const B = b.p.dot(b.dir), r = RT + b.r * .35, C = b.p.lengthSq() - r * r, q = B * B - C; if (q < 0 || B > 0) return Infinity; return Math.max((-B - Math.sqrt(q)) / b.vv, 0); }
+  reste(b) { if (b.orb) return 61 * b.orb.k - b.t; const B = b.p.dot(b.dir), r = RT + b.r * .35, C = b.p.lengthSq() - r * r, q = B * B - C; if (q < 0 || B > 0) return Infinity; return Math.max((-B - Math.sqrt(q)) / b.vv, 0); }
   touche(o, d, far = 600, marge = 1) { let m = null; for (const b of this.L.values()) { if (!b.alive || b.muet) continue; D3.subVectors(b.p, o); const k = D3.dot(d); if (k < 0 && D3.length() > b.r) continue; const g = b.Z.boss ? 0 : marge * Math.min(.14 + k * .0075, .85), r = b.r * .93 + g, l2 = D3.lengthSq() - k * k; if (l2 > r * r) continue; const t = Math.max(k - Math.sqrt(Math.max((b.r * .9) ** 2 - l2, 0)), 0); if (t < (m ? m.d : far)) m = { b, d: t }; } if (m) { m.p = o.clone().addScaledVector(d, m.d); if (m.b.Z.boss) { E3.subVectors(m.p, m.b.p).normalize().applyQuaternion(Q.copy(m.b.q).invert()); m.crit = FISSURES.some(f => f.angleTo(E3) < .40); } } return m; }
   // point du monde d'une fissure du tueur
   // la pointe la plus proche d'une direction : [direction, distance au centre]
