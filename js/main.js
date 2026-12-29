@@ -15,7 +15,7 @@ const ends = e => { if (!Array.isArray(e) || !e.length || e.length > 12) return 
 
 const MI = new Set('bn bs bt bh bk bg be mf bp bx br mw mp ml mi me mz mb mo mu mg'.split(' ')), RDM = new Set('rr rg rp rx rb rw'.split(' '));
 export const MODES = { duel: ['Duel', 'Chacun pour soi, premier à 10 éliminations. Toucher rend de la vie.'], gg: ['Gun Game', 'Deux éliminations pour passer à l\'arme suivante. Le dernier coup se fait au cure-dent.'], rd: ['Recherche et destruction', 'Deux équipes, sans retour en jeu. Les uns posent un pétard, les autres l\'en empêchent.'], mi: ['Survie', 'En équipe contre les insectes.'], inf: ['Infini', 'Des vagues sans fin.'], co: ['Mission', 'Des missions indépendantes, seul ou à plusieurs.'] }, BIG = ['cuisine', 'jouets', 'bain'];
-import { estCourse, lancer, salon, aide } from './missions.js';
+import { estCourse, lancer, salon, aide, COURSES } from './missions.js';
 class Game {
   constructor() {
     this.fighters = new Map(); this.dead = []; this.bots = new Map(); this.net = new Net(); this.phase = 'home'; this.me = 0; this.acc = 0; this.frozen = false; this.lob = null; this.keys = new Set(); this.loading = null;
@@ -91,7 +91,7 @@ class Game {
   }
   // mode Mission : js/course.js a sa propre scène et sa propre boucle
   async course(m) {
-    this.stop(); const sn = this.sn; this.phase = 'load'; this.aid ||= aide(); bar(.2, 'Forêt'); if (!this.isHost) this.lob.pl = m.pl; await petites(); suite(); const c = await lancer(this, m); if (sn !== this.sn) return; await c.charge(m.pl); if (sn !== this.sn) { c.remove(); return; }
+    this.stop(); const sn = this.sn; this.phase = 'load'; this.aid ||= aide(m.co); bar(.2, COURSES[m.co].ou); if (!this.isHost) this.lob.pl = m.pl; await petites(); suite(); const c = await lancer(this, m); if (sn !== this.sn) return; await c.charge(m.pl); if (sn !== this.sn) { c.remove(); return; }
     this.co = c; this.phase = 'co'; $('hud').hidden = false; msg(); $('feed').textContent = ''; drawArms(); screen(null); bar(1); setTimeout(() => { this.aid?.(); this.aid = null; }, 500); if (!TEST) lock(); if (this.isHost) this.ready.add(0); else this.net.to(0, { t: 'ready' });
   }
   launch() { if (this.lob.co) { this.setBots(); this.ready = new Set(); const m = { t: 'start', co: this.lob.co, lvl: this.lob.lvl, ar: this.lob.ar, pl: this.cast(), sc: [], ph: 'wait' }; this.net.all(m); return this.start(m); } this.setBots(); this.ready = new Set(); const mi = this.lob.mi, lvl = this.lob.lvl; if (mi) this.lob.ar = MISSIONS[mi].ar; const m = { t: 'start', md: this.lob.md, mi, lvl, ar: this.lob.ar, pl: this.cast(), sc: [], ph: 'wait' }; this.net.all(m); return this.start(m); }

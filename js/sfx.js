@@ -1,13 +1,15 @@
 // Sons spatialisés (Web Audio). Les tests restent muets.
 import { Q, TEST, rnd, store } from './core.js';
 const N = 'plouf_0 plouf_1 clapot_0 clapot_1 clapot_2 goutte_0 goutte_1 caisse scan smg_0 smg_1 pump_0 pump_1 snipe_0 snipe_1 rack swap slide jump2 combo ads ambience body bolt casing_0 casing_1 dry flesh_0 flesh_1 flesh_2 go headshot hit_concrete_0 hit_concrete_1 hit_concrete_2 hit_metal_0 hit_metal_1 hit_metal_2 hit_wood_0 hit_wood_1 hit_wood_2 hitmarker kill land lose mag_in mag_out shot_0 shot_1 shot_2 shot_far_0 shot_far_1 step_concrete_0 step_concrete_1 step_concrete_2 step_concrete_3 step_metal_0 step_metal_1 step_metal_2 step_metal_3 tick whiz_0 whiz_1 whiz_2 win b_step_0 b_step_1 b_step_2 b_chit_0 b_chit_1 b_chit_2 b_bite_0 b_bite_1 b_hurt_0 b_hurt_1 b_die_0 b_die_1 b_die_2 b_spit b_splat b_web b_dart b_leap b_hiss b_roar b_slam b_buzz b_dive b_heal b_wave b_boss levier_0 levier_1 mouli_0 mouli_1 corde bouchon boum_0 boum_1 tourne porte machine helico h_nappe h_cordes h_boite h_traque h_choc_0 h_choc_1 h_choc_2 h_murmure_0 h_murmure_1 h_murmure_2 h_coeur h_souffle h_grince h_gratte h_cri h_tonnerre h_clic h_panne'.split(' ');
-let cx, out; const lib = {}, films = {};
+let cx, out; const lib = {}, films = {}, vus = new Set();
 export const sfx = {
   start() {
     if (TEST || Q.has('muet') || cx) { cx?.resume(); return; }
     cx = new AudioContext(); const c = cx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; out = cx.createGain(); this.volume(store.get('vol', .6)); out.connect(c).connect(cx.destination);
-    for (const n of N) fetch(`assets/audio/${n}.m4a`).then(r => r.arrayBuffer()).then(b => cx.decodeAudioData(b)).then(b => { const k = n.replace(/_\d$/, ''); (lib[k] ||= []).push(b); }).catch(() => {});
+    this.charge(N);
   },
+  // sons propres à une mission : chargés avec elle, une seule fois
+  charge(L) { if (cx) for (const n of L) { if (vus.has(n)) continue; vus.add(n); fetch(`assets/audio/${n}.m4a`).then(r => r.arrayBuffer()).then(b => cx.decodeAudioData(b)).then(b => { const k = n.replace(/_\d$/, ''); (lib[k] ||= []).push(b); }).catch(() => vus.delete(n)); } },
   volume(v) { store.set('vol', v); if (out) out.gain.value = v * v * 1.4; },
   ear(p, f) { if (!cx) return; const l = cx.listener; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; l.upY.value = 1; l.upZ.value = 0; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, 0, 1, 0); } },
   play(n, db = 0, vr = 0, node) { const a = lib[n]; if (!cx || !a) return; const s = cx.createBufferSource(), g = cx.createGain(); s.buffer = a[Math.floor(Math.random() * a.length)]; s.playbackRate.value = rnd(1 - vr, 1 + vr); g.gain.value = 10 ** (db / 20); s.connect(g); if (node) g.connect(node).connect(out); else g.connect(out); s.start(); },
