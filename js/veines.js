@@ -161,3 +161,22 @@ export class Vaisseaux {
   }
   remove() { this.g.removeFromParent(); this.g.traverse(o => { if (o.isMesh || o.isPoints) { o.geometry.dispose(); o.material.dispose?.(); o.isInstancedMesh && o.dispose(); } }); this.sc.fog = null; }
 }
+// ---------- carte des vaisseaux : cases de 7 reliées entre elles, pour trouver son chemin d'un bout à l'autre ----------
+const CC = 7; let carte = null;
+function relie() {
+  const id = new Map(), P = [], F = [], cl = (x, y, z) => (x + 128) * 65536 + (y + 128) * 256 + z + 128, mets = (x, y, z) => { const k = cl(x, y, z); let i = id.get(k); if (i !== undefined) return i; const p = v3((x + .5) * CC, (y + .5) * CC, (z + .5) * CC); i = dist(p.x, p.y, p.z) < -2.4 ? P.length : -1; id.set(k, i); if (i >= 0) { P.push(p); F.push([x, y, z]); } return i; };
+  mets(Math.floor(DEPART.x / CC), Math.floor(DEPART.y / CC), Math.floor(DEPART.z / CC)); const L = [], W = []; for (let i = 0; i < P.length; i++) { const [x, y, z] = F[i], a = [], w = []; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (let t = -1; t < 2; t++) { if (!u && !v && !t) continue; const j = mets(x + u, y + v, z + t); if (j >= 0) { a.push(j); w.push([0, 5, 7, 9][Math.abs(u) + Math.abs(v) + Math.abs(t)]); } } L.push(a); W.push(w); }
+  // le milieu du vaisseau coûte moins cher que ses bords
+  return { id, cl, P, L, W, n: P.length, bord: P.map(p => { const d = dist(p.x, p.y, p.z); return d > -5 ? 5 : d > -9 ? 2 : 0; }), porte: P.map(p => pres(p) && Math.abs(devant(p)) < 7) };
+}
+export const prepareCarte = () => { carte ||= relie(); return carte.n; };
+export function caseDe(p) { const x = Math.floor(p.x / CC), y = Math.floor(p.y / CC), z = Math.floor(p.z / CC), i = carte.id.get(carte.cl(x, y, z)); if (i >= 0) return i; let b = -1, m = 1e9; for (let u = -2; u < 3; u++) for (let v = -2; v < 3; v++) for (let t = -2; t < 3; t++) { const j = carte.id.get(carte.cl(x + u, y + v, z + t)); if (j >= 0) { const d = carte.P[j].distanceToSquared(p); if (d < m) { m = d; b = j; } } } return b; }
+// longueur du chemin de chaque case jusqu'à p ; libre : passe même si la valvule est fermée
+export function champ(p, o, libre) {
+  const C_ = carte, D = o || new Int32Array(C_.n), s = caseDe(p), fer = !libre && ETAT.ouverte < .5; D.fill(1e8); if (s < 0) return D; const B = [[s]]; D[s] = 0; for (let c = 0; c < B.length; c++) { const q = B[c]; if (!q) continue; for (const i of q) { if (D[i] !== c) continue; const L = C_.L[i], W = C_.W[i]; for (let k = 0; k < L.length; k++) { const j = L[k], e = c + W[k] + C_.bord[j]; if (e < D[j] && !(fer && C_.porte[j])) { D[j] = e; (B[e] ||= []).push(j); } } } B[c] = null; } return D;
+}
+const suite = (i, D) => { let b = i, m = D[i]; for (const j of carte.L[i]) if (D[j] < m) { m = D[j]; b = j; } return b; };
+// où aller depuis q pour descendre le champ, n cases plus loin
+export function vers(q, D, n = 3) { let i = caseDe(q); if (i < 0) return null; for (let k = 0; k < n; k++) i = suite(i, D); return carte.P[i]; }
+export const reste = (q, D) => { const i = caseDe(q); return i < 0 ? 1e8 : D[i] * CC / 5; };
+export function trajet(q, D) { const L = []; let i = caseDe(q); for (let k = 0; i >= 0 && k < 400; k++) { L.push(carte.P[i]); const j = suite(i, D); if (j === i) break; i = j; } return L; }

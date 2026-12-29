@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { v3, clamp, lerp, smooth, damp, rnd } from './core.js'; import * as F from './foret.js'; import { NEZ } from './fourmilier.js'; import { sfx } from './sfx.js';
 const POUSSE = { c: [.20, .15, .10, .5], s0: .8, s1: 4.4, life: 1.0, v0: 3, v1: 11, g: -4, sp: 1.5 }, GOUTTES = { c: [.6, .68, .62, .5], s0: .3, s1: 1.3, life: .9, v0: 5, v1: 14, g: -16, sp: 1 }, ECLATS = { c: [.24, .17, .10, .8], s0: .22, s1: .16, life: 1.2, v0: 6, v1: 17, g: -26, sp: 1.3 };
+const JUS = { c: [.42, .50, .10, .85], s0: .22, s1: .10, life: .9, v0: 5, v1: 14, g: -26, sp: 1.6 };
 const suite = (K, t) => { let i = 1; while (i < K.length - 1 && t > K[i][0]) i++; const [a, x] = K[i - 1], [b, y] = K[i]; return lerp(x, y, smooth(a, b, t)); };
 // un bond : départ g0, durée d (temps ralenti), hauteur h ; renvoie la hauteur et la pente
 const bond = (g, g0, d, h) => { const u = clamp((g - g0) / d, 0, 1); return [4 * h * u * (1 - u), u > 0 && u < 1 ? 4 * h * (1 - 2 * u) / d : 0, u > 0 && u < 1]; };
@@ -12,7 +13,9 @@ const { FIN, CREUX, RUISSEAU, EAU } = F, bas = (e, s, x, n) => { for (let i = 0;
 export const PASSAGES = [
   { n: 'langue', s: 470, d: 3.5, v: 46, k: [[0, .9], [.35, .24], [2.5, .24], [2.9, 1], [3.5, 1]],
     va: (e, g) => ({ h: bond(g, .10, .86, 6.6) }), bete: (e, g) => { const p = e.p, k = smooth(.16, .34, g) * (1 - smooth(.58, .80, g)); return { s: p.s - 30, x: e.x - 2, v: 44, tx: e.x, ty: 5, vif: 7, fixe: 1, lg: k > .02 ? { a: F.point(p.s + 9, e.x + lerp(-3, 2.5, smooth(.3, .6, g)), F.sol(p.s + 9, e.x) + .9), k } : null }; },
-    suit: .5, cam: (e, u) => [lerp(9, 5, u), lerp(10.5, 12, u), lerp(1.6, 2.6, u), -4, -1, 4.2, 52], sons: [[.16, 'b_spit', 3], [.36, 'b_splat', 0], [.98, 'land', -8]], une: { .34: e => bas(e, e.p.s + 8, e.x, 9) } },
+    suit: .5, cam: (e, u) => [lerp(9, 5, u), lerp(10.5, 12, u), lerp(1.6, 2.6, u), -4, -1, 4.2, 52], sons: [[.16, 'b_spit', 3], [.36, 'b_splat', 0], [.47, 'b_die', 4], [.80, 'b_bite', 3], [.98, 'land', -8]],
+    // la langue nous rate et repart avec une autre fourmi
+    proie(e, g) { const l = e.B.lg, s = e.p.s + 9, x = e.x + 2.5; if (g < .46) return { n: 'fourmi', p: F.point(s, x, F.doux(s, x)), a: F.cap(s) }; return l && l.k > .06 ? { n: 'fourmi', p: e.co.bete.nez.clone().lerp(l.a, l.k), a: F.cap(s) + .6 * Math.sin(g * 38), r: .5 * Math.sin(g * 47), t: .4, agite: 1 } : null; }, une: { .34: e => bas(e, e.p.s + 8, e.x, 9) } },
   { n: 'ruisseau', s: 876, fixe: 1, d: 4.3, v: 58, k: [[0, 1], [.35, .9], [.7, .27], [3.0, .27], [3.6, 1], [4.3, 1]], lane: x => x < 0 ? -20 : 20, debut(e) { for (const q of e.co.vie.lib.L) { q.w = 6; q.ts = rnd(912, 975); q.tx = e.x - e.cote * rnd(6, 26); q.ty = EAU + rnd(4, 13); q.s = q.ts; q.x = q.tx; } },
     // d'une rive à l'autre, au-dessus de l'eau
     va(e, g) { const a = 890, b = 990, u = clamp((e.p.s - a) / (b - a), 0, 1), h = u > 0 && u < 1; return { y: h ? lerp(F.doux(a, e.x), F.doux(b, e.x), u) + 4 * 10 * u * (1 - u) : null, pente: h ? (40 * (1 - 2 * u) + F.doux(b, e.x) - F.doux(a, e.x)) / (b - a) * 58 : 0, vol: h }; },
@@ -20,7 +23,9 @@ export const PASSAGES = [
     cam: (e, u) => ({ abs: [Math.max(lerp(934, 946, u), e.p.s + 7), e.x + e.cote * lerp(14, 9, u), EAU + lerp(5, 8.5, u), e.p.s - 5, e.x, lerp(EAU + 4, e.p.y, .85), 60] }), sons: [[.25, 'b_leap', -4], [.55, 'b_roar', 3], [1.35, 'plouf', 2]], une: { 1.3: e => { for (let i = 0; i < 26; i++) e.co.fx.a.emit(2, F.point(904 + rnd(-6, 8), e.x + rnd(-14, 14), EAU + .3), v3(0, 1, 0), GOUTTES); } } },
   { n: 'pattes', s: 1400, d: 3.6, v: 56, k: [[0, .9], [.3, .26], [2.5, .26], [3.0, 1], [3.6, 1]],
     va: (e, g) => ({ h: bond(g, .36, .72, 4.2) }), bete(e, g) { const v = 40; if (!e.ph0) { e.ph0 = 1; const b = e.co.bete; b.ph = (((.73 - .34 / (38 / v / .58)) % 1) + 1) % 1; } return { s: e.s0 + 66 + .34 * 56 + v * (g - .34), x: e.x + 5, v, tx: e.x + 2, ty: 21, vif: 3 }; },
-    cam: (e, u) => [lerp(13, 9, u), lerp(7, 5.5, u), lerp(1.6, 2.4, u), -7, -2.2, lerp(5.2, 4.2, u), 60], sons: [[.33, 'b_slam', 4], [.34, 'boum', 0], [.4, 'b_roar', 0]], une: { .335: e => { bas(e, e.s0 + 22, e.x - 7.5, 22); e.co.vie.tombe(F.point(e.p.s + 20, e.x, 0), 9); } } },
+    cam: (e, u) => [lerp(13, 9, u), lerp(7, 5.5, u), lerp(1.6, 2.4, u), -7, -2.2, lerp(5.2, 4.2, u), 60], sons: [[.33, 'b_slam', 4], [.34, 'boum', 0], [.345, 'b_die', 3], [.4, 'b_roar', 0]],
+    // un autre insecte finit sous la patte
+    proie(e, g) { if (g > .335) return null; const s = e.s0 + 22 - (.335 - g) * 40, x = e.x - 7.5; return { n: e.co.pro.pret ? 'cafard' : 'coccinelle', p: F.point(s, x, F.doux(s, x)), a: F.cap(s) }; }, une: { .335: e => { bas(e, e.s0 + 22, e.x - 7.5, 22); e.co.fx.a.emit(20, F.point(e.s0 + 22, e.x - 7.5, F.sol(e.s0 + 22, e.x - 7.5) + 1), v3(0, .8, 0), JUS); e.co.vie.tombe(F.point(e.p.s + 20, e.x, 0), 9); } } },
   { n: 'rondin', s: 1990, fixe: 1, d: 4.3, v: 50, k: [[0, 1], [.5, 1], [.8, .26], [3.3, .26], [3.8, 1], [4.3, 1]], lane: () => 0, debut(e) { for (const q of e.co.vie.coc.L) if (q.s > 2030 && q.s < 2110) q.s += 90; },
     va: (e, g) => ({ gl: e.p.s > 2022 && e.p.s < 2060 }), bete(e, g) { const s = Math.min(e.p.s - 17, 2037), t = clamp((g - .95) / .16, 0, 1) * (1 - smooth(1.28, 1.42, g)); return { s, x: 0, v: s < 2036 ? 46 : 0, tx: Math.sin(g * 9) * 1.6, ty: 4.6, vif: 6, fixe: 1, lg: t > .02 ? { a: F.point(Math.min(e.p.s - 4.5, 2068), .8 * Math.sin(g * 7), F.sol(2060, 0) + 2.2), k: t } : null }; },
     cam: (e, u) => ({ abs: [Math.max(2059, e.p.s + lerp(11, 8.5, u)), lerp(2.6, 1.4, u), F.sol(2060, 1) + lerp(2.4, 3.2, u), e.p.s - 14, -.4, F.doux(e.p.s, 0) + 3.4, 58] }), sons: [[.45, 'slide', -4], [.85, 'b_slam', 4], [.95, 'b_spit', 3], [1.1, 'b_roar', 2]], une: { .9: e => { bas(e, 2041, 0, 24); } } },
@@ -54,6 +59,8 @@ export class Epique {
     if (vol !== !sol) bas(this, p.s, p.x, 5); p.f.yaw = F.cap(p.s); p.f.pitch = this.c.n === 'nid' ? 0 : -.05; p.f.jump = false;
   }
   tick(dt) { this.B = this.c.bete(this, this.g); this.c.geste?.(this, this.g); this.base = lerp(this.base, F.doux(this.p.s, this.p.x), damp(3, dt)); return this.B; }
+  // l'insecte qui n'a pas notre chance
+  dessine(dt, zoo) { const q = this.c.proie?.(this, this.g); if (!q) return; this.pb ||= { p: v3(), q: new THREE.Quaternion(), v: v3(), id: 70, stT: 0, ph: 0 }; this.co.pro.montre(q.n, this.pb, q.p, new THREE.Quaternion().setFromEuler(new THREE.Euler(q.t || 0, q.a, q.r || 0, 'YXZ')), dt, zoo, q.agite); }
   // caméra ; raccord : elle plonge ensuite derrière les yeux du cavalier
   cam(c, dt) {
     const p = this.p, u = smooth(0, 1, clamp(this.r / this.c.d, 0, 1)), q = this.c.cam(this, u, this.g), P = v3(), A = v3(); let f; if (q.abs) { const [s, x, y, S, X, Y, v] = q.abs; F.point(s, x, y, P); F.point(S, X, Y, A); f = v; } else { const [s, x, y, S, X, Y, v] = q, k = this.c.suit ? Math.max(0, p.y - this.base) * this.c.suit : 0; F.point(p.s + s, p.x + x * -this.cote, this.base + y + k, P); F.point(p.s + S, p.x + X, this.base + Y + k * 1.1, A); f = v; }
