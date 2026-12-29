@@ -10,10 +10,12 @@ export class Net {
   constructor() { this.role = 'solo'; this.links = new Map(); this.on = {}; this.next = 1; this.ping = 0; }
   host(code) {
     return new Promise((ok, no) => {
-      let n = 0; const go = () => {
+      let n = 0, essais = 0; const go = () => {
         const c = code || newCode(), p = this.peer = new Peer(PRE + c, { debug: 0 }); let open = false;
-        p.on('open', () => { open = true; this.role = 'host'; this.code = c; this.beat(); ok(c); });
-        p.on('error', e => { tlog('peer', e.type); if (!open && e.type === 'unavailable-id' && ++n < 6) { p.destroy(); go(); } else if (!open) no(e); });
+        // connexion muette : on relance au lieu d'attendre sans fin
+        const to = setTimeout(() => { if (open || this.peer !== p) return; p.destroy(); if (++essais < 4) go(); else no({ type: 'timeout' }); }, 7000);
+        p.on('open', () => { open = true; clearTimeout(to); this.role = 'host'; this.code = c; this.beat(); ok(c); });
+        p.on('error', e => { clearTimeout(to); if (!open && this.peer !== p) return; tlog('peer', e.type); if (!open && e.type === 'unavailable-id' && ++n < 6) { p.destroy(); go(); } else if (!open) no(e); });
         p.on('disconnected', () => { if (!p.destroyed) setTimeout(() => { try { p.reconnect(); } catch {} }, 1500); }); p.on('connection', c => this.accept(c));
       }; go();
     });

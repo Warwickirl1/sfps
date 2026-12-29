@@ -16,7 +16,7 @@ export class Corde {
   }
   // de a (la main) à b (la fourmi) ; creux : la corde pend, onde : elle claque
   tend(a, b, creux, onde = 0, t = 0) {
-    const P = this.P, d = v3().subVectors(b, a), L = d.length() || 1, l = v3().crossVectors(d, Y).normalize(); for (let i = 0; i <= N; i++) { const u = i / N, e = 4 * u * (1 - u); P[i].copy(a).addScaledVector(d, u); P[i].y -= creux * e; P[i].addScaledVector(l, onde * e * Math.sin(u * 9 - t * 34)); P[i].y += onde * e * .8 * Math.sin(u * 11 - t * 41); } this.dessine(L);
+    const P = this.P, d = v3().subVectors(b, a), L = d.length() || 1, l = v3().crossVectors(d, Y).normalize(); for (let i = 0; i <= N; i++) { const u = i / N, e = 4 * u * (1 - u); P[i].copy(a).addScaledVector(d, u); P[i].y -= creux * e; P[i].addScaledVector(l, onde * e * Math.sin(u * 7 - t * 9)); P[i].y += onde * e * .8 * Math.sin(u * 8 - t * 11); } this.dessine(L);
   }
   dessine(L) {
     const P = this.P, at = this.g.attributes, t = v3(), x = v3(), y = v3(); for (let i = 0; i <= N; i++) { t.subVectors(P[Math.min(i + 1, N)], P[Math.max(i - 1, 0)]).normalize(); x.crossVectors(t, Math.abs(t.y) > .95 ? X : Y).normalize(); y.crossVectors(x, t); for (let j = 0; j <= K; j++) { const a = j / K * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), o = i * (K + 1) + j, nx = x.x * c + y.x * s, ny = x.y * c + y.y * s, nz = x.z * c + y.z * s; at.position.setXYZ(o, P[i].x + nx * this.r, P[i].y + ny * this.r, P[i].z + nz * this.r); at.normal.setXYZ(o, nx, ny, nz); at.uv.setXY(o, j / K * 2, i / N * L / this.pas); } }
@@ -39,10 +39,10 @@ export class Mains {
     desarme(this.V.rig); this.t += dt; const k = Math.tan(rad(vcam.fov / 2)) / Math.tan(rad(cam.fov / 2)), T = [-1, 1].map(s => { const p = cam.worldToLocal(attache(b, s)); p.x *= k; p.y *= k; return p; }); if (T[0].z > -.35 || !o.vu) { this.montre(false); return; } this.montre(true);
     this.x = lerp(this.x, o.tour, damp(9, dt)); this.y = lerp(this.y, o.glisse ? -1 : o.saut ? 1 : 0, damp(10, dt)); this.z = lerp(this.z, o.elan, damp(7, dt)); this.cl = Math.max(this.cl - dt * 1.6, o.choc, o.elan * .35);
     [-1, 1].forEach((s, i) => {
-      const tire = clamp(this.x * s, -1, 1), f = this.t * 27 * (1 + .2 * i), b1 = Math.sin(o.pas * 12.57 + i * .7) * .011, P = v3(s * .165 + this.x * .035, -.185 + b1 + .045 * this.y + .010 * tire + .012 * this.z * Math.sin(f), -.43 + .075 * Math.max(tire, 0) - .05 * Math.max(-tire, 0) - .055 * this.z + .02 * Math.sin(f * .5 + i) * this.z + .03 * Math.max(this.y, 0)); P.y += this.V.dip * .8;
+      const tire = clamp(this.x * s, -1, 1), f = this.t * 4.2 * (1 + .1 * i), b1 = Math.sin(o.pas * 6.283 + i * .7) * .005, P = v3(s * .165 + this.x * .035, -.185 + b1 + .045 * this.y + .010 * tire + .005 * this.z * Math.sin(f), -.43 + .075 * Math.max(tire, 0) - .05 * Math.max(-tire, 0) - .055 * this.z + .006 * Math.sin(f * .5 + i) * this.z + .03 * Math.max(this.y, 0)); P.y += this.V.dip * .8;
       const g = this.g[i]; g.position.copy(P); g.rotation.set(-.34 + .16 * this.y - .10 * this.z, s * (.28 + .10 * tire), s * -.10 + this.x * .10, 'YXZ');; g.updateMatrixWorld(true); const w = this.w0.clone().applyMatrix4(g.matrixWorld); this.V.arm(i, w, v3(s * .30, -.47, .02));
       const m = v3(.004, .012, -.012).applyMatrix4(g.matrixWorld), a = m.clone().add(v3(0, .008, -.02)), L = a.distanceTo(T[i]); this.c[i].tend(a, T[i], L * (.055 + .05 * Math.max(-tire, 0) - .035 * Math.max(tire, 0)), .012 * this.cl + .003, this.t + i);
-      const q = this.q[i], bal = Math.sin(o.pas * 12.57 + i * 2) * .014; for (let j = 0; j <= N; j++) { const u = j / N; q.P[j].copy(m).add(v3(s * .035 * Math.sin(u * 3.1) + bal * u * u, .030 * Math.sin(u * 5) - .15 * u * u - .01 * u, .045 * u)); } q.dessine(.18);
+      const q = this.q[i], bal = Math.sin(o.pas * 6.283 + i * 2) * .012; for (let j = 0; j <= N; j++) { const u = j / N; q.P[j].copy(m).add(v3(s * .035 * Math.sin(u * 3.1) + bal * u * u, .030 * Math.sin(u * 5) - .15 * u * u - .01 * u, .045 * u)); } q.dessine(.18);
     });
   }
   remove() { for (const c of [...this.c, ...this.q]) c.remove(); }
