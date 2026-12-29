@@ -34,7 +34,7 @@ export class Poste {
 }
 // ---------- une pièce ----------
 class Salle {
-  constructor(n, MT, o, L, W, H) { this.n = n; this.MT = MT; this.o = o; this.L = L; this.W = W; this.H = H; this.g = new THREE.Group(); this.g.position.copy(o); this.l = new Lot(); this.r = alea(977 + n * 31); this.sol = []; this.dan = []; this.po = []; this.lu = []; this.an = []; this.ev = []; this.ouvert = 0; this.cle = { p: this.w(0, H - 1, -L * .4), a: this.w(0, 0, -L * .55), i: 900, c: 0xffffff }; }
+  constructor(n, MT, o, L, W, H, np = 1) { this.n = n; this.pl = n === 5 ? [] : places(n, np); this.MT = MT; this.o = o; this.L = L; this.W = W; this.H = H; this.g = new THREE.Group(); this.g.position.copy(o); this.l = new Lot(); this.r = alea(977 + n * 31); this.sol = []; this.dan = []; this.po = []; this.lu = []; this.an = []; this.ev = []; this.ouvert = 0; this.cle = { p: this.w(0, H - 1, -L * .4), a: this.w(0, 0, -L * .55), i: 900, c: 0xffffff }; }
   w(x, y, z) { return v3(this.o.x + x, this.o.y + y, this.o.z + z); }
   // x, z : centre ; y : bas
   boite(x, y, z, w, h, d, o) { const a = this.o, b = { x0: a.x + x - w / 2, x1: a.x + x + w / 2, y0: a.y + y, y1: a.y + y + h, z0: a.z + z - d / 2, z1: a.z + z + d / 2, ...o }; this.sol.push(b); return b; }
@@ -50,7 +50,7 @@ class Salle {
   // plaque de circuit fixée au mur (s : côté) avec ses composants
   plaque(s, z, y, w, h) { const { l, W, r } = this, M = pos(s * (W / 2 - .75), y, z, 0, 0, s * Math.PI / 2); l.add('circuit', bloc(h, .22, w, .04), M); for (const a of [-1, 1]) for (const b of [-1, 1]) l.add('acier', cyl(.2, .2, .5, 6), M.clone().multiply(pos(a * (h / 2 - .4), .1, b * (w / 2 - .4))), [1.4, 1.4, 1.4]); const K = ['resist', 'puce', 'ceram', 'condo', 'bobine', 'voyant', 'voyant'], oc = []; for (let i = 0; i < w * h * .5 && oc.length < 11; i++) { const a = (r() - .5) * (h - 2.2), b = (r() - .5) * (w - 2.2), t = K[r() * 7 | 0], e = t === 'voyant' ? .5 : 1.15; if (oc.some(q => Math.hypot(q[0] - a, q[1] - b) < q[2] + e)) continue; oc.push([a, b, e]); COMP[t](l, M.clone().multiply(pos(a, .1, b, (r() * 4 | 0) * Math.PI / 2)), r, .52); } }
   // un composant au sol, avec son volume
-  piece(t, x, z, k = 1, ry = 0, y = 0) { const [a, h, b] = COMP[t](this.l, pos(x, y, z, ry), this.r, k), q = Math.abs(Math.sin(ry)) > .7; if (h > .5) this.boite(x, y, z, (q ? b : a) * 2, h, (q ? a : b) * 2); }
+  piece(t, x, z, k = 1, ry = 0, y = 0) { if (this.pl.some(q => Math.hypot(q[0] - x, q[2] - z) < 3.6)) return; const [a, h, b] = COMP[t](this.l, pos(x, y, z, ry), this.r, k), q = Math.abs(Math.sin(ry)) > .7; if (h > .5) this.boite(x, y, z, (q ? b : a) * 2, h, (q ? a : b) * 2); }
   // cloison du fond, porte à deux battants, afficheur du compte à rebours
   fond(tx, o = {}) {
     const { l, W, H, L, MT } = this, h = o.h || 5, y = o.y || 0, w = o.w ?? 5, k = o.k || 5.4, z = -L; l.add('acier', cloison(W, H - y, h - y, y ? 0 : w, k, MUR - .16), pos(0, y, z - MUR + .08), [.62, .64, .70]); if (o.nu) return;
@@ -66,10 +66,18 @@ class Salle {
   // hublot de sol, sol de tôle à plaques
   dalles(m, c, t = 5.2, y = 0) { const { l, W, L, r } = this, nx = Math.ceil(W / t), nz = Math.ceil(L / t); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const w = W / nx, d = (L + .6) / nz, k = .9 + r() * .2, x = -W / 2 + (i + .5) * w, z = -(j + .5) * d + .3; l.add(m, bloc(w - .06, .5, d - .06, .06), pos(x, y - .25, z), c.map(q => q * k)); for (const a of [-1, 1]) for (const b of [-1, 1]) l.add('acier', cyl(.13, .13, .05, 6), pos(x + a * (w / 2 - .4), y + .02, z + b * (d / 2 - .4)), [1.3, 1.3, 1.3]); } this.boite(0, y - 3, -L / 2, W + 4, 3, L + 3); }
 }
+// boîtiers en plus quand on est plusieurs : pour chaque pièce, places libres [x, y, z, angle] et combien en ajouter par joueur en plus
+const Q = Math.PI / 2, PLUS = [
+  { par: 1, L: [[-5.8, 0, -17.2, Q], [5.8, 0, -10.2, -Q], [-5.8, 0, -32.2, Q], [5.8, 0, -25, -Q], [-5.8, 0, -25, Q]] },
+  { par: 2, L: [[8.2, 0, -11.5, -Q], [-8.2, 0, -37, Q], [8.2, 0, -29.5, -Q], [-8.2, 0, -49.8, Q], [8.2, 0, -4.4, -Q], [-8.2, 0, -4.4, Q]] },
+  { par: 1, L: [[-8, .4, -56.4, Q - .3], [9.6, 0, -3.4, -Q], [.5, .4, -34, -Q]] }, null,
+  { par: 2, L: [[-10.2, 0, -35.5, Q], [10.2, 0, -18.5, -Q], [-10.2, 0, -51.5, Q], [10.2, 0, -49.6, -Q], [10.2, 0, -4.4, -Q], [-10.2, 0, -4.4, Q]] },
+  { par: 2, A: [1.28, -1.28, 1.85, -1.85, 2.9, -2.9] }];
+const places = (n, np) => { const p = PLUS[n]; return p ? (p.L || p.A).slice(0, p.par * Math.max(np - 1, 0)) : []; };
 const suite = (n, w, e = 0) => ({ t: 'suite', n, w, e }), juste = (n, v) => ({ t: 'juste', n, v }), force = (d = 1) => ({ t: 'force', d }), stable = (d) => ({ t: 'stable', d }), lache = n => ({ t: 'lache', n });
 // ---------- 1. la coque ----------
-function coque(MT, o, tx, k) {
-  const s = new Salle(0, MT, o, 38, 16, 11), { l, r } = s; s.coque(5, [.42, .46, .34], { trou: [2.2, 7.5] }); s.dalles('acier', [.62, .63, .66]); s.murs(); s.fond(tx); l.add('acier', cloison(16, 11, 5, 0, 0, 1), pos(0, 0, 1), [.55, .57, .6]); s.boite(0, 0, 1.2, 20, 40, 1.6);
+function coque(MT, o, tx, k, np) {
+  const s = new Salle(0, MT, o, 38, 16, 11, np), { l, r } = s; s.coque(5, [.42, .46, .34], { trou: [2.2, 7.5] }); s.dalles('acier', [.62, .63, .66]); s.murs(); s.fond(tx); l.add('acier', cloison(16, 11, 5, 0, 0, 1), pos(0, 0, 1), [.55, .57, .6]); s.boite(0, 0, 1.2, 20, 40, 1.6);
   // la fissure par où l'on entre : bords déchirés, lumière froide du dehors
   const P = FISSURE, sh = new THREE.Shape(P.map(p => new THREE.Vector2(...p))); l.add('lueur', new THREE.ShapeGeometry(sh), pos(0, 10.55, -3, 0, Math.PI / 2), [5, 6.4, 8]); P.forEach((p, i) => { const q = P[(i + 1) % 8], a = Math.atan2(q[1] - p[1], q[0] - p[0]), L = Math.hypot(q[0] - p[0], q[1] - p[1]); l.add('acier', bloc(L + .2, .7, .22, .05), pos((p[0] + q[0]) / 2, 10.35, -3 + (p[1] + q[1]) / 2, -a, .5 + r() * .5), [.9, .9, .9]); });
   const f = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 3.6, 10.6, 28, 1, true), faisceau([.55, .72, .95], .42)); f.position.set(0, 5.3, -4.7); s.g.add(f); s.an.push(t => { f.material.uniforms.t.value = t; });
@@ -81,11 +89,11 @@ function coque(MT, o, tx, k) {
   s.po.push(new Poste(s, MT, 0, 5.6, 0, -34.6, -Math.PI / 2 + .5, [suite(5, 1.7)], { c: GAINES[0] })); s.lampe(0, 8.5, -4, [.62, .80, 1], 150); s.lampe(-4, 5.5, -17, [1, .62, .32], 60); s.lampe(4, 5, -30, [1, .30, .16], 75); s.lampe(0, 4.5, -36.5, [1, .22, .12], 30); s.cle = { p: s.w(.4, 10.2, -4.2), a: s.w(0, 0, -13), i: 1100, c: 0xcfe2ff }; for (const z of [-11, -25]) s.tube(-7.3, 6.0, z, 5, [6, 2.6, 1]); s.fog = [.020, .024, .030]; s.dep = s.w(0, 0, -4); return s.fini();
 }
 // ---------- 2. les câbles ----------
-function cables(MT, o, tx, k) {
-  const s = new Salle(1, MT, o, 54, 20, 12.5), { l, r } = s; s.coque(5.5, [.36, .35, .33]); s.dalles('circuit', [1, 1, 1], 9.8); s.murs(); s.fond(tx); s.cables(22, 3, 9);
+function cables(MT, o, tx, k, np) {
+  const s = new Salle(1, MT, o, 54, 20, 12.5, np), { l, r } = s; s.coque(5.5, [.36, .35, .33]); s.dalles('circuit', [1, 1, 1], 9.8); s.murs(); s.fond(tx); s.cables(22, 3, 9);
   const TR = [-8, -15, -26, -33, -40.5], pl = []; TR.forEach((z, i) => { const P = []; for (let j = 0; j <= 8; j++) P.push(v3(-9.6 + j * 2.4, .16, z + Math.sin(j * 1.1 + i * 2) * .7)); const c = GAINES[[0, 2, 1, 6, 3][i]]; l.add('gaine', tuyau(P, .34, 10, 5), undefined, c); for (const x of [-4.8, 0, 4.8]) { const j = Math.round((x + 9.6) / 2.4); l.add('acier', bloc(.34, .5, 1.1, .1), pos(P[j].x, .2, P[j].z), [1.2, 1.2, 1.2]); } pl.push(P); s.dan.push({ k: 'cour', P: (i % 2 ? [...P].reverse() : P).map(p => s.w(p.x, p.y + .55, p.z)), v: 9 + i * .9, pas: (15 - i * .8) * (.6 + .4 * k), ph: i * 3.3 }); });
   for (const [x, i, z0, z1, c] of [[-1.7, 0, -3, -24, 4], [2.4, 1, -23, -50, 0]]) { const P = []; for (let j = 0; j <= 8; j++) P.push(v3(x + Math.sin(j * .9 + i) * .8, .16, lerp(z1, z0, j / 8))); l.add('gaine', tuyau(P, .34, 10, 5), undefined, GAINES[c]); pl.push(P); s.dan.push({ k: 'cour', P: P.map(p => s.w(p.x, p.y + .55, p.z)), v: 12.5, pas: 17 * (.6 + .4 * k), ph: i * 5 }); }
-  const libre = (x, z, e) => pl.every(P => P.every((p, i) => { const q = P[i + 1]; if (!q) return true; const t = clamp(((x - p.x) * (q.x - p.x) + (z - p.z) * (q.z - p.z)) / ((q.x - p.x) ** 2 + (q.z - p.z) ** 2), 0, 1); return Math.hypot(x - lerp(p.x, q.x, t), z - lerp(p.z, q.z, t)) > e; })), oc = [[-8, -20.5, 3.6], [8, -46.5, 3.6], [0, -1, 3.5], [0, -52, 3.6]];
+  const libre = (x, z, e) => pl.every(P => P.every((p, i) => { const q = P[i + 1]; if (!q) return true; const t = clamp(((x - p.x) * (q.x - p.x) + (z - p.z) * (q.z - p.z)) / ((q.x - p.x) ** 2 + (q.z - p.z) ** 2), 0, 1); return Math.hypot(x - lerp(p.x, q.x, t), z - lerp(p.z, q.z, t)) > e; })), oc = [[-8, -20.5, 3.6], [8, -46.5, 3.6], [0, -1, 3.5], [0, -52, 3.6], ...s.pl.map(q => [q[0], q[2], 3.6])];
   for (let i = 0; i < 260 && oc.length < 34; i++) { const x = (r() - .5) * 17, z = -3 - r() * 48, t = ['condo', 'condo', 'puce', 'transfo', 'resist', 'bobine', 'ceram'][r() * 7 | 0], e = { transfo: 2.2, puce: 2.2, resist: 1.9 }[t] || 1.5; if (Math.abs(x) < 1.3 || !libre(x, z, e + .3) || oc.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + e + .5)) continue; oc.push([x, z, e]); s.piece(t, x, z, 1, (r() * 2 | 0) * Math.PI / 2); }
   // gros faisceaux verticaux
   for (const [x, z] of [[-6.4, -11.5], [6.6, -20], [-6.8, -30], [6.4, -37], [-6.6, -45.5]]) { for (let i = 0; i < 7; i++) { const a = i * 1.047, q = i ? .52 : 0, P = []; for (let j = 0; j < 6; j++) P.push(v3(x + Math.cos(a + j * .35) * q, j * 2.4, z + Math.sin(a + j * .35) * q)); l.add('gaine', tuyau(P, .28, 9, 4), undefined, GAINES[(i * 3 + (z | 0) + 90) % 7]); } for (const y of [1.6, 5, 8.4]) l.add('acier', tore(.86, .10, 8, 26), pos(x, y, z, 0, Math.PI / 2), [1.4, 1.4, 1.4]); s.rond(x, 0, z, .9, 12); }
@@ -94,8 +102,8 @@ function cables(MT, o, tx, k) {
   s.lampe(-4, 8, -8, [1, .70, .40], 130, 30); s.lampe(3, 8, -22, [1, .66, .36], 130, 30); s.lampe(-3, 8, -36, [.55, .85, 1], 110, 30); s.lampe(3, 7, -49, [1, .34, .18], 80); for (const [x, z] of [[-3, -8], [3, -22], [-3, -36]]) s.tube(x, 10.2, z, 6, x < 0 && z < -30 ? [2.6, 5, 7] : [7, 4.4, 2.2]); s.cle = { p: s.w(3, 11.5, -14), a: s.w(-1, 0, -26), i: 1300, c: 0xffd9a8 }; s.fog = [.030, .022, .016]; s.dep = s.w(0, 0, -2.2); return s.fini();
 }
 // ---------- 3. l'horlogerie ----------
-function horloge(MT, o, tx, k) {
-  const s = new Salle(2, MT, o, 60, 24, 17), { l, r, g } = s, FO = -13; s.coque(6, [.40, .33, .24], { y: FO, pas: 7.4 }); s.murs(FO); s.fond(tx, { h: 6 }); l.add('acier', cloison(24, 13, 1, 0, 0, MUR - .16).clone().scale(1, -1, -1), pos(0, 0, -60), [.5, .5, .54]); l.add('acier', bloc(26, 13.2, 1.3, .1), pos(0, -6.9, .75), [.5, .5, .54]).add('acier', bloc(26, 13.2, 1.3, .1), pos(0, -6.9, -60.7), [.5, .5, .54]); l.add('acier', bloc(24, .5, 62, .05), pos(0, FO, -30), [.3, .3, .32]); s.cables(8, 7, 12);
+function horloge(MT, o, tx, k, np) {
+  const s = new Salle(2, MT, o, 60, 24, 17, np), { l, r, g } = s, FO = -13; s.coque(6, [.40, .33, .24], { y: FO, pas: 7.4 }); s.murs(FO); s.fond(tx, { h: 6 }); l.add('acier', cloison(24, 13, 1, 0, 0, MUR - .16).clone().scale(1, -1, -1), pos(0, 0, -60), [.5, .5, .54]); l.add('acier', bloc(26, 13.2, 1.3, .1), pos(0, -6.9, .75), [.5, .5, .54]).add('acier', bloc(26, 13.2, 1.3, .1), pos(0, -6.9, -60.7), [.5, .5, .54]); l.add('acier', bloc(24, .5, 62, .05), pos(0, FO, -30), [.3, .3, .32]); s.cables(8, 7, 12);
   const quai = (x, z, w, d, y = 0) => { l.add('acier', bloc(w, .6, d, .1), pos(x, y - .3, z), [.75, .72, .66]); for (const e of [-1, 1]) l.add('raye', bloc(w, .22, .22, .04), pos(x, y - .02, z + e * (d / 2 - .1))).add('acier', bloc(.6, 12, .6, .1), pos(x + e * (w / 2 - .6), y - 6.4, z), [.5, .5, .52]); for (const a of [-1, 1]) for (const b of [-1, 1]) l.add('acier', cyl(.2, .2, .1, 6), pos(x + a * (w / 2 - .5), y + .03, z + b * (d / 2 - .55)), [1.5, 1.4, 1.2]); s.boite(x, y - 1, z, w, 1, d, { sur: 1 }); };
   quai(0, -3.2, 24, 7.4); quai(-3, -34, 9, 7.4, .4); quai(0, -55.6, 24, 9.4, .4); l.add('acier', bloc(5, .4, 1.2, .08), pos(0, .2, -59.4), [.7, .7, .7]);
   // les roues sur lesquelles on marche
@@ -113,8 +121,8 @@ function horloge(MT, o, tx, k) {
   s.lampe(-4, 9, -8, [1, .72, .38], 170, 34); s.lampe(5, 9, -27, [1, .70, .36], 190, 36); s.lampe(-4, 8, -44, [1, .72, .40], 170, 34); s.lampe(0, -8, -30, [1, .30, .10], 160, 34); for (const [x, z] of [[-4, -8], [5, -27], [-4, -44]]) s.tube(x, 12.6, z, 6, [8, 5, 2.2]); s.cle = { p: s.w(6, 15.5, -8), a: s.w(-1, 0, -28), i: 2100, c: 0xffd08a }; s.fog = [.036, .024, .012]; s.dep = s.w(0, 0, -2.4); return s.fini();
 }
 // ---------- 4. la descente : trois câbles tendus dans un conduit en pente ----------
-function descente(MT, o, tx, k) {
-  const s = new Salle(3, MT, o, 7, 14, 10), { l, r, g } = s; s.coque(4.5, [.30, .33, .38], { pas: 5 }); s.dalles('acier', [.6, .6, .64], 4.7); s.murs(); for (const x of [-LANE, 0, LANE]) { l.add('acier', cyl(.9, 1, 1.1, 20), pos(x, .1, -6.2), [1.2, 1.2, 1.2]).add('raye', bloc(1.6, .06, 2, .02), pos(x, .03, -4.2)); }
+function descente(MT, o, tx, k, np) {
+  const s = new Salle(3, MT, o, 7, 14, 10, np), { l, r, g } = s; s.coque(4.5, [.30, .33, .38], { pas: 5 }); s.dalles('acier', [.6, .6, .64], 4.7); s.murs(); for (const x of [-LANE, 0, LANE]) { l.add('acier', cyl(.9, 1, 1.1, 20), pos(x, .1, -6.2), [1.2, 1.2, 1.2]).add('raye', bloc(1.6, .06, 2, .02), pos(x, .03, -4.2)); }
   const t = new THREE.Group(), q = new Lot(), L = LGLISSE; t.position.set(0, 0, -7); t.rotation.x = -PENTE; g.add(t); const P = profil(14, 11.6, 6); q.add('peint', peau(P, L + 6), pos(0, -1.6, 2), [.24, .27, .32], true).add('acier', bloc(14, .4, L + 6, .05), pos(0, -1.7, -L / 2), [.34, .35, .38]);
   const n = Math.floor(L / 9); for (let i = 0; i < n; i++) { const z = -i * 9 - 4; q.add('acier', arceau(14, 11.6, 6, .7, .8), pos(0, -1.6, z), [.62, .64, .70]); if (i % 2) q.add('lueur', bloc(.14, 2.6, .14, .03), pos(-6.1, 2.2, z + .45), [1.2, 4.4, 8]).add('lueur', bloc(.14, 2.6, .14, .03), pos(6.1, 2.2, z + .45), [1.2, 4.4, 8]); else q.add('lueur', bloc(3, .12, .14, .03), pos(0, 9.0, z + .45), [8, 2.4, .7]); for (const x of [-LANE, 0, LANE]) q.add('acier', bloc(.5, 1.7, .5, .08), pos(x, -.95, z + .4), [.8, .8, .85]); }
   for (const [x, c] of [[-LANE, 0], [0, 2], [LANE, 1]]) q.add('gaine', cyl(.42, .42, L + 2, 14), pos(x, -.42, -L / 2, 0, Math.PI / 2), GAINES[c]); for (let i = 0; i < 12; i++) { const a = r() < .5 ? -1 : 1, Pt = []; for (let j = 0; j <= 24; j++) Pt.push(v3(a * (5.7 - r() * .5), 1 + (i % 6) * .9 + r() * .4, 2 - (L + 4) * j / 24)); q.add('gaine', tuyau(Pt, .14 + r() * .16, 7, 3), undefined, GAINES[r() * 7 | 0]); }
@@ -124,8 +132,8 @@ function descente(MT, o, tx, k) {
   s.lampe(0, 6, -4, [.45, .75, 1], 90, 30); s.lampe(0, 5, -20, [1, .4, .2], 60, 30); s.cle = { p: s.w(0, 8, -1), a: s.w(0, -4, -20), i: 500, c: 0x9cc8ff }; s.fog = [.010, .018, .030]; s.dep = s.w(0, 0, -2.4); return s.fini();
 }
 // ---------- 5. les bobines ----------
-function bobines(MT, o, tx, k) {
-  const s = new Salle(4, MT, o, 60, 24, 15), { l, r } = s; s.coque(7, [.30, .31, .36], { pas: 7.2 }); s.dalles('circuit', [.85, .9, 1], 11.6); s.murs(); s.fond(tx, { h: 7 }); s.boite(0, 0, 3, 24, 40, 2, { apres: 1 }); s.cables(12, 8, 12); l.add('raye', bloc(10, .06, 1.2, .02), pos(0, .03, -.8));
+function bobines(MT, o, tx, k, np) {
+  const s = new Salle(4, MT, o, 60, 24, 15, np), { l, r } = s; s.coque(7, [.30, .31, .36], { pas: 7.2 }); s.dalles('circuit', [.85, .9, 1], 11.6); s.murs(); s.fond(tx, { h: 7 }); s.boite(0, 0, 3, 24, 40, 2, { apres: 1 }); s.cables(12, 8, 12); l.add('raye', bloc(10, .06, 1.2, .02), pos(0, .03, -.8));
   // bobines géantes : fil de cuivre enroulé autour d'un noyau
   const bob = (x, z) => { l.add('acier', cyl(3.1, 3.3, .8, 40), pos(x, .4, z), [.6, .6, .65]).add('plast', cyl(1.9, 1.9, 9, 30), pos(x, 5, z), [.05, .05, .055]).add('acier', cyl(3.0, 3.0, .6, 40), pos(x, 9.6, z), [.6, .6, .65]).add('cuivre', helice(2.35, 8.2, 17, .235, 26, 8), pos(x, 1.05, z), CU).add('cuivre', boule(1.25, 26), pos(x, 11.0, z), CU).add('cuivre', cyl(.3, .3, 1.2, 14), pos(x, 10, z), CU); s.rond(x, 0, z, 3.15, 12); };
   for (const z of [-10, -27, -44]) { bob(-8.2, z); bob(8.2, z); } for (const [x, z] of [[-1, -18.5], [1, -18.5], [-1, -35.5], [1, -52]]) s.plaque(x, z, 3.6, 7, 4); for (const [t, x, z, K] of [['condo', -9.5, -16, 1.1], ['condo', 9.6, -14.5, 1], ['transfo', 9, -21.5, 1.1], ['puce', -9, -32.6, 1], ['condo', 9.6, -38, 1.2], ['bobine', -9.6, -38.6, 1.1], ['condo', -9.3, -50, 1.1], ['transfo', -8.4, -55.5, 1.1], ['resist', 8.6, -49.6, 1.1]]) s.piece(t, x, z, K);
@@ -138,8 +146,8 @@ function bobines(MT, o, tx, k) {
   s.lampe(-3, 10, -10, [.50, .62, 1], 190, 34); s.lampe(3, 10, -27, [.50, .62, 1], 190, 34); s.lampe(-3, 9, -44, [.62, .55, 1], 170, 34); s.lampe(0, 5, -57, [1, .30, .16], 60); for (const [x, z] of [[-3, -10], [3, -27], [-3, -44]]) s.tube(x, 13.2, z, 6, [3, 4.4, 9]); s.cle = { p: s.w(-5, 14, -20), a: s.w(1, 0, -30), i: 1900, c: 0xb8c8ff }; s.fog = [.016, .018, .036]; s.dep = s.w(0, 0, -2.6); return s.fini();
 }
 // ---------- 6. le cœur ----------
-function coeur(MT, o, tx, k) {
-  const s = new Salle(5, MT, o, 44, 40, 24), { l, r, g } = s, Z = -23, RA = 19, H = 23; const g0 = .17; l.add('peint', new THREE.LatheGeometry([[0, H], [6, H - .6], [12, H - 3.4], [16.4, H - 7.6], [RA, 13], [RA, 0]].map(q => new THREE.Vector2(...q)), 64, g0, Math.PI * 2 - g0 * 2), pos(0, 0, Z), [.34, .22, .20]); l.add('acier', new THREE.CylinderGeometry(RA + .5, RA + .5, .6, 64), pos(0, -.3, Z), [.5, .5, .54]); for (const [q, e] of [[17.6, .5], [12.4, .35], [6.6, .35]]) l.add('acier', tore(q, e * .3, 6, 80), pos(0, .02, Z, 0, Math.PI / 2), [1.2, 1.15, 1.1]);
+function coeur(MT, o, tx, k, np) {
+  const s = new Salle(5, MT, o, 44, 40, 24, np), { l, r, g } = s, Z = -23, RA = 19, H = 23; const g0 = .17; l.add('peint', new THREE.LatheGeometry([[0, H], [6, H - .6], [12, H - 3.4], [16.4, H - 7.6], [RA, 13], [RA, 0]].map(q => new THREE.Vector2(...q)), 64, g0, Math.PI * 2 - g0 * 2), pos(0, 0, Z), [.34, .22, .20]); l.add('acier', new THREE.CylinderGeometry(RA + .5, RA + .5, .6, 64), pos(0, -.3, Z), [.5, .5, .54]); for (const [q, e] of [[17.6, .5], [12.4, .35], [6.6, .35]]) l.add('acier', tore(q, e * .3, 6, 80), pos(0, .02, Z, 0, Math.PI / 2), [1.2, 1.15, 1.1]);
   for (let i = 0; i < 16; i++) { const a = (i + .5) / 16 * Math.PI * 2, P = [v3(RA - .2, 0, 0), v3(RA - .2, 7, 0), v3(RA - .3, 13, 0), v3(16.2, H - 7.7, 0), v3(11.8, H - 3.6, 0), v3(5.8, H - .9, 0)]; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .25) continue; l.add('acier', tuyau(P, .42, 8, 5), pos(0, 0, Z, a - Math.PI / 2), [.66, .68, .74]); if (i % 2) l.add('lueur', bloc(.16, 5, .12, .03), pos(Math.sin(a) * (RA - .75), 5.5, Z + Math.cos(a) * (RA - .75), a), [8, .9, .3]); }
   // l'entrée, entre la porte et la salle ronde
   l.add('acier', bloc(6.4, .6, 6, .05), pos(0, -.31, -2.4), [.6, .6, .64]); for (const e of [-1, 1]) { l.add('acier', bloc(1, 7, 6, .1), pos(e * 3.6, 3.5, -2.4), [.55, .57, .62]); s.boite(e * 4.1, 0, -2.2, 2, 30, 5.2); } l.add('acier', bloc(8.2, 1, 6, .1), pos(0, 7, -2.4), [.55, .57, .62]).add('acier', bloc(9, 7, .8, .1), pos(0, 10.6, Z + RA - .1), [.5, .5, .55]); s.boite(0, -3, -L0(44), 60, 3, 60); s.sol.push({ cercle: 1, x: s.o.x, z: s.o.z + Z, r: RA - .9, ou: 3.1, y0: s.o.y - 1, y1: s.o.y + 40 });
@@ -149,15 +157,17 @@ function coeur(MT, o, tx, k) {
   s.ann = [[3.0, 28, 1.1], [3.8, 34, -.8], [4.7, 42, .55]].map(([R, n, w], i) => { const h = new THREE.Group(), q = new Lot(); q.add('acier', tore(R, .20, 10, 64), undefined, LAITON); for (let j = 0; j < n / 2; j++) { const a = j / (n / 2) * 6.283; q.add(j % 4 ? 'acier' : 'lueur', bloc(.34, .34, .5, .06), pos(Math.cos(a) * R, Math.sin(a) * R, 0, 0, 0, a), j % 4 ? [1.2, 1.2, 1.2] : [8, 1.2, .3]); } q.pose(h, MT); h.position.set(0, 7, Z); g.add(h); h.userData.w = w; h.userData.i = i; return h; });
   s.vit = 1; s.ph = 0; s.an.push((t, dt) => { s.ph += dt * s.vit; for (const h of s.ann) { const w = h.userData.w, i = h.userData.i; h.rotation.set(s.ph * w + i, s.ph * w * .7 + i * 2, 0); } cs.material.uniforms.t.value = s.ph; });
   // quatre fils du mur au cœur, un boîtier au bout de chacun
-  const T = [[suite(6, 1.35, 1)], [force(1.1)], [stable(3.4)], [juste(4, .8)]]; [.72, 2.42, -2.42, -.72].forEach((a, i) => { const x = Math.sin(a) * 16.6, z = Z + Math.cos(a) * 16.6, c = GAINES[[0, 1, 2, 3][i]]; s.po.push(new Poste(s, MT, 8 + i, x, 0, z, a + Math.PI, T[i], { c })); const P = [v3(x, 3.4, z), v3(x * .92, 6.5, Z + (z - Z) * .92), v3(x * .6, 9.4, Z + (z - Z) * .6), v3(x * .3, 8.6, Z + (z - Z) * .3), v3(x * .10, 7, Z + (z - Z) * .10)]; l.add('gaine', tuyau(P, .34, 10, 8), undefined, c); s.ev.push({ p: s.w(P[3].x, P[3].y, P[3].z), e: 1.4, t: i * .4 }); });
+  const PA = [.72, 2.42, -2.42, -.72, ...places(5, np)], T = [[suite(6, 1.35, 1)], [force(1.1)], [stable(3.4)], [juste(4, .8)], [lache(2)], [suite(5, 1.45, 1)], [force(.9)], [stable(2.8)], [juste(3, .7)], [suite(5, 1.45)]]; PA.forEach((a, i) => { const x = Math.sin(a) * 16.6, z = Z + Math.cos(a) * 16.6, c = GAINES[i % 7]; s.po.push(new Poste(s, MT, i < 4 ? 8 + i : NP.n++, x, 0, z, a + Math.PI, T[i], { c, plus: i > 3 })); const P = [v3(x, 3.4, z), v3(x * .92, 6.5, Z + (z - Z) * .92), v3(x * .6, 9.4, Z + (z - Z) * .6), v3(x * .3, 8.6, Z + (z - Z) * .3), v3(x * .10, 7, Z + (z - Z) * .10)]; l.add('gaine', tuyau(P, .34, 10, 8), undefined, c); s.ev.push({ p: s.w(P[3].x, P[3].y, P[3].z), e: 1.4, t: i * .4 }); });
   s.po.push(new Poste(s, MT, 12, 0, 0, Z + 4.6, 0, [suite(8, 1.15, 2), stable(2.6), juste(3, .9)], { c: GAINES[2], maitre: 1 }));
-  for (let i = 0; i < 9; i++) { const a = 1.1 + i * .5, q = 17.2; if (Math.min(...[.72, 2.42, -2.42, -.72].map(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))))) < .22) continue; s.piece(['condo', 'bobine', 'transfo', 'condo'][i % 4], Math.sin(a) * q, Z + Math.cos(a) * q, 1); }
+  for (let i = 0; i < 9; i++) { const a = 1.1 + i * .5, q = 17.2; if (Math.min(...PA.map(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))))) < .22) continue; s.piece(['condo', 'bobine', 'transfo', 'condo'][i % 4], Math.sin(a) * q, Z + Math.cos(a) * q, 1); }
   // bras d'arcs qui tournent autour du cœur : un de plus à chaque fil coupé
   for (let i = 0; i < 3; i++) s.dan.push({ k: 'bras', c: s.w(0, .55, Z), r: 13.6, w: [.62, -.5, .8][i] / (.75 + .25 * k), n: [2, 1, 1][i], ph: i * 1.3, des: i, r0: 3.4 }); for (let i = 0; i < 8; i++) { const a = i * 2.4, q = 7 + (i % 3) * 3; s.dan.push({ k: 'pluie', p: s.w(Math.sin(a) * q, 0, Z + Math.cos(a) * q), h: 14, per: 3.4 * (.7 + .3 * k), ph: i * .43, r: 1.4, des: i < 4 ? 0 : 1 }); }
   s.affiche(tx, 0, 12.4, Z + 2.6, 0, 6.4); s.lampe(0, 7, Z + 4, [1, .26, .08], 300, 44); s.lampe(-10, 12, Z, [1, .5, .3], 130, 40); s.lampe(10, 12, Z, [1, .5, .3], 130, 40); s.lampe(0, 5, Z - 12, [1, .3, .12], 120, 34); s.cle = { p: s.w(5, 20, Z + 8), a: s.w(0, 0, Z), i: 2600, c: 0xffb48a, an: 1.05 }; s.fog = [.034, .012, .008]; s.dep = s.w(0, 0, -3); s.cz = Z; return s.fini();
 }
-const L0 = L => L / 2;
-// ---------- toute la bombe ----------
-export function construit(MT, tx, lvl) {
-  const k = [1.25, 1, .8][lvl], S = [], F = [coque, cables, horloge, descente, bobines, coeur]; let o = v3(); F.forEach((f, i) => { const s = f(MT, o.clone(), tx, k); S.push(s); if (i === 3) o = s.fin.clone().add(v3(0, 0, -.5)); else o = v3(s.o.x, s.o.y + (i === 2 ? .4 : 0), s.o.z - s.L - MUR); }); return S;
+const L0 = L => L / 2, EPR = [() => [suite(5, 1.5)], () => [force(.9)], () => [juste(3, .6)], () => [stable(2.8)], () => [lache(2)], () => [suite(5, 1.45, 1)]];
+const NP = { n: 13 };
+// ---------- toute la bombe : np joueurs ----------
+export function construit(MT, tx, lvl, np = 1) {
+  NP.n = 13;
+  const k = [1.25, 1, .8][lvl], S = [], F = [coque, cables, horloge, descente, bobines, coeur]; let o = v3(); F.forEach((f, i) => { const s = f(MT, o.clone(), tx, k, np); s.pl.forEach((q, j) => s.po.push(new Poste(s, MT, NP.n, q[0], q[1], q[2], q[3], EPR[(NP.n * 5 + i) % 6](), { c: GAINES[NP.n++ % 7], plus: true }))); S.push(s); if (i === 3) o = s.fin.clone().add(v3(0, 0, -.5)); else o = v3(s.o.x, s.o.y + (i === 2 ? .4 : 0), s.o.z - s.L - MUR); }); return S;
 }
