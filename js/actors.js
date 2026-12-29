@@ -93,7 +93,7 @@ export class ViewModel {
   look(x, y) { this.lv[0] += x; this.lv[1] += y; }
   land(s) { this.dv -= clamp(s, 0, 10) * .1; }
   jump() { this.dv -= .25; }
-  fired() { const a = this.f.ads, K = this.f.W.kick; this.kv.add(v3(rnd(-.06, .06) * (1 - a * .7), lerp(.12, .03, a), lerp(1.55, 1.15, a)).multiplyScalar(K)); this.rv.add(v3(lerp(2.1, .3, a), rnd(-.9, .9) * lerp(1, .22, a), rnd(-2.2, 2.2) * lerp(1, .5, a)).multiplyScalar(K)); this.rig.fire(lerp(1, .38, a)); }
+  fired() { const a = this.f.ads, K = this.f.W.kick; this.kv.add(v3(rnd(-.06, .06) * (1 - a * .7), lerp(.12, .03, a), lerp(1.55, 1.15, a)).multiplyScalar(K)); this.rv.add(v3(lerp(2.1, .3, a), rnd(-.9, .9) * lerp(1, .22, a), rnd(-2.2, 2.2) * lerp(1, .5, a)).multiplyScalar(K)); this.rig.fire(lerp(1, .38, a)); if (this.f.W.fleche && this.f.ammo > 0) this.rig.vide = false; }
   update(dt, now) {
     dt = Math.min(dt, .05); const f = this.f, a = smooth(0, 1, f.ads), hip = 1 - a, s = this.sway;
     for (const i of [0, 1]) { const t = clamp(this.lv[i] / Math.max(dt, .001) * .006, -1, 1); this.lv[i] = 0; s[i] = lerp(s[i], t, damp(11, dt)); }

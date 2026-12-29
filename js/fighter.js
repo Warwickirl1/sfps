@@ -4,10 +4,15 @@ import { TEST } from './core.js'; import { CLASSES } from './classes.js';
 import { Soldier } from './actors.js'; import { okKit } from './skins.js'; import { sfx } from './sfx.js';
 const w0 = f => f.g.world?.eau && f.vis.y < -.3;   // dans l'eau : js/eau.js fait les bruits
 export class Fighter {
-  constructor(g, id, slot, name, kind) { Object.assign(this, { g, id, slot, name, kind, hp: 100, alive: false, protect: 0, ix: 0, iz: 0, jump: false, icrouch: false, iwalk: false, ifire: false, iads: false, ireload: false, yaw: 0, pitch: 0, rx: 0, ry: 0, tx: 0, ty: 0, eye: R.EYE, crouch: 0, ads: 0, grounded: true, p: v3(), pp: v3(), vis: v3(), v: v3(), step: 0, fall: 0, sm: 0, iprone: false, prone: 0, pp0: false, ps0: false, kit: okKit(), next: null, w: 0, lw: 1, am: WEAPONS.map(w => w.mag), sw: 0, isprint: false, sprint: 0, slide: 0, slcd: 0, cp: false, dj: true, jb: 0, cd: 0, reload: -1, spray: 0, bloom: 0, held: false, buf: [], off: null, kills: 0, deaths: 0, model: null, view: null, sendT: 0, lastFire: -9, cl: 'soldat', team: -1, glide: false, mant: null, ihold: false, iuse: false }); }
+  constructor(g, id, slot, name, kind) { Object.assign(this, { g, id, slot, name, kind, hp: 100, alive: false, protect: 0, ix: 0, iz: 0, jump: false, icrouch: false, iwalk: false, ifire: false, iads: false, ireload: false, yaw: 0, pitch: 0, rx: 0, ry: 0, tx: 0, ty: 0, eye: R.EYE, crouch: 0, ads: 0, grounded: true, p: v3(), pp: v3(), vis: v3(), v: v3(), step: 0, fall: 0, sm: 0, iprone: false, prone: 0, pp0: false, ps0: false, kit: okKit(), next: null, w: 0, lw: 1, am: WEAPONS.map(w => w.mag), sw: 0, isprint: false, sprint: 0, slide: 0, slcd: 0, cp: false, dj: true, jb: 0, cd: 0, reload: -1, spray: 0, bloom: 0, held: false, buf: [], off: null, kills: 0, deaths: 0, model: null, view: null, sendT: 0, lastFire: -9, cl: 'soldat', team: -1, glide: false, mant: null, ihold: false, iuse: false, bo: {}, vies: [] }); }
   get C() { return CLASSES[this.cl]; }
-  get max() { return this.C.hp; }
-  nextMax() { return CLASSES[(this.next || this.kit).c].hp; }
+  // améliorations du mode infini (js/doree.js) : f.bo compte celles qu'on a prises, toujours calculées sur les valeurs de base
+  pv(n = 0, c = this.cl) { return Math.round(CLASSES[c].hp * (100 + 5 * ((this.bo.h || 0) + n)) / 100); }
+  mag(i = this.w, n = 0) { const W = WEAPONS[i], k = (this.bo.c || 0) + n; return k && !W.melee ? Math.ceil(W.mag * (100 + 5 * k) / 100 - 1e-6) : W.mag; }
+  get rv() { return 1 + .5 * (this.bo.r || 0); }
+  get force() { return 1 + .15 * (this.deg || 0) + .05 * (this.bo.d || 0); }
+  get max() { return this.pv(); }
+  nextMax() { return this.pv(0, (this.next || this.kit).c); }
   get W() { return WEAPONS[this.w]; }
   get ammo() { return this.am[this.w]; }
   set ammo(v) { this.am[this.w] = v; }
@@ -34,7 +39,7 @@ export class Fighter {
   frame(dt, a) { if (this.kind === 'remote') this.interp(dt); else this.vis.lerpVectors(this.pp, this.p, a); this.sm *= Math.exp(-16 * dt); if (this.model && this.alive && !this.g.intro && !this.g.epi) { this.model.pose(dt); const r = (this.imu || 0) - performance.now(); this.model.bleu(r > 0 && r % 360 > 150); } }
   tick(dt) {
     this.protect = Math.max(this.protect - dt, 0); if (!this.alive) return;
-    if (this.kind === 'remote') { this.slidefx(dt); this.cd = Math.max(this.cd - dt, 0); if (this.reload >= 0 && (this.reload += dt) > this.W.rl) this.reload = -1; this.steps(dt); return; }
+    if (this.kind === 'remote') { this.slidefx(dt); this.cd = Math.max(this.cd - dt, 0); if (this.reload >= 0 && (this.reload += dt * this.rv) > this.W.rl) this.reload = -1; this.steps(dt); return; }
     if (this.iuse && this.g.rd?.can(this)) { this.ix = this.iz = 0; this.ifire = false; this.sw = Math.max(this.sw, .12); }
     this.pp.copy(this.p); this.move(dt); this.weapon(dt); this.steps(dt); this.sendT -= dt;
     if (this.sendT <= 0) { this.sendT = Math.max(this.sendT + 1 / 50, 0); const f = (this.crouch > .5 ? 1 : 0) | (this.iads && this.reload < 0 ? 2 : 0) | (this.grounded ? 4 : 0) | (this.reload >= 0 ? 8 : 0) | (this.iwalk ? 16 : 0) | (this.slide > 0 ? 32 : 0) | (this.sprint > .5 ? 64 : 0) | (this.pp0 ? 128 : 0) | (this.glide ? 256 : 0) | (this.mant ? 512 : 0) | (this.iuse ? 1024 : 0), r = x => Math.round(x * 1000) / 1000; this.g.sendState(this.id, [Math.round(performance.now()), r(this.p.x), r(this.p.y), r(this.p.z), r(this.v.x), r(this.v.y), r(this.v.z), r(this.aimYaw()), r(this.aimPitch()), f, this.w]); }
@@ -54,7 +59,7 @@ export class Fighter {
     if (nage) this.slide = 0; if (this.slide > 0) { this.slide -= dt; if (!this.icrouch && this.slide < .75 || this.speed() < 4.2 || fr) this.slide = 0; }
     let wc = this.icrouch || this.slide > 0 || this.prone > .35; if (!wc && this.crouch > .01 && w.push(p.clone(), HS, R.STEP + .1) > .03) wc = true;
     this.crouch = toward(this.crouch, wc ? 1 : 0, dt * (this.slide > 0 ? 10 : 6.5)); this.eye = lerp(R.EYE, this.el = lerp(this.el || R.EYE_C, this.slide > 0 ? R.EYE_S : R.EYE_C, damp(12, dt)), smooth(0, 1, this.crouch)); this.eye = lerp(this.eye, R.EYE_P, pr) * S; const H = lerp(lerp(HS, Math.min(1.28, 1.35 * S), this.crouch), R.H_P, pr);
-    let mx = (this.iwalk ? R.WALK : spr ? R.SPRINT : R.RUN) * this.W.mv * C.mv; if (nage) mx *= .68; mx *= lerp(1, R.ADS_K, this.ads); if (this.slowT > 0) { this.slowT -= dt; mx *= .45; } mx = lerp(mx, Math.min(mx, R.CROUCH), this.crouch); mx = lerp(mx, Math.min(mx, R.PRONE), pr);
+    let mx = (this.iwalk ? R.WALK : spr ? R.SPRINT : R.RUN) * this.W.mv * C.mv * (1 + .05 * (this.bo.v || 0)); if (nage) mx *= .68; mx *= lerp(1, R.ADS_K, this.ads); if (this.slowT > 0) { this.slowT -= dt; mx *= .45; } mx = lerp(mx, Math.min(mx, R.CROUCH), this.crouch); mx = lerp(mx, Math.min(mx, R.PRONE), pr);
     const wi = v3(this.ix, 0, this.iz); if (fr) wi.set(0, 0, 0); if (wi.lengthSq() > 1) wi.normalize(); wi.applyAxisAngle(UP, this.yaw);
     if (this.grounded) {
       const s = Math.hypot(v.x, v.z); if (s > 0) { const k = Math.max(s - Math.max(s, R.STOP) * (this.slide > 0 ? .75 : this.pp0 && s > 2.4 ? 2.6 : R.FRICTION) * dt, 0) / s; v.x *= k; v.z *= k; } if (this.slide > 0) this.accel(wi, 2.5, 5, 2.5, dt); else this.accel(wi, mx, R.ACCEL, Math.max(mx, 2.7), dt); v.y = 0; this.dj = true;
@@ -100,9 +105,9 @@ export class Fighter {
   spread() { const W = this.W, m = clamp((this.speed() - 1.2) / (R.RUN - 1.2), 0, 1) * (this.slide > 0 ? .3 : 1) * (1 - .4 * this.prone), z = W.pel ? .4 : 1; return lerp(W.hip * (1 - .35 * this.prone) + (m * 1.9 - this.crouch * .2) * z, W.aim + m * .85 * z, smooth(0, 1, this.ads)) + (this.grounded ? 0 : 1.8 * z) + this.bloom; }
   weapon(dt) {
     const W = this.W, rs = W.rl / 2.15; this.cd -= dt; this.sw = Math.max(this.sw - dt, 0); this.ads = toward(this.ads, this.iads && this.reload < 0 && this.sw <= 0 && !(W.scope && this.cd > .25) ? 1 : 0, dt / W.ads);
-    if (this.reload >= 0) { const a = this.reload; this.reload += dt; for (const [t, n] of [[.32, 'mag_out'], [1.02, 'mag_in'], [1.62, 'bolt']]) if (a < t * rs && this.reload >= t * rs) this.kind === 'local' ? sfx.play(n, -11, .03) : sfx.at(n, this.vis, -8, 3.5); if (this.reload >= W.rl) { this.reload = -1; if (this.res) { const n = Math.min(W.mag - this.ammo, this.res[this.w]); this.ammo += n; this.res[this.w] -= n; } else this.ammo = W.mag; } }
-    else if (this.sw > 0) ; else if (this.res && !this.res[this.w] && !W.melee) { if (!this.ammo && this.cd < -.12 && (this.ifire || this.kind === 'bot')) { this.arm(this.kit.g.find(i => WEAPONS[i].melee || this.am[i] + this.res[i] > 0) ?? 7); if (this.kind === 'local') sfx.play('dry', -8); } } else if (this.ireload && this.ammo < W.mag && this.cd < .1 || this.ammo === 0 && this.cd < -.12) { this.reload = 0; this.spray = 0; }
-    if (!(this.sw > 0 || this.cd >= .1) || this.ammo === W.mag) this.ireload = false;
+    if (this.reload >= 0) { const a = this.reload; this.reload += dt * this.rv; for (const [t, n] of [[.32, 'mag_out'], [1.02, 'mag_in'], [1.62, 'bolt']]) if (a < t * rs && this.reload >= t * rs) this.kind === 'local' ? sfx.play(n, -11, .03) : sfx.at(n, this.vis, -8, 3.5); if (this.reload >= W.rl) { this.reload = -1; if (this.res) { const n = Math.min(this.mag() - this.ammo, this.res[this.w]); this.ammo += n; this.res[this.w] -= n; } else this.ammo = W.mag; } }
+    else if (this.sw > 0) ; else if (this.res && !this.res[this.w] && !W.melee) { if (!this.ammo && this.cd < -.12 && (this.ifire || this.kind === 'bot')) { this.arm(this.kit.g.find(i => WEAPONS[i].melee || this.am[i] + this.res[i] > 0) ?? 7); if (this.kind === 'local') sfx.play('dry', -8); } } else if (this.ireload && this.ammo < this.mag() && this.cd < .1 || this.ammo === 0 && this.cd < -.12) { this.reload = 0; this.spray = 0; }
+    if (!(this.sw > 0 || this.cd >= .1) || this.ammo >= this.mag()) this.ireload = false;
     const pr = this.reload < 0 && this.sw <= 0 && this.sprint < .45 && !this.g.frozen; if (!pr) this.bq = 0; const sp0 = this.spin || 0; this.spin = W.spin ? toward(sp0, pr && (this.ifire || this.iads && this.ammo) ? 1 : 0, dt / (pr && this.ifire ? W.spin : .9)) : 0; if (W.spin && !sp0 && this.spin) this.kind === 'local' ? sfx.play('tourne', -12) : sfx.at('tourne', this.vis, -8, 5);
     if ((this.ifire || this.bq > 0) && pr && !(W.spin && this.spin < 1)) { if (this.ammo > 0 || W.melee) { if (this.cd <= 0) { if (this.cd < -dt) this.cd = 0; if (W.burst) { this.bq = (this.bq > 0 ? this.bq : Math.min(W.burst, this.ammo)) - 1; this.cd += this.bq > 0 ? 60 / W.rpm : W.gap; } else this.cd += 60 / W.rpm; this.shoot(); } } else if (!this.held) sfx.at('dry', this.vis, -10); }
     this.held = this.ifire; const k = damp(38, dt); this.rx = lerp(this.rx, this.tx, k); this.ry = lerp(this.ry, this.ty, k);
@@ -139,7 +144,7 @@ export class Bot {
     }
     f.ihold = !f.grounded && f.v.y < -4; f.iuse = false; if (this.job(dt)) return;
     if (this.t) this.seen += dt; else this.lost += dt; if (this.t?.alive && this.seen > P[this.l][0]) this.fight(dt); else this.travel(dt);
-    f.isprint = false; if (this.sprintOk) { f.isprint = true; if (this.l > 0 && f.speed() > 8 && f.slcd <= 0 && Math.random() < dt * .7) this.sl = .7; } this.sprintOk = false; if ((this.sl = (this.sl || 0) - dt) > 0) f.icrouch = true; if (f.ammo < f.W.mag * .3 && this.lost > 1.2 && f.reload < 0) f.ireload = true; this.stuck = Math.hypot(f.ix, f.iz) > .5 && f.speed() < .5 ? this.stuck + dt : 0; if (this.stuck > .4) { if (f.grounded || f.v.y < 1) f.jump = true; if (this.stuck > .9) { this.stuck = 0; this.path = []; } }
+    f.isprint = false; if (this.sprintOk) { f.isprint = true; if (this.l > 0 && f.speed() > 8 && f.slcd <= 0 && Math.random() < dt * .7) this.sl = .7; } this.sprintOk = false; if ((this.sl = (this.sl || 0) - dt) > 0) f.icrouch = true; if (f.ammo < f.mag() * .3 && this.lost > 1.2 && f.reload < 0) f.ireload = true; this.stuck = Math.hypot(f.ix, f.iz) > .5 && f.speed() < .5 ? this.stuck + dt : 0; if (this.stuck > .4) { if (f.grounded || f.v.y < 1) f.jump = true; if (this.stuck > .9) { this.stuck = 0; this.path = []; } }
   }
   // tâche prioritaire : réanimer un allié, poser ou désamorcer
   job(dt) {
