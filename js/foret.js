@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { image } from './world.js'; import { paquet } from './paquet.js';
 import { v3, clamp, lerp, smooth } from './core.js';
 export const LONG = 80, DEMI = 15;   // longueur d'un morceau, demi-largeur du chemin
-export const FIN = 3560, RUISSEAU = [900, 976], CREUX = [2040, 2190];
+export const FIN = 5000, RUISSEAU = [900, 976], CREUX = [2040, 2190];
 const AVANT = 6, ARRIERE = 2;
 const hasard = g => () => { g |= 0; g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -52,7 +52,7 @@ const M = {}, G = {}; let chargeP = null; export const matieres = M, formes = G;
 export const charge = () => chargeP ||= (async () => {
   const P = paquet('assets/foret/foret.bin'), noms = 'sol sol_n boue boue_n ecorce ecorce_n feuilles feuilles_n fougere nettle weed periwinkle celandine moss caillou caillou_n'.split(' ');
   const T = Object.fromEntries(await Promise.all(noms.map(async n => { const t = await image(`assets/foret/${n}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (!n.endsWith('_n')) t.colorSpace = THREE.SRGBColorSpace; return [n, t]; })));
-  Object.assign(G, (await P).G); const std = o => new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0, vertexColors: true, envMapIntensity: .8, ...o });
+  Object.assign(G, (await P).G, { basse0: branche(), basse1: ronce() }); const std = o => new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0, vertexColors: true, envMapIntensity: .8, ...o });
   M.ecorce = ambiance(std({ map: T.ecorce, normalMap: T.ecorce_n, normalScale: new THREE.Vector2(1.5, 1.5) }), { cle: 'e' });
   M.creux = ambiance(std({ map: T.ecorce, normalMap: T.ecorce_n, normalScale: new THREE.Vector2(1.7, 1.7), side: THREE.DoubleSide }), { cle: 'c' });
   M.caillou = ambiance(std({ map: T.caillou, normalMap: T.caillou_n, roughness: .82 }), { cle: 'p' });
@@ -70,8 +70,22 @@ export const charge = () => chargeP ||= (async () => {
     for (let i = 0; i < 26; i++) { const x = r() * 512, y = r() * 512; rond(x, y, 60 + r() * 50, .28); for (let k = 0; k < 16; k++) rond(x + (r() - .5) * 150, y + (r() - .5) * 150, 8 + r() * 26, .30); } for (let k = 0; k < 160; k++) rond(r() * 512, r() * 512, 4 + r() * 12, .25);
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; VOILE.t.value = t; }
 })();
+// branches basses : on ne passe qu'en glissant dessous. Bas à 2,5 au-dessus du sol, posées sur les talus.
+function tuyau(P, rayon, k, coul, geo) {
+  const n = P.length - 1, o = geo.p.length / 3, t = v3(), a = v3(), b = v3(); for (let i = 0; i <= n; i++) { t.subVectors(P[Math.min(i + 1, n)], P[Math.max(i - 1, 0)]).normalize(); a.crossVectors(t, Math.abs(t.y) > .9 ? v3(1, 0, 0) : v3(0, 1, 0)).normalize(); b.crossVectors(a, t); for (let j = 0; j <= k; j++) { const w = j / k * Math.PI * 2, c = Math.cos(w), s = Math.sin(w), r = rayon(i / n, w); geo.p.push(P[i].x + (a.x * c + b.x * s) * r, P[i].y + (a.y * c + b.y * s) * r, P[i].z + (a.z * c + b.z * s) * r); geo.u.push(j / k * 1.4, i / n * P.length * .11); geo.c.push(...coul(i / n, w)); } }
+  for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const q = o + i * (k + 1) + j; geo.i.push(q, q + k + 1, q + 1, q + 1, q + k + 1, q + k + 2); }
+}
+const forme = g => { const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); h.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); h.setAttribute('color', new THREE.Float32BufferAttribute(g.c, 3)); h.setIndex(g.i); h.computeVertexNormals(); return h; };
+function branche() {
+  const g = { p: [], u: [], c: [], i: [] }, axe = x => v3(x, 4.35 + .28 * Math.sin(x * .19 + 1) + (x / 36) ** 2 * 1.2, .7 * Math.sin(x * .11)), P = []; for (let x = -38; x <= 38; x += 1.6) P.push(axe(x)); tuyau(P, (u, w) => (1.72 - .35 * u) * (1 + .07 * Math.sin(w * 3 + u * 17) + .05 * Math.sin(w * 7 - u * 41) + .10 * Math.sin(u * 23)), 16, () => [1, .95, .88], g);
+  for (const [x, h, l, d] of [[-9, 1, 7, 1], [5, 1, 9, -1], [16, 1, 6, 1], [-20, 1, 8, -1], [11, .25, 5, 1]]) { const Q = []; for (let k = 0; k <= 9; k++) { const u = k / 9; Q.push(axe(x).add(v3(u * l * .55 * d + .25 * Math.sin(u * 8), h * u * l * .8 + .8 * h, Math.sin(u * 2.2) * l * .28 * d))); } tuyau(Q, u => .62 * (1 - u * .82), 9, () => [.95, .9, .82], g); } return forme(g);
+}
+function ronce() {
+  const g = { p: [], u: [], c: [], i: [] }, r = hasard(77); for (let q = 0; q < 4; q++) { const f = q * 1.7, axe = x => v3(x, 4.35 + .95 * Math.sin(x * .17 + f) + (x / 36) ** 2 * 1.4, 1.0 * Math.cos(x * .17 + f)), P = [], v = q & 1; for (let x = -38; x <= 38; x += 1.3) P.push(axe(x)); tuyau(P, u => .40 + .07 * Math.sin(u * 60 + q), 8, (u, w) => { const k = .5 + .5 * Math.sin(u * 9 + w + q); return v ? [.16 + .16 * k, .05 + .05 * k, .045] : [.10 + .14 * k, .12 + .04 * k, .035]; }, g);
+    for (let x = -34; x < 34; x += 1.5 + r() * 1.1) { const a = axe(x), w = r() * 6.28, d = v3(.45 * (r() < .5 ? 1 : -1), Math.sin(w), Math.cos(w)).normalize(), T = [0, .35, .7, 1].map(u => a.clone().addScaledVector(d, .3 + u * 1.05).add(v3(.22 * u * u, 0, 0))); if (a.y + d.y * 1.4 < 2.55) continue; tuyau(T, u => .20 * (1 - u) + .005, 5, u => [.34 + .3 * u, .10 + .22 * u, .05 + .1 * u], g); } } return forme(g);
+}
 // type : forme, matière, nombre maximal par morceau, projette une ombre
-const TYPES = { tronc0: ['ecorce', 3, 0], tronc1: ['ecorce', 4, 0], tronc2: ['ecorce', 3, 0], racine: ['ecorce', 5, 1], arche: ['ecorce', 2, 1], brindille0: ['ecorce', 16, 1], brindille1: ['ecorce', 16, 1], feuille0: ['feuille', 150, 1], feuille1: ['feuille', 150, 1], feuille2: ['feuille', 130, 1], feuille3: ['feuille', 110, 1], fougere: ['fougere', 12, 1], herbe: ['herbe', 46, 1], ortie0: ['ortie', 8, 1], ortie1: ['ortie', 8, 1], ortie2: ['ortie', 10, 0], rumex0: ['rumex', 6, 1], rumex1: ['rumex', 6, 1], rumex2: ['rumex', 8, 1], pervenche0: ['pervenche', 5, 1], pervenche1: ['pervenche', 5, 1], ficaire0: ['ficaire', 6, 1], ficaire1: ['ficaire', 6, 1], mousse0: ['mousse', 80, 0], mousse1: ['mousse', 80, 0], mousse2: ['mousse', 80, 0], mousse3: ['mousse', 80, 0], caillou0: ['caillou', 14, 1], caillou1: ['caillou', 14, 1], caillou2: ['caillou', 14, 1], caillou3: ['caillou', 14, 1], caillou4: ['caillou', 14, 1], gland: ['peint', 8, 1], pigne: ['peint', 5, 1], amanite: ['peint', 4, 1], bolet: ['peint', 4, 1] };
+const TYPES = { tronc0: ['ecorce', 3, 0], tronc1: ['ecorce', 4, 0], tronc2: ['ecorce', 3, 0], racine: ['ecorce', 5, 1], arche: ['ecorce', 2, 1], basse0: ['ecorce', 4, 1], basse1: ['peint', 4, 1], brindille0: ['ecorce', 16, 1], brindille1: ['ecorce', 16, 1], feuille0: ['feuille', 150, 1], feuille1: ['feuille', 150, 1], feuille2: ['feuille', 130, 1], feuille3: ['feuille', 110, 1], fougere: ['fougere', 16, 1], herbe: ['herbe', 64, 1], ortie0: ['ortie', 8, 1], ortie1: ['ortie', 8, 1], ortie2: ['ortie', 10, 0], rumex0: ['rumex', 6, 1], rumex1: ['rumex', 6, 1], rumex2: ['rumex', 8, 1], pervenche0: ['pervenche', 5, 1], pervenche1: ['pervenche', 5, 1], ficaire0: ['ficaire', 6, 1], ficaire1: ['ficaire', 6, 1], mousse0: ['mousse', 80, 0], mousse1: ['mousse', 80, 0], mousse2: ['mousse', 80, 0], mousse3: ['mousse', 80, 0], caillou0: ['caillou', 14, 1], caillou1: ['caillou', 14, 1], caillou2: ['caillou', 14, 1], caillou3: ['caillou', 14, 1], caillou4: ['caillou', 14, 1], gland: ['peint', 8, 1], pigne: ['peint', 5, 1], amanite: ['peint', 4, 1], bolet: ['peint', 4, 1] };
 const NOMS = Object.keys(TYPES), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _s = v3(), _p = v3(), _c = new THREE.Color(), _up = v3(0, 1, 0), _n = v3();
 const NS = 40, XS = [-190, -150, -118, -92, -72, -57, -45, -36, -29, -24, -20, -17, -15, -13, -11, -9.4, -8, -6.6, -5.2, -3.9, -2.6, -1.3, 0, 1.3, 2.6, 3.9, 5.2, 6.6, 8, 9.4, 11, 13, 15, 17, 20, 24, 29, 36, 45, 57, 72, 92, 118, 150, 190];
 class Morceau {
@@ -103,24 +117,25 @@ class Morceau {
     const F = (n, s, x) => { const piste = Math.abs(x) < 11; this.met(n, s, x, { y: piste ? .02 : R(0, .7), ry: r() * 6.28, rx: piste ? 0 : R(-.35, .35), rz: piste ? 0 : R(-.35, .35), k: piste ? R(.35, .62) : R(.6, 1.15), t: R(.55, 1.15), pente: 1 }); };
     semer('feuille0', 118, 9, 75, F); semer('feuille1', 120, 9, 80, F); semer('feuille2', 100, 9, 70, F); semer('feuille3', 84, 11, 85, F); for (const n of ['feuille0', 'feuille1', 'feuille2']) semer(n, 9, 0, 10, F);
     const P = (a, b, y = -.3) => (n, s, x) => this.met(n, s, x, { ry: r() * 6.28, k: R(a, b), y, rx: R(-.1, .1), rz: R(-.1, .1), t: R(.75, 1.15) }), dense = 1 + .6 * Math.sin(i * 1.7);
-    semer('fougere', 6 * dense | 0, 27, 100, P(.7, 1.25)); semer('herbe', 34, 17, 75, P(.45, 1.15)); for (const n of ['ortie0', 'ortie1']) semer(n, 5 * dense, 20, 65, P(.7, 1.15)); semer('ortie2', 9, 15, 45, P(.8, 1.6)); for (const n of ['rumex0', 'rumex1', 'rumex2']) semer(n, 4, 19, 60, P(.55, .95)); if (i % 3 === 0) for (const n of ['pervenche0', 'pervenche1']) semer(n, 4, 24, 60, P(.45, .8)); if (i % 3 === 1) for (const n of ['ficaire0', 'ficaire1']) semer(n, 5, 18, 50, P(.45, .75));
+    semer('fougere', 6 * dense | 0, 27, 100, P(.7, 1.25)); semer('herbe', 34, 17, 75, P(.45, 1.15)); semer('herbe', 18, 15.5, 20, P(.5, .95)); semer('fougere', 3, 19, 26, P(.6, .9)); for (const n of ['ortie0', 'ortie1']) semer(n, 5 * dense, 20, 65, P(.7, 1.15)); semer('ortie2', 9, 15, 45, P(.8, 1.6)); for (const n of ['rumex0', 'rumex1', 'rumex2']) semer(n, 4, 19, 60, P(.55, .95)); if (i % 3 === 0) for (const n of ['pervenche0', 'pervenche1']) semer(n, 4, 24, 60, P(.45, .8)); if (i % 3 === 1) for (const n of ['ficaire0', 'ficaire1']) semer(n, 5, 18, 50, P(.45, .75));
     for (let q = 0; q < 9; q++) { const s = S(), x = cote() * R(14, 48); if (sec(s) && libre(s, x)) for (let k = 0; k < 28; k++) { const g = r() * 6.28, l = Math.sqrt(r()) * 5; this.met('mousse' + (k & 3), s + Math.cos(g) * l, x + Math.sin(g) * l, { ry: r() * 6.28, k: R(.28, .62), y: -.5, t: R(.8, 1.2) }); } }
     for (let k = 0; k < 5; k++) semer('caillou' + k, 7, 14, 60, (n, s, x) => this.met(n, s, x, { ry: r() * 6.28, k: r() < .12 ? R(1.8, 4) : R(.25, 1.1), t: R(.7, 1.1), pente: 1 }));
     for (const n of ['brindille0', 'brindille1']) semer(n, 7, 17, 60, (n, s, x) => this.met(n, s, x, { ry: r() * 6.28, k: R(.6, 1.6), t: R(.7, 1), pente: 1 })); semer('gland', 3, 16, 40, P(.8, 1.1, 0)); semer('pigne', 1, 20, 50, P(.9, 1.3, 0)); for (const n of ['amanite', 'bolet']) semer(n, 1.4 * dense, 19, 45, P(.8, 1.5, -.2));
     // ---------- obstacles ----------
     this.obst.length = 0; const O = (t, s, x, r_, h, o = {}) => this.obst.push({ t, s, x, r: r_, h, ...o }), dur = [0, .12, .22][lvl], avance = clamp(s0 / FIN, 0, 1);
-    if (i >= 2) for (let s = s0 + 6 + r() * 5; s < s0 + LONG - 3; s += R(17, 27) * (1.18 - .35 * avance - dur)) {
-      const ouvert = gue(s) < .02 && s > 150 && s < FIN - 95 && serre(s) < .08; if (!ouvert || Math.abs(s - RUISSEAU[0]) < 26 || Math.abs(s - RUISSEAU[1]) < 30) continue; const d = r(), x = R(-11, 11), B = (n, x, k, rr, h) => { this.met(n, s, x, { ry: r() * 6.28, k, t: R(.8, 1.1) }); O(n, s, x, rr * k, h * k); };
-      if (d < .20) { this.met('racine', s, 0, { ry: R(-.12, .12), k: 1, t: R(.75, 1), y: 0 }); O('racine', s, 0, 99, 1.55 + haut(s, 0) * 0); }
-      else if (d < .36) { const l = R(1, 1.25), a = R(-.35, .35), n = r() < .5 ? 'brindille0' : 'brindille1'; this.met(n, s, x * .6, { ry: a, k: l }); O('brindille', s, x * .6, 7.6 * l, 1.15, { a, plat: 1 }); }
-      else if (d < .58) { const k = R(1.2, 2.1), n = 'caillou' + (r() * 5 | 0); B(n, x, k, 2.0, 1.9); if (avance > .3 && r() < .5) { const y = x > 0 ? x - R(8, 12) : x + R(8, 12); B('caillou' + (r() * 5 | 0), y, R(1, 1.7), 2.0, 1.9); } }
-      else if (d < .72) B(r() < .5 ? 'amanite' : 'bolet', x, R(.8, 1.05), 2.6, 9);
-      else if (d < .84) B('gland', x, R(1, 1.25), 1.9, 2.5);
-      else if (d < .92) B('pigne', x, 1, 3.8, 5.5);
+    if (i >= 2) for (let s = s0 + 6 + r() * 5; s < s0 + LONG - 13; s += R(27, 43) * (1.18 - .35 * avance - dur)) {
+      const ouvert = gue(s) < .02 && s > 150 && s < FIN - 95 && serre(s) < .08; if (!ouvert || Math.abs(s - RUISSEAU[0]) < 40 || Math.abs(s - RUISSEAU[1]) < 45) continue; const d = r(), x = R(-11, 11), B = (n, x, k, rr, h) => { this.met(n, s, x, { ry: r() * 6.28, k, t: R(.8, 1.1) }); O(n, s, x, rr * k, h * k); };
+      if (d < .17) { let y = -9; for (let q = -12; q <= 12; q += 3) y = Math.max(y, haut(s, q)); this.met(r() < .6 ? 'basse0' : 'basse1', s, 0, { y: y + .15, abs: true, ry: R(-.10, .10) + (r() < .5 ? Math.PI : 0), k: 1, t: R(.8, 1.1) }); O('basse', s, 0, 99, 9); }
+      else if (d < .33) { this.met('racine', s, 0, { ry: R(-.12, .12), k: 1, t: R(.75, 1), y: 0 }); O('racine', s, 0, 99, 1.55 + haut(s, 0) * 0); }
+      else if (d < .46) { const l = R(1, 1.25), a = R(-.35, .35), n = r() < .5 ? 'brindille0' : 'brindille1'; this.met(n, s, x * .6, { ry: a, k: l }); O('brindille', s, x * .6, 7.6 * l, 1.15, { a, plat: 1 }); }
+      else if (d < .66) { const k = R(1.2, 2.1), n = 'caillou' + (r() * 5 | 0); B(n, x, k, 2.0, 1.9); if (avance > .3 && r() < .5) { const y = x > 0 ? x - R(8, 12) : x + R(8, 12); B('caillou' + (r() * 5 | 0), y, R(1, 1.7), 2.0, 1.9); } }
+      else if (d < .78) B(r() < .5 ? 'amanite' : 'bolet', x, R(.8, 1.05), 2.6, 9);
+      else if (d < .87) B('gland', x, R(1, 1.25), 1.9, 2.5);
+      else if (d < .93) B('pigne', x, 1, 3.8, 5.5);
       else { this.met('arche', s, R(-3, 3), { ry: R(-.15, .15), k: 1, t: R(.75, 1), y: 0 }); }
     }
     // gouttes de miellat : en file, sur un côté
-    this.miel = []; if (i >= 3 && s0 < FIN - 160 && i % 2 === 1) { const s1 = s0 + R(8, 30), x1 = R(-10, 10); for (let k = 0; k < 4; k++) { const s = s1 + k * 5.5, p = pont(s), x = p ? p.x : clamp(x1 + Math.sin(k * .8 + i) * 2, -demi(s) + 2, demi(s) - 2); if (!this.obst.some(o => Math.abs(o.s - s) < 3 && Math.abs(o.x - x) < o.r + 1.5)) this.miel.push({ s, x, id: i * 10 + k }); } }
+    this.miel = []; if (i >= 3 && s0 < FIN - 160 && i % 2 === 1) { const s1 = s0 + R(8, 30), x1 = R(-10, 10); for (let k = 0; k < 4; k++) { const s = s1 + k * 8, p = pont(s), x = p ? p.x : clamp(x1 + Math.sin(k * .8 + i) * 2, -demi(s) + 2, demi(s) - 2); if (!this.obst.some(o => Math.abs(o.s - s) < 3 && Math.abs(o.x - x) < o.r + 1.5)) this.miel.push({ s, x, id: i * 10 + k }); } }
     for (const n of NOMS) { const q = this.L[n]; q.visible = q.count > 0; q.instanceMatrix.needsUpdate = q.instanceColor.needsUpdate = true; if (q.count) q.computeBoundingSphere(); }
     this.niv = -1;
   }

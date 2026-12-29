@@ -29,8 +29,9 @@ export class Boutique {
   paye(f, n) { f.or += n; return f.or; }
   bonus(n) { const l = []; for (const f of this.m.players(true)) l.push([f.id, this.paye(f, n)]); this.m.send({ t: 'mo', l, n }); }
   permis() { return this.m.state === 'pause' || this.m.state === 'marche'; }
-  prix(f, a) { return a === 'soin' ? SOIN : a === 'deg' ? DEG[f.deg] ?? Infinity : a === 'mun' ? this.plein(f) : !RAYON[a] ? Infinity : f.g3.includes(+a) ? Infinity : RAYON[a][2]; }
+  prix(f, a) { return a === 'soin' ? SOIN : a === 'deg' ? DEG[f.deg] ?? Infinity : a === 'mun' ? this.plein(f) : !RAYON[a] ? Infinity : f.g3.includes(+a) ? Infinity : this.tarif(a); }
   moins(g) { return [...g].sort((a, b) => RAYON[a][2] - RAYON[b][2])[0]; }   // l'arme la moins chère cède sa place
+  tarif(i) { return RAYON[i][2] + (+i === 13 ? 500 : 0); }   // le lance-pétards coûte plus cher contre les bêtes
   // les munitions coûtent plus cher pour les grosses armes
   plein(f) { return 40 + Math.round(f.g3.reduce((s, i) => s + (RAYON[i]?.[2] || 0) * .11, 0) / 10) * 10; }
   achat(f, a) {
@@ -72,7 +73,7 @@ export class Boutique {
   dessine() {
     if (!this.ouvert) return; const f = this.g.my, foc = document.activeElement?.dataset?.a; $('shopor').textContent = `${f.or} $`;
     const carte = (a, img, n, d, p, etat) => { const b = el('button'), ok = p <= f.or && !etat; b.dataset.a = a; b.disabled = !ok; if (etat) b.classList.add('a'); if (img) { const i = el('img'); i.src = img; i.alt = ''; b.append(i); } b.append(el('b', '', n), el('span', '', d), el('em', '', etat || `${p} $`)); b.onclick = () => this.demande(a); return b; };
-    $('shopg').replaceChildren(...Object.keys(RAYON).map(Number).sort((a, b) => RAYON[a][2] - RAYON[b][2]).filter(i => i !== 4).map(i => carte(i, vig[i], WEAPONS[i].n, RAYON[i][3], RAYON[i][2], f.g3.includes(i) ? 'À toi' : '')));
+    $('shopg').replaceChildren(...Object.keys(RAYON).map(Number).sort((a, b) => this.tarif(a) - this.tarif(b)).filter(i => i !== 4).map(i => carte(i, vig[i], WEAPONS[i].n, RAYON[i][3], this.tarif(i), f.g3.includes(i) ? 'À toi' : '')));
     $('shopx').replaceChildren(...this.extra(f, carte));
     const g = f.g3.filter(i => i !== 7); $('shopi').textContent = g.length < 2 ? 'Tu peux porter deux armes, plus le cure-dent.' : `Deux armes au maximum : la prochaine remplace ${WEAPONS[this.moins(g)].n}.`; if (foc) document.querySelector(`#shop [data-a="${foc}"]`)?.focus();
   }
@@ -85,6 +86,7 @@ export class Armurerie extends Boutique {
   constructor(m) { super(m, $('rd')); }
   kit(f, base) { if (!f.g3) { f.g3 = [...DEPART]; f.or = SOLDE.depart; f.deg = 0; } return this.porte(f, base); }
   secours() {}
+  tarif(i) { return RAYON[i][2]; }
   paye(f, n) { return f.or = Math.min((f.or || 0) + n, SOLDE.max); }
   verse(L) { const l = []; for (const [f, n] of L) if (f.g3) l.push([f.id, this.paye(f, n)]); if (l.length) this.m.send({ t: 'mo', l }); }
   permis() { return this.m.st === 'freeze'; }

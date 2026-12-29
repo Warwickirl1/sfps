@@ -74,6 +74,7 @@ export class Zoo {
       case 'fly': g.wing = 1; g.fold = 1; g.rear = .22; break;
       case 'dive': g.wing = .8; g.fold = 1; g.rear = -.35; g.mand = .8; break;
       case 'leap': g.fold = .75; g.rear = .1; g.mand = .7; break;
+      case 'glisse': g.crouch = 1.15; g.fold = .5; g.head = -.18; g.mand = .4; kq = 18; break;
       case 'stun': g.crouch = .62; g.head = Math.sin(now * 7) * .2; g.mand = .4; g.wob = 1; break;
       case 'roar': g.rear = .42; g.up = .6; g.mand = .9 + Math.sin(now * 40) * .1; g.head = .3; g.wing = n === 'cafard' ? .5 + .2 * Math.sin(now * 50) : 0; g.shiver = 1; break;
     }

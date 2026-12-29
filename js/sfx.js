@@ -17,6 +17,12 @@ export const sfx = {
     const un = () => { const s = cx.createBufferSource(), g = cx.createGain(), t = cx.currentTime, v = 10 ** (db / 20), D = b.duration; s.buffer = b; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + fondu); g.gain.setValueAtTime(v, t + D - fondu); g.gain.linearRampToValueAtTime(0, t + D); s.connect(g).connect(m); s.start(); L.push(s); if (L.length > 3) L.shift(); if (boucle) id = setTimeout(un, (D - fondu) * 1000); else s.onended = () => { h.mort = true; }; };
     h.fin = (d = 1) => { if (h.stop) return; h.stop = h.mort = true; clearTimeout(id); const t = cx.currentTime; m.gain.setValueAtTime(1, t); m.gain.linearRampToValueAtTime(0, t + d); setTimeout(() => { for (const s of L) try { s.stop(); } catch {} m.disconnect(); }, d * 1000 + 100); }; un(); return h;
   },
+  // souffle continu qui monte avec la vitesse
+  vent() {
+    if (!cx) return null; const n = cx.sampleRate * 3, b = cx.createBuffer(1, n, cx.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = l * .72 + (Math.random() * 2 - 1) * .28; d[i] = l * Math.min(1, i / 4000, (n - i) / 4000); }
+    const s = cx.createBufferSource(), f = cx.createBiquadFilter(), g = cx.createGain(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.Q.value = .7; g.gain.value = 0; s.connect(f).connect(g).connect(out); s.start();
+    return { cale(k) { const t = cx.currentTime; f.frequency.setTargetAtTime(260 + 1500 * k * k, t, .12); s.playbackRate.setTargetAtTime(.7 + .7 * k, t, .12); g.gain.setTargetAtTime(k * k * .85, t, .12); }, fin(d = 1) { g.gain.setTargetAtTime(0, cx.currentTime, d / 3); setTimeout(() => { try { s.stop(); } catch {} g.disconnect(); }, d * 1000 + 200); } };
+  },
   // bande-son d'un film : chargée quand sa mission se prépare, calée sur l'horloge de l'image
   film(n) { if (cx) films[n] ||= fetch(`assets/film/${n}.m4a`).then(r => r.arrayBuffer()).then(b => cx.decodeAudioData(b)).then(b => { films[n] = b; }).catch(() => { delete films[n]; }); },
   piste(n) {
