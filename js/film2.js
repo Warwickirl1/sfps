@@ -1,6 +1,6 @@
 // Les films des missions 2 à 7. Même machine que film.js ; ici chaque plan est décrit par une ligne : qui est là, ce que fait la caméra, quelle lumière.
 // Une seule histoire : douze personnes élèvent les insectes sur quarante-sept sites pour que l'humanité, effrayée, accepte d'être réduite. À chaque retour, la machine garde un peu plus du bras de Morel.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { CARTE } from './world.js';
 import { R, v3, lerp, clamp, smooth, damp } from './core.js'; import { moderne } from './cine.js'; import { TYPES } from './mission.js'; import { K } from './entree.js'; import { Film, FilmFin, Acteur } from './film.js'; import { Soldier } from './actors.js'; import { COUPE } from './plastique.js'; import { NOIR } from './world.js'; import { DECORS, jette } from './complot.js'; import { vivant } from './heros.js';
 const $ = i => document.getElementById(i), Y = v3(0, 1, 0), Q = () => new THREE.Quaternion(), LUNE = new THREE.Color(.40, .55, 1), NUIT = new THREE.Color(.0016, .0024, .0042);
 const vers = (a, b) => Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), mix = (a, b, q) => a.map((x, i) => lerp(x, b[i], q)), T_ = (n, o) => ({ ...TYPES[n], ...o });
@@ -33,6 +33,8 @@ const troupe = (L, o = {}) => (f, w) => { const n = f.n, N = o.n ?? 14; for (let
 
 // ---------- plaques d'identité ----------
 let GP = null; const plaqueT = n => { const c = document.createElement('canvas'); c.width = 256; c.height = 148; const x = c.getContext('2d'); x.fillStyle = '#8f9498'; x.fillRect(0, 0, 256, 148); for (let i = 0; i < 260; i++) { x.strokeStyle = `rgba(${i % 2 ? '255,255,255' : '20,24,28'},${.03 + .05 * Math.abs(Math.sin(i * 3.1))})`; x.beginPath(); const a = Math.sin(i * 91.7) * 128 + 128, b = Math.sin(i * 47.3) * 74 + 74; x.moveTo(a, b); x.lineTo(a + 40 * Math.sin(i * 5.1), b + 9 * Math.cos(i * 3.3)); x.stroke(); } x.textAlign = 'center'; const e = (t, y, s) => { x.font = `700 ${s}px sans-serif`; x.fillStyle = 'rgba(255,255,255,.45)'; x.fillText(t, 129, y + 2); x.fillStyle = '#1a1d20'; x.fillText(t, 128, y); }; e(n, 74, 42); e('SECTION 9   ÉQUIPE 2', 108, 17); x.fillStyle = '#101214'; x.beginPath(); x.arc(24, 24, 9, 0, 7); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+// hauteur du sol tel qu'on le voit, sur toute la largeur des plaques : le sol dessiné peut dépasser celui des collisions
+const visible = (g, o) => { const R = new THREE.Raycaster(); let y = null; for (const [a, b] of [[0, 0], [.7, 0], [-.7, 0], [0, .7], [0, -.7]]) { R.set(v3(o.x + a, o.y + .45, o.z + b), v3(0, -1, 0)); R.far = .8; const h = R.intersectObject(g.world.group, true).find(h => h.object.visible && h.object.isMesh && h.face); if (h && (y === null || h.point.y > y)) y = h.point.y; } return y; };
 function plaques(l) { GP ||= new THREE.BoxGeometry(1, .035, .58); const g = new THREE.Group(); ['KESSLER', 'ARNAUD', 'WEISS', 'DIALLO'].forEach((n, i) => { const c = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, metalness: .9, roughness: .38 }), q = new THREE.Mesh(GP, [c, c, new THREE.MeshStandardMaterial({ map: plaqueT(n), metalness: .55, roughness: .42 }), c, c, c]); q.scale.setScalar(l); q.position.set((i - 1.5) * l * 1.42, l * .02, 0); q.castShadow = q.receiveShadow = true; g.add(q); }); return g; }
 
 // ---------- les six films ----------
@@ -201,7 +203,7 @@ const decor = (g, o, su) => { const d = new DECORS[o](su), r = g.r; d.g.visible 
 export class Film2 extends Film {
   get dec0() { return this.dec1; }
   constructor(g, intro) {
-    super(g, intro); const S = this.S = SCENES[g.mi.key], m = this.R.morel.m; this.SP = S.plans; this.z = new Map(); this.P = v3(); this.A = v3(); this.fv = 40; this.ro = 0; this.d = this.dir; this.side = v3(-this.d.z, 0, this.d.x); this.n = this.L.length - 1; this.foy0 = g.flash.distance;
+    super(g, intro); CARTE.r = g.r; const S = this.S = SCENES[g.mi.key], m = this.R.morel.m; this.SP = S.plans; this.z = new Map(); this.P = v3(); this.A = v3(); this.fv = 40; this.ro = 0; this.d = this.dir; this.side = v3(-this.d.z, 0, this.d.x); this.n = this.L.length - 1; this.foy0 = g.flash.distance;
     if (S.bras) m.rig.hl.traverse(q => { if (q.userData.hand) plastique(q); }); if (S.bras > 1) m.p.ForeArmL.traverse(plastique); if (S.bras > 2) m.p.UpperArmL.traverse(q => { if (!q.name.startsWith('Team')) plastique(q); });
     // le bras levé, main ouverte devant soi
     this.lv = 0; const mo = this.R.morel, dirQ = (x, y, z) => Q().setFromUnitVectors(v3(0, -1, 0), v3(x, y, z).normalize()), h0 = dirQ(-.10, -.90, -.42), a0 = dirQ(.30, .42, -.86); mo.plie = r => { const k = smooth(0, 1, this.lv); if (k < .01) return; r.q[3].slerp(h0, k); r.q[5].slerp(a0, k); r.q[13].slerp(a0.clone().multiply(Q().setFromAxisAngle(Y, .5 + .12 * Math.sin((this.u || 0) * 2.6) * (this.dg || 0))), k); };
@@ -233,6 +235,12 @@ export class Film2 extends Film {
   get image() { if (this.dec) return IMAGE(this.PL.o, this.g.foy); const u = this.u, lab = this.PL?.l && u < this.D + 10.8, x = !this.PL?.l, q = smooth(this.D + 10.8, this.D + 12.9, u), n = this.n0 ? 1 : 0; return u > this.D ? { film: q, vig: lerp(.62, .42, q), halo: lerp(.13, .08, q), ray: .015, ks: lerp(1.08, 1.06, q), kc: lerp(.40, .30, q) } : { ...(lab ? { ech: K, haze: .011, avant: this.dec0.sol.avant } : {}), film: 0, vig: .62, halo: n ? .22 : .13, ray: this.ray || .015, ks: n ? .8 : x ? .92 : 1.08, kc: x ? .52 : .40 }; }
   nomme(q) { return q.q !== 'vasseur' || !!this.SP[this.nomP.findLast(n => q.t >= this.C[n] - .3)]?.l; }
   // ---------- image par image ----------
+  // répétition : chaque plan est dessiné une fois pendant le noir du début, le son arrêté. Images, matières et ombres sont déjà prêtes quand la caméra y arrive
+  prepare() {
+    if (this.pret1) return; super.prepare(); const g = this.g, bs = this.bs, f = g.foy, t0 = performance.now(); this.bs = null; const nf = []; this.i.r.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; nf.push(o); } });
+    try { for (const n of [...this.nomP].reverse()) { this.tick(.001, this.C[n] + Math.min(.6, (this.SP[n].titre ? .5 : 1)) - this.D); this.cam(g.cam); const Z = g.mi.zoo; Z.nuit = 0; Z.begin(); this.betes(Z, .001); Z.end(); g.scene.updateMatrixWorld(); g.image(); } } catch (e) { this.rep_err = e; }
+    for (const o of nf) o.frustumCulled = true; this.bs = bs; this.pl0 = this.qd = this.sa = undefined; this.st.style.opacity = this.da.style.opacity = this.ti.style.opacity = 0; g.foy = f; this.vus = []; this.rep_ms = Math.round(performance.now() - t0);
+  }
   tick(dt, t) {
     this.prepare(); const u = this.u = t + this.D, C = this.C, L = this.nomP, i = Math.max(L.findLastIndex(n => u >= C[n]), 0), pl = L[i], a = C[pl], b = L[i + 1] ? C[L[i + 1]] : this.D, I = this.i, g = this.g, w = this.w = u - a, P0 = this.SP[pl], P = this.PL = P0.titre && w > 1 ? this.SP[L[i + 1]] : P0, lab = !!P.l; this.dt = dt; this.k = clamp(w / (b - a), 0, 1); this.plan = i; this.nom = pl; this.neuf = this.pl0 !== P; this.pl0 = P; if (lab !== this.lab0) for (const w of g.mi.zoo.ver?.L.values() ?? []) w.m.visible = w.h.visible = false; this.lab0 = lab;
     const dc = this.dec = P.o ? this.DC[P.cl] : null; for (const k in this.DC) this.DC[k].g.visible = this.DC[k] === dc; this.rep = dc ? dc.g : null; if (dc) dc.tick(u, P === P0 ? w : 0, P === P0 ? this.k : 0, P.v); this.air(lab, dc);
@@ -277,7 +285,7 @@ export class Film2 extends Film {
     const P = this.PL, u = this.u; this.ro = 0; this.fv = 40; this.ray = .016; this.CI = null; const f = this.SP[this.nom]; if (f.c) f.c(this, this.k, this.w); else if (P?.c) P.c(this, 0, 0); else if (!P?.l && !P?.o) { this.A.copy(this.sur(1)); this.P.copy(this.A).add(v3(3, 2, 3)); }
     this.g.foy = this.P.distanceTo(this.A); c.position.copy(this.P); c.up.copy(Y); c.lookAt(this.A); if (this.ro) c.rotateZ(this.ro); if (Math.abs(c.fov - this.fv) > .01) { c.fov = this.fv; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
-  remove() { this.sombre(null); if (this.fl) { this.g.flash.intensity = 0; this.g.flash.distance = this.foy0; } for (const m of [...this.K4 || [], ...this.K5 || []]) m.remove(); for (const k in this.DC) jette(this.DC[k]); this.tb?.removeFromParent(); super.remove(); }
+  remove() { CARTE.r = null; this.sombre(null); if (this.fl) { this.g.flash.intensity = 0; this.g.flash.distance = this.foy0; } for (const m of [...this.K4 || [], ...this.K5 || []]) m.remove(); for (const k in this.DC) jette(this.DC[k]); this.tb?.removeFromParent(); super.remove(); }
 }
 const REINE1 = T_('reine', { c: 0xb09078 }), REINE2 = T_('imperatrice');
 
@@ -288,7 +296,7 @@ const FINS = {
   // le grand mâle, mort, et les marques sur sa carapace
   cafard: { g: 'genou', pres: 4.6, b: (f, x) => { f.bete(1, CAFM, f.lieu(f.libre0 * .5 + 1.9), f.dv.clone().applyAxisAngle(Y, 1.35), .35); }, r: x => [.05, -.2], c: (f, k, x) => { const q = f.L[0], s = v3(-f.dv.z, 0, f.dv.x); f.P.copy(q.p).addScaledVector(f.dv, lerp(-2.3, -1.7, k)).addScaledVector(s, lerp(1.7, 1.1, k)).add(v3(0, lerp(1.0, 1.35, k), 0)); f.A.copy(q.p).addScaledVector(f.dv, 2.0).add(v3(0, .75, 0)); f.fv = 44; } },
   // quatre plaques, posées en ligne, bien droites
-  araignee: { g: 'genou', pres: 2.4, debut: f => { const p = f.pq = plaques(.34), q = f.L[0]; const o = f.lieu(1.35); p.position.copy(o); p.position.y += (f.g.world.leve?.(o) || 0) + .02; p.rotation.y = q.y + Math.PI; f.g.scene.add(p); }, r: () => [0, -.42], c: (f, k) => { const s = v3(-f.dv.z, 0, f.dv.x), o = f.lieu(1.35), z = smooth(.35, .85, k); f.P.copy(o).addScaledVector(s, lerp(-1.1, .7, k)).addScaledVector(f.dv, lerp(.75, 1.7, z)).add(v3(0, lerp(.42, 1.15, z), 0)); f.A.copy(o).addScaledVector(f.dv, lerp(0, -.75, z)).addScaledVector(s, lerp(-.45, 0, k)).add(v3(0, lerp(.02, .38, z), 0)); f.fv = lerp(34, 44, z); } },
+  araignee: { g: 'genou', pres: 2.4, debut: f => { const p = f.pq = plaques(.34), q = f.L[0]; const o = f.lieu(1.35); p.position.copy(o); p.position.y += (f.g.world.leve?.(o) || 0) + .02; p.rotation.y = q.y + Math.PI; f.vuS = visible(f.g, o); if (f.vuS !== null) p.position.y = f.vuS + .012; f.g.scene.add(p); }, r: () => [0, -.42], c: (f, k) => { const s = v3(-f.dv.z, 0, f.dv.x), o = f.lieu(1.35), z = smooth(.35, .85, k); f.P.copy(o).addScaledVector(s, lerp(-1.1, .7, k)).addScaledVector(f.dv, lerp(.75, 1.7, z)).add(v3(0, lerp(.42, 1.15, z), 0)); f.A.copy(o).addScaledVector(f.dv, lerp(0, -.75, z)).addScaledVector(s, lerp(-.45, 0, k)).add(v3(0, lerp(.02, .38, z), 0)); f.fv = lerp(34, 44, z); } },
   // il regarde au loin : derrière lui, tout le décor
   guepes: { g: 'debout', loin: 1, haut: 1, soleil: 1, r: (x) => [.12 * Math.sin(x * .8), .10], c: (f, k) => { const q = f.L[0], s = v3(-f.dv.z, 0, f.dv.x); f.P.copy(q.p).addScaledVector(f.dv, -lerp(1.5, 3.4, smooth(0, 1, k))).addScaledVector(s, .55).add(v3(0, lerp(1.75, 2.5, k), 0)); f.A.copy(q.p).addScaledVector(f.dv, 8).add(v3(0, .9, 0)); f.fv = 48; } },
   // la terre tremble encore
@@ -314,7 +322,7 @@ export class FilmFin2 extends FilmFin {
     const D = this.F.dit.filter(q => q.fin); this.DC = (S.dec || []).map(o => { const d = decor(g, o.o, o.su); g.im ? g.im.avant(() => g.r.compile(d.g, g.cam, g.scene)) : g.r.compile(d.g, g.cam, g.scene); return { ...o, d, t0: D[o.de].t - o.av, t1: Math.min(D[o.a].t + D[o.a].d + o.ap, this.av0) }; });
   }
   // on quitte la mission le temps d'un plan, puis on y revient
-  ailleurs(c) { const g = this.g, W = g.world.group; if (c === this.cu) return; if (!this.cu && c) this.av1 = { bg: g.scene.background, v: [...g.fighters.values()].map(f => [f.model?.g, f.model?.g.visible]) }; if (this.cu) this.cu.d.g.visible = false; this.cu = c; W.visible = !c; if (c) { c.d.g.visible = true; g.scene.background = null; } else { g.scene.background = this.av1.bg; for (const [o, v] of this.av1.v) if (o) o.visible = v; } }
+  ailleurs(c) { c ||= undefined; const g = this.g, W = g.world.group; if (c === this.cu) return; if (!this.cu && c) this.av1 = { bg: g.scene.background, v: [...g.fighters.values()].map(f => [f.model?.g, f.model?.g.visible]) }; if (this.cu) this.cu.d.g.visible = false; this.cu = c; W.visible = !c; if (c) { c.d.g.visible = true; g.scene.background = null; } else { g.scene.background = this.av1.bg; for (const [o, v] of this.av1.v) if (o) o.visible = v; } }
   get image() { return this.cu ? IMAGE(this.cu.o, this.g.foy) : undefined; }
   lieu(r) { const p = this.L[0].p.clone().addScaledVector(this.dv, r), h = this.g.world.ray(p.clone().add(v3(0, 1.4, 0)), v3(0, -1, 0), 3); return h ? h.p.clone() : p; }
   bete(id, T, p, d, curl = 0) { let s = this.z.get(id); if (!s) { this.z.set(id, s = { T, id, p: v3(), q: Q(), v: v3(), st: 'walk', stT: 0, k: 1, dead: true, curl, ph: (id * .37) % 1 }); const h = this.g.world.ray(p.clone().add(v3(0, 1.2, 0)), v3(0, -1, 0), 3), n = h?.n || Y, z = d.clone().negate().addScaledVector(n, d.dot(n)).normalize(), x = n.clone().cross(z).normalize(); s.q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n, z)); s.p.copy(h ? h.p : p); s.p.y -= T.sp === 'cafard' ? .55 * T.s : T.sp === 'fourmi' ? .22 * T.s : .5 * T.s; } this.vus.push(s); }
