@@ -55,8 +55,8 @@ const TEMPS = { value: 0 }, GRAIN = { value: null }, PRES = `{ float gd = length
 // imprimés, écran, émail : presque pas de grain
 // masque de pente : la poussière se dépose sur le dessus des objets, par plaques, et se voit surtout en regardant à plat ; rien sur les sols où l'on marche ni sur ce qui est mouillé
 const DEPOT = { value: new THREE.Vector4(.62, .55, .45, 0) }, SOLS = new Set(['bureau_bois', 'seyes', 'nappe', 'terreau', 'table', 'torchon', 'sol_j', 'sol_c', 'terre_j', 'ecran', 'eau_m', 'vasque', 'miroir', 'terrazzo', 'carreaux', 'bain_imp', 'atlas_bain', 'eponge', 'eponge_b', 'eponge_c']), PENTE = `
- if (uDu > 0.) { float up = inverseTransformDirection(normal, viewMatrix).y; if (up > .5) { vec3 d1 = texture2D(uGr, vGw.xz * .021).rgb, d2 = texture2D(uGr, vGw.xz * .11 + .4).rgb; float nap = smoothstep(.25, .75, .5 + (d1.b - .5) * 1.4 + (d2.b - .5) * .9), ras = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
-  float d = uDu * uDe.a * smoothstep(.55, .97, up) * mix(.35, 1., nap) * mix(.6, 1.25, ras * ras); diffuseColor.rgb = mix(diffuseColor.rgb, uDe.rgb, d); roughnessFactor = mix(roughnessFactor, .95, min(d * 2.4, 1.)); } }`;
+ if (uDu > 0.) { float up = inverseTransformDirection(normal, viewMatrix).y; if (up > .5) { vec3 d1 = texture2D(uGr, vGw.xz * .021).rgb, d2 = texture2D(uGr, vGw.xz * .11 + .4).rgb; float nat = smoothstep(.12, .2, uDe.a) /* terre et bois : plaques ; objets fabriqués : voile égal et grains fins */, gr = texture2D(uGr, vGw.xz * .83).b, nap = mix(.55 + d1.b * .3 + smoothstep(.62, .8, gr) * .9, smoothstep(.25, .75, .5 + (d1.b - .5) * 1.4 + (d2.b - .5) * .9), nat), ras = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
+  float d = uDu * uDe.a * smoothstep(.55, .97, up) * mix(.35, 1., nap) * mix(.6, 1.25, ras * ras); diffuseColor.rgb = mix(diffuseColor.rgb, uDe.rgb, d); roughnessFactor = mix(roughnessFactor, .95, min(d * mix(.8, 2.4, nat), 1.)); } }`;
 const LISSE = { bureau_imp: .22, ordi: .16, ecran: 0, bain_imp: .15, vasque: 0, terrazzo: .12, carreaux: 0, miroir: 0, atlas_bain: .45, eponge: 0, eponge_b: 0, eponge_c: 0 };
 function baked(m) {
   m.onBeforeCompile = s => {
@@ -110,7 +110,7 @@ export class World {
       o.matrixAutoUpdate = false; o.updateMatrix(); for (const q of Q.has('entier') ? [o] : morceaux(o, 14)) { q.layers.enable(FIXE); this.group.add(q); }
     }
     const b = cfg.bounds; this.b = b.r ? { r: b.r } : { x0: b.min[0], x1: b.max[0], z0: -b.max[1], z1: -b.min[1] };
-    PLANCHER.value = L.pl ?? .30; DEPOT.value.set(...(L.depot ?? [.62, .55, .45, .30])); if (Q.has('depot')) DEPOT.value.w = +Q.get('depot'); if (cfg.eau) this.eau = new Eau(this); this.seme(surf, lm, this.group);
+    PLANCHER.value = L.pl ?? .30; DEPOT.value.set(...(L.depot ?? [.62, .55, .45, .06])); if (Q.has('depot')) DEPOT.value.w = +Q.get('depot'); if (cfg.eau) this.eau = new Eau(this); this.seme(surf, lm, this.group);
     // deux collisions : les balles touchent la vraie forme (C), les joueurs marchent sur des murs verticaux et des sols plats (W)
     this.C = merge(cols); this.W = walk.length ? merge(walk) : this.C; this.bvh = this.C.bvh; this.cg = this.C.g; this.surf = this.C.surf;
     const t0 = performance.now(); this.buildNav(); tlog('NAV ms', Math.round(performance.now() - t0)); if (!vite) await this.affine(); if (cfg.secteurs) await this.suivre(cfg.spawns[0][0], true); return this;
