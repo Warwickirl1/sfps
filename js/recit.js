@@ -3,52 +3,52 @@
 export const UNITE = 'Section 9';
 export const RECIT = {
   fourmis: { quand: 'Jour 1, 8 h 40', lieu: 'Rebord de fenêtre, pot n° 3', plans: [
-    'Les colonies ont cessé de se battre entre elles. Personne ne sait pourquoi.',
-    'Elles ont appris à éviter les pièges, puis à les retourner contre nous. Trois maisons ont été évacuées cette semaine.',
-    'Le nid le plus proche est ici. Une reine y pond quatre cents œufs par jour.'], ordres: [
-    'À notre échelle, on ne tue que ce qui sort. Le nid, lui, reste hors d\'atteinte.',
-    'Aucun tissu vivant ne supporte la réduction. Le procédé remplace donc la chair par du polymère, puis réduit l\'ensemble à neuf millimètres.',
-    'Vous serez les premiers à entrer. Trouvez la reine. Revenez.'], fin: 'La reine est morte. Dans ses galeries, on a trouvé de la terre qui ne vient pas du pot.' },
+    'Onze pays ont évacué des villes entières le même jour. La raison officielle est une fuite de gaz.',
+    'Les colonies de fourmis ont cessé de se battre entre elles, partout, à la même seconde.',
+    'Le nid le plus proche est ici. Sa reine y pond quatre cents œufs par jour.'], ordres: [
+    'Le commandement refuse d\'en parler. Cette mission n\'existe donc pas.',
+    'Aucun tissu vivant ne supporte la réduction. Le procédé remplace la chair par du polymère, puis réduit l\'ensemble à neuf millimètres.',
+    'Vous serez les premiers à entrer. Trouvez la reine. Rapportez une preuve.'], fin: 'La reine est morte. Un numéro de série était gravé sous son ventre.' },
   cafard: { quand: 'Jour 4, 16 h 15', lieu: 'Cuisine, plan de travail', plans: [
-    'La maison est vide depuis deux jours. La cuisine, elle, ne l\'est pas.',
-    'Le poison n\'agit plus. Chaque génération naît plus résistante que la précédente.',
-    'Un seul mâle domine le mur entier. Les caméras l\'ont filmé une fois. La caméra n\'a pas survécu.'], ordres: [
-    'Le mur porteur est creux. S\'ils passent de l\'autre côté, on perd l\'immeuble.',
-    'Vous serez déposés sur la table. Ils viendront à vous : ils sentent la chaleur des armes.',
-    'Attendez qu\'il se montre, puis visez la tête. Le reste de sa carapace arrête nos balles.'], fin: 'Le mur est silencieux. L\'équipe a relevé des marques sur la carapace, comme si on l\'avait guidé.' },
+    'Le numéro de la reine désigne un site. Il en existe quarante-sept, sur tous les continents.',
+    'Ce sont des élevages. Le poison n\'agit plus sur ce qui en sort.',
+    'Un seul mâle domine le mur entier. Quelqu\'un l\'a voulu ainsi.'], ordres: [
+    'L\'accès de la commandante aux archives a été supprimé.',
+    'Vous serez déposés sur la table. Ils viendront à vous.',
+    'Attendez qu\'il se montre, puis visez la tête. Rapportez ce qu\'elle contient.'], fin: 'Le mâle est mort. Une antenne était greffée dans sa tête.' },
   araignee: { quand: 'Jour 6, 9 h 50', lieu: 'Bureau, premier étage', plans: [
-    'L\'équipe Deux est entrée dans cette pièce hier soir. Quatre hommes.',
-    'Leur dernier message dure six secondes. On y entend marcher, au-dessus d\'eux.',
-    'C\'est une araignée-loup. Elle ne tisse pas de toile. Elle chasse à vue.'], ordres: [
-    'Nous n\'avons plus aucun signal de l\'équipe Deux. Ne vous attendez pas à les retrouver.',
-    'La portée vient de naître. Elle attaque en groupe et saute sur plus de dix fois sa longueur.',
-    'La mère reviendra pour ses petits. C\'est là que vous l\'aurez.'], fin: 'Le nid est détruit. Quatre plaques d\'identité ont été ramenées.' },
+    'L\'équipe Deux a trouvé un émetteur dans cette pièce, hier soir. Quatre hommes.',
+    'Leur dernier message parle de soldats, de leur taille.',
+    'Le rapport officiel parle d\'une araignée.'], ordres: [
+    'Nous n\'avons plus aucun signal vivant de l\'équipe Deux.',
+    'L\'araignée existe. Elle garde l\'émetteur avec sa portée.',
+    'La mère reviendra pour ses petits. C\'est là que vous l\'aurez.'], fin: 'Quatre plaques ont été ramenées. L\'équipe Deux a été tuée par balles.' },
   guepes: { quand: 'Jour 9, 12 h 30', lieu: 'Salle à manger', plans: [
-    'Le repas a été abandonné en pleine évacuation. Deux blessés graves.',
+    'Tous les vols sont annulés, sur quatre continents.',
     'Elles ne défendent pas un nid. Elles tiennent une position.',
-    'La reine des frelons dirige l\'attaque depuis les airs. Aucun drone n\'est revenu.'], ordres: [
-    'Tant qu\'elles tiennent le ciel, aucun transport ne peut se poser plus loin.',
-    'Restez à couvert et comptez vos munitions. Elles piquent toujours au même moment : quand vous rechargez.',
-    'Abattez la reine et le couloir aérien est à nous.'], fin: 'Le couloir aérien est ouvert. On peut maintenant voir le jardin. Il a changé.' },
+    'La reine des frelons relaie le signal depuis les airs.'], ordres: [
+    'Tant qu\'elles tiennent le ciel, personne ne peut partir, ni venir voir.',
+    'Restez à couvert. Elles piquent toujours au même moment : quand vous rechargez.',
+    'Abattez la reine et le ciel est à nous.'], fin: 'Le ciel est ouvert. Au fond du jardin, une colline est éclairée de l\'intérieur.' },
   ver: { quand: 'Jour 11, 10 h 05', lieu: 'Rebord de fenêtre, pot n° 3', plans: [
-    'Retour au premier nid. Les capteurs enregistrent des secousses toutes les neuf minutes.',
-    'Les insectes remontent à la surface. Ils ne nous attaquent pas. Ils fuient.',
+    'Quarante-sept séismes ont eu lieu ce matin, à la même minute.',
+    'Aucun n\'est naturel. L\'un d\'eux est sous nos pieds.',
     'Ce qui creuse là-dessous mesure trente fois votre taille.'], ordres: [
-    'C\'est lui qui a apporté la terre étrangère. Il relie ce pot au jardin.',
+    'Le Conseil ne veut tuer personne. Il veut réduire l\'humanité entière.',
     'Il ne voit rien. Il sent vos pas. Quand la terre se soulève, bougez.',
-    'Il doit mourir ici. S\'il replonge, il recreusera ailleurs.'], fin: 'La galerie est effondrée. Elle descendait vers le jardin, sur quarante mètres.' },
+    'Il doit mourir ici, avant d\'avoir fini.'], fin: 'Sous la galerie, on a trouvé des milliers de lits. À notre taille.' },
   invasion: { quand: 'Jour 13, 18 h 30', lieu: 'Bureau, poste avancé', plans: [
-    'Elles ont compris d\'où nous venons.',
-    'Quatre espèces qui se dévorent depuis toujours avancent en ligne, côte à côte.',
+    'Le Conseil sait que nous avons vu les lits.',
+    'Quatre espèces qui se dévorent depuis toujours avancent ensemble.',
     'Chacune a son chef. Tous les quatre sont ici ce soir.'], ordres: [
-    'Le laboratoire est derrière cette pièce. Il n\'y a pas de position de repli.',
-    'Pas de renfort avant l\'aube. Vous êtes tout ce qui reste de la section.',
-    'Tenez dix vagues. Si la ligne cède, on détruit la machine, et vous restez à cette taille.'], fin: 'La ligne a tenu. Avant de mourir, elles se sont toutes tournées vers le jardin.' },
+    'Les journaux n\'ont pas répondu à nos preuves.',
+    'Il faut une heure pour copier les fichiers du Conseil. Il n\'y a pas de position de repli.',
+    'Tenez dix vagues. Personne ne passe cette porte.'], fin: 'La ligne a tenu. Nous avons les noms, les sites et la date : demain, à l\'aube.' },
   jardin: { quand: 'Jour 14, 19 h 20', lieu: 'Fond du jardin', plans: [
-    'Trois nuits sans un bruit. Plus un oiseau, plus un chat.',
-    'Tout vient d\'ici : les ordres, la terre, les œufs. Elles sont des milliers.',
-    'Une impératrice. Il n\'en existait pas, avant.'], ordres: [
-    'Cent vingt mètres à vol d\'oiseau. Pour vous, une vingtaine de kilomètres, de nuit, à pied.',
-    'La radio ne passera pas l\'herbe haute. Économisez vos lampes. Ne laissez personne derrière.',
-    'On ne vous demande pas de tenir. On vous demande d\'y aller.'], fin: 'L\'impératrice est morte à 5 h 52. Au lever du jour, un oiseau a chanté.' }
+    'Sur tous les écrans du monde, le Conseil promet un abri.',
+    'À l\'aube, quarante-sept machines s\'ouvriront.',
+    'Un seul signal commande tout. L\'impératrice le porte.'], ordres: [
+    'Si elle meurt, tout s\'arrête, partout.',
+    'Le Conseil coupera alors le courant. Personne ne pourra vous rendre votre taille.',
+    'On ne vous en donne pas l\'ordre. On vous demande d\'y aller.'], fin: 'L\'impératrice est morte à 5 h 52. Les preuves sont sur tous les écrans du monde.' }
 };

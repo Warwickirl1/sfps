@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { v3, lerp, clamp, smooth, damp } from './core.js'; import { Prologue, Epilogue, moderne } from './cine.js'; import { TYPES } from './mission.js'; import { K } from './entree.js'; import { sfx } from './sfx.js'; import { FILMS } from './filmdata.js'; import { heros, herosCarte, habille, vivant } from './heros.js'; import { Decor, faisceau, poussiere } from './decor.js'; export { heros };
 const $ = i => document.getElementById(i), Y = v3(0, 1, 0), Q = () => new THREE.Quaternion(), qE = (x, y, z) => Q().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')), el = (t, c, x) => { const e = document.createElement(t); e.className = c; if (x) e.textContent = x; return e; };
-const NOM = { vasseur: 'Vasseur', morel: 'Morel', aubry: 'Aubry', kessler: 'Kessler' };
-// main tenue : léger tremblé de caméra, jamais régulier
-export const tremble = (t, a, g = 0) => v3(Math.sin(t * 1.13 + g) + .5 * Math.sin(t * 2.71 + g * 2), Math.sin(t * .97 + 2 + g) + .5 * Math.sin(t * 2.33 + g), Math.sin(t * .83 + 4 + g)).multiplyScalar(a);
+const NOM = { vasseur: 'Vasseur', morel: 'Morel', aubry: 'Aubry', kessler: 'Kessler', siege1: 'Siège 1', siege7: 'Siège 7', tokyo: 'Journal, Tokyo', saopaulo: 'Journal, São Paulo', berlin: 'Journal, Berlin', newyork: 'Journal, New York' };
+// la caméra glisse, elle ne tremble jamais
+export const tremble = () => v3();
 
 // ---------- gestes ----------
 let GE = null;
@@ -56,13 +56,13 @@ export class Film extends Prologue {
     const J = (x, z, y, o, hab) => { const m = moderne(g.my, g.scene, true); if (hab) tenue(m, ...hab); habille(m, hab); m.o.p0 = v3(x, 0, z); m.o.y0 = y; const a = new Acteur(m, o); m.g.visible = false; return a; };
     this.R = { vasseur: J(1.85, -7.75, -.95 + Math.PI, { c: 'debout', t: 0 }, ['noir', [.0055, .0075, .0125], .012, .06]), morel: J(-1.0, -6.55, -.62, { c: 'bras', t: 1 }), aubry: J(1.98, -1.72, Math.PI, { c: 'touche', t: 0 }, ['blanc', [.50, .53, .55], .035, .15]) };
     this.lu = intro.lu.S.map(l => ({ p: l.position.clone(), a: l.target.position.clone(), c: l.color.clone(), i: l.intensity, n: l.angle })); intro.bouts?.();
-    const fa = intro.r.userData.fais || [], mf = faisceau([.50, .70, .86], .16); for (const f of fa) f.material = mf; this.dec = new Decor(intro.r, [...fa, this.holo].filter(Boolean));
+    const fa = intro.r.userData.fais || [], mf = faisceau([.50, .70, .86], .16); for (const f of fa) f.material = mf; this.dec1 = new Decor(intro.r, [...fa, this.holo].filter(Boolean));
     // poussières en suspension aussi dans les plans d'insectes, autour de ce que regarde la caméra
     this.pou = poussiere(); this.pou.scale.setScalar(.55); g.scene.add(this.pou);
   }
   troupe() { return []; } musique() { return null; }
   // couleurs réglées pour le film, sans l'effet pellicule du jeu ; il revient en douceur pendant le vol
-  get image() { const u = this.u, x = u < this.C.salle || u > this.D + 10.8, q = smooth(this.D + 10.8, this.D + 12.9, u); return { ...(x ? {} : { ech: K, haze: .011, avant: this.dec.sol.avant }), film: q, vig: lerp(.62, .42, q), halo: lerp(.13, .08, q), ray: this.ray || .015, ks: lerp(x ? .92 : 1.08, 1.06, q), kc: lerp(x ? .52 : .40, .30, q) }; }
+  get image() { const u = this.u, x = u < this.C.salle || u > this.D + 10.8, q = smooth(this.D + 10.8, this.D + 12.9, u); return { ...(x ? {} : { ech: K, haze: .011, avant: this.dec1.sol.avant }), film: q, vig: lerp(.62, .42, q), halo: lerp(.13, .08, q), ray: this.ray || .015, ks: lerp(x ? .92 : 1.08, 1.06, q), kc: lerp(x ? .52 : .40, .30, q) }; }
   // les projecteurs suivent le plan : p, a en repère de la salle
   projo(i, p, a, c, k, n) { const l = this.i.lu.S[i], o = this.lu[i]; l.position.set(...(p || o.p.toArray())); l.target.position.set(...(a || o.a.toArray())); c ? l.color.set(...c) : l.color.copy(o.c); l.intensity = l.userData.i = k ?? o.i; l.angle = n ?? o.n; l.target.updateMatrixWorld(); }
   lumieres(pl) {
@@ -70,7 +70,7 @@ export class Film extends Prologue {
     if (pl === 'vasseur' || pl === 'neuf' || pl === 'ordre') gros('vasseur', [1, .92, .82], [.4, .72, 1], -1); else if (pl === 'morel' || pl === 'retour' || pl === 'va') gros('morel', [.78, .9, 1], [1, .74, .46], 1); else if (pl === 'aubry' || pl === 'silence') gros('aubry', [.62, .86, 1], [1, .8, .58], 1);
   }
   tick(dt, t) {
-    this.prepare(); const u = this.u = t + this.D, C = this.C, L = this.nomP, i = Math.max(L.findLastIndex(n => u >= C[n]), 0), pl = L[i], a = C[pl], rep = pl === 'titre' && u > a + 1, b = L[i + 1] ? C[L[i + 1]] : this.D, I = this.i, lab = u >= C.salle || rep, d = this.dir, g = this.g, W = g.world, n = this.L.length - 1, side = v3(-d.z, 0, d.x); this.k = (u - a) / (b - a); this.w = u - a; this.plan = i; this.nom = rep ? 'salle' : pl; /* le laboratoire se prépare derrière l'écran noir du titre : aucun à-coup à son arrivée */ I.brume(lab); I.r.visible = lab; { const h = this.g.r.domElement.height, p = this.pou; if (lab) this.dec.tick(u, h); p.visible = !lab && u < this.D; if (p.visible) { p.material.uniforms.t.value = u; p.material.uniforms.h.value = h * .55; const c = this.g.cam, d = c.getWorldDirection(this.dv ||= v3()).multiplyScalar(this.g.foy || 2); p.position.copy(c.position).add(d); p.position.set(Math.round(p.position.x / 3) * 3, Math.round((p.position.y - .8) / 2) * 2, Math.round(p.position.z / 3) * 3).add(v3(-.3, 0, 3)); } } this.vus = []; this.bs?.cale(u);
+    this.prepare(); const u = this.u = t + this.D, C = this.C, L = this.nomP, i = Math.max(L.findLastIndex(n => u >= C[n]), 0), pl = L[i], a = C[pl], rep = pl === 'titre' && u > a + 1, b = L[i + 1] ? C[L[i + 1]] : this.D, I = this.i, lab = u >= C.salle || rep, d = this.dir, g = this.g, W = g.world, n = this.L.length - 1, side = v3(-d.z, 0, d.x); this.k = (u - a) / (b - a); this.w = u - a; this.plan = i; this.nom = rep ? 'salle' : pl; /* le laboratoire se prépare derrière l'écran noir du titre : aucun à-coup à son arrivée */ I.brume(lab); I.r.visible = lab; { const h = this.g.r.domElement.height, p = this.pou; if (lab) this.dec1.tick(u, h); p.visible = !lab && u < this.D; if (p.visible) { p.material.uniforms.t.value = u; p.material.uniforms.h.value = h * .55; const c = this.g.cam, d = c.getWorldDirection(this.dv ||= v3()).multiplyScalar(this.g.foy || 2); p.position.copy(c.position).add(d); p.position.set(Math.round(p.position.x / 3) * 3, Math.round((p.position.y - .8) / 2) * 2, Math.round(p.position.z / 3) * 3).add(v3(-.3, 0, 3)); } } this.vus = []; this.bs?.cale(u);
     this.textes(u); const dur = pl === 'eclaireuse' ? 2.4 : pl === 'titre' || pl === 'face' || pl === 'colonne' ? 0 : pl === 'salle' ? 1.2 : 0; this.noir.style.opacity = pl === 'titre' ? 1 : Math.max(dur ? 1 - smooth(a + (pl === 'eclaireuse' ? .5 : 0), a + dur, u) : 0, pl === 'marche' ? smooth(b - .35, b - .02, u) : 0);
     this.ti.style.opacity = pl === 'titre' ? smooth(a + .35, a + .5, u) * (1 - smooth(b - .8, b - .1, u)) : 0; const sa = pl === 'salle'; if (this.sa !== sa) { this.sa = sa; this.da.firstChild.textContent = sa ? 'Section 9' : this.h.quand; this.da.lastChild.textContent = sa ? 'Laboratoire, salle de réduction' : this.h.lieu; } this.da.style.opacity = pl === 'eclaireuse' ? smooth(2.2, 3.2, u) * (1 - smooth(b - .8, b - .1, u)) : sa ? smooth(a + 1, a + 1.8, u) * (1 - smooth(b - .8, b - .1, u)) : 0;
     const pose = (s, p, dir, st, v, up) => { const h = W.ray(p.clone().add(v3(0, 1.1, 0)), v3(0, -1, 0), 2.6); s.p.copy(h ? h.p : p); s.v.copy(dir).multiplyScalar(v); this.face(s, dir, up ? Y : h ? h.n : Y); if (s.st !== st) { s.st = st; s.stT = 0; } s.stT += dt; this.vus.push(s); };
@@ -110,7 +110,7 @@ export class Film extends Prologue {
     if (pl === 'eclaireuse') { const e = this.e1.p; A.copy(e).add(v3(0, .34, 0)).addScaledVector(d, .35); P.copy(this.sur(n * .46)).addScaledVector(d, lerp(1.9, 1.35, k)).addScaledVector(side, lerp(1.25, .75, k)).add(v3(0, lerp(.30, .42, k), 0)); libre(.7); fv = 34; }
     else if (pl === 'face') { const m = this.sur(n * .48); A.copy(m).add(v3(0, .36, 0)); P.copy(m).addScaledVector(side, lerp(2.45, 2.05, k)).add(v3(0, .46, 0)).addScaledVector(d, lerp(-.25, .1, k)); libre(1.1); this.cf = P.clone(); fv = 36; }
     else if (pl === 'colonne') { const e = this.sur(n - .4); P.copy(e).addScaledVector(side, lerp(1.7, .5, k)).add(v3(0, lerp(.35, 1.15, smooth(0, 1, k)), 0)); A.copy(this.sur(n * .45)).add(v3(0, lerp(.55, .2, k), 0)); libre(.8); fv = 44; ro = -.02; }
-    else if (pl === 'reine') { const h = this.B.T.hl, m = this.sur(n * .42), z = smooth(0, 1, k); A.copy(m).add(v3(0, h * lerp(.42, .86, z), 0)); P.copy(m).addScaledVector(d.clone().applyAxisAngle(Y, lerp(.62, .30, z)), h * lerp(2.5, 2.3, z) + 1.8).add(v3(0, lerp(.5, .32, z), 0)); libre(2); const s = .06 * smooth(.0, .3, w - (this.F.cri ?? 3.6)) * (1 - smooth(1, 2.2, w - (this.F.cri ?? 3.6))); T.set(Math.sin(u * 61), Math.sin(u * 53), 0).multiplyScalar(s); const mo = smooth(-.6, .5, w - (this.F.cri ?? 3.6)); fv = 46 + 7 * mo; A.y += h * .22 * mo; ro = .03 * z; }
+    else if (pl === 'reine') { const h = this.B.T.hl, m = this.sur(n * .42), z = smooth(0, 1, k); A.copy(m).add(v3(0, h * lerp(.42, .86, z), 0)); P.copy(m).addScaledVector(d.clone().applyAxisAngle(Y, lerp(.62, .30, z)), h * lerp(2.5, 2.3, z) + 1.8).add(v3(0, lerp(.5, .32, z), 0)); libre(2); const s = .06 * smooth(.0, .3, w - (this.F.cri ?? 3.6)) * (1 - smooth(1, 2.2, w - (this.F.cri ?? 3.6))); const mo = smooth(-.6, .5, w - (this.F.cri ?? 3.6)); fv = 46 + 7 * mo; A.y += h * .22 * mo; ro = .03 * z; }
     else if (pl === 'salle') { const z = smooth(0, 1, k); loc(mix([3.9, 3.4, -1.9], [2.6, 2.0, -3.4], z), mix([.2, 1.0, -8.2], [.35, 1.25, -7.9], z)); fv = 42; }
     else if (pl === 'vasseur') { gros('vasseur', lerp(1.95, 1.65, k), -.12, 1.56, .26); fv = 31; }
     else if (pl === 'morel') { gros('morel', lerp(1.75, 1.6, k), .48, 1.50, -.18); fv = 30; }
@@ -123,7 +123,7 @@ export class Film extends Prologue {
     else { const z = -5.75 + Math.max(w - .55, 0) * 1.05; loc(mix([-1.7, .45, -1.6], [-1.5, .62, -.6], k), [.35, 1.2, Math.min(z + .2, -1.6)]); fv = 42; }
     P.add(tremble(u, pl === 'reine' ? .012 : this.sa || u > this.C.salle ? .006 * K : .008, pl.length)).add(T.multiplyScalar(u > this.C.salle ? K : 1)); this.g.foy = P.distanceTo(A); c.position.copy(P); c.up.copy(Y); c.lookAt(A); c.rotateZ(ro); if (Math.abs(c.fov - fv) > .01) { c.fov = fv; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
-  remove() { this.dec.remove(); this.pou.geometry.dispose(); this.pou.material.dispose(); this.pou.removeFromParent(); for (let i = 0; i < 4; i++) this.projo(i); for (const w in this.R) this.R[w].m.remove(); this.bs?.fin(this.u > this.D + 12 ? 1.5 : .5); $('intro').classList.remove('parle'); super.remove(); }
+  remove() { this.dec1.remove(); this.pou.geometry.dispose(); this.pou.material.dispose(); this.pou.removeFromParent(); for (let i = 0; i < 4; i++) this.projo(i); for (const w in this.R) this.R[w].m.remove(); this.bs?.fin(this.u > this.D + 12 ? 1.5 : .5); $('intro').classList.remove('parle'); super.remove(); }
 }
 
 // ---------- fin de mission : quelqu'un touche la terre, puis l'hélicoptère ----------

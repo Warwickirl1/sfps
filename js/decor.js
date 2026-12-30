@@ -1,5 +1,5 @@
 // Le laboratoire des films : sol qui reflète, baies de serveurs, établis, grand écran, câbles, poussière dans la lumière. Tout est calculé, rien à télécharger.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { planisphere } from './complot.js';
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z), alea = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 // plusieurs formes en une seule, avec leur couleur
 function fond(L) {
@@ -17,14 +17,8 @@ function facade(lum) {
       y += e; }
   });
 }
-// grand mur d'images : plan du terrain, courbes et compteurs
-const mur = () => toile(1536, 640, (x, w, h) => {
-  const r = alea(41); x.fillStyle = '#02090e'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(70,160,195,.16)'; for (let i = 0; i < w; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); } for (let i = 0; i < h; i += 32) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
-  for (let k = 0; k < 13; k++) { x.strokeStyle = `rgba(95,205,240,${.16 + .05 * (k % 3)})`; x.lineWidth = k % 4 ? 1.5 : 3; x.beginPath(); for (let a = 0; a <= 6.30; a += .05) { const q = 26 + k * 21 + 15 * Math.sin(a * 3 + k * .35) + 11 * Math.sin(a * 5 - k * .2), X = 520 + Math.cos(a) * q * 1.6, Y = 320 + Math.sin(a) * q; a ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); }
-  for (let i = 0; i < 42; i++) { x.fillStyle = r() < .3 ? '#ff7a3c' : '#8fe8ff'; const X = 220 + r() * 620, Y = 80 + r() * 480; x.fillRect(X, Y, 5, 5); } x.strokeStyle = '#ff9a4a'; x.lineWidth = 3; x.beginPath(); x.arc(610, 270, 46, 0, 7); x.moveTo(545, 270); x.lineTo(675, 270); x.moveTo(610, 205); x.lineTo(610, 335); x.stroke();
-  for (let q = 0; q < 3; q++) { const Y = 40 + q * 196; x.fillStyle = 'rgba(40,120,150,.20)'; x.fillRect(1010, Y, 480, 172); x.strokeStyle = q === 1 ? '#ffb45a' : '#7fdcf5'; x.lineWidth = 3; x.beginPath(); let y = 90; for (let i = 0; i < 470; i += 6) { y += (r() - .5) * 26 + (90 - y) * .08; i ? x.lineTo(1015 + i, Y + y) : x.moveTo(1015, Y + y); } x.stroke(); for (let i = 0; i < 22; i++) { x.fillStyle = 'rgba(127,220,245,.5)'; const e = 8 + r() * 34; x.fillRect(1020 + i * 21, Y + 166 - e, 12, e); } }
-  for (let i = 0; i < 18; i++) { x.fillStyle = 'rgba(143,232,255,.55)'; x.fillRect(36, 60 + i * 28, 40 + r() * 110, 7); }
-});
+// grand mur d'images : la carte du monde et ses quarante-sept sites
+const mur = () => toile(1536, 640, (x, w, h) => planisphere(x, w, h, { ec: 1.25 }));
 export const faisceau = (col, dens) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, uniforms: { c: { value: new THREE.Color(...col) }, k: { value: dens }, t: { value: 0 } },
   vertexShader: 'varying vec2 q;varying vec3 n,v,p;void main(){q=uv;p=position;vec4 m=modelViewMatrix*vec4(position,1.);v=-normalize(m.xyz);n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*m;}',

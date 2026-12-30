@@ -36,7 +36,7 @@ export const TYPES = {
 };
 const ZONES = ['Le campement', 'La forêt d\'herbe', 'Le ruisseau', 'Le potager', 'La fourmilière'];
 export const MISSIONS = {
-  fourmis: { n: 'Premier contact', ar: 'pot', d: 'Entrer dans le nid et abattre la reine. Huit vagues.', waves: [
+  fourmis: { n: 'Premier contact', ar: 'pot', d: 'Onze pays évacués le même jour. Trouver la reine, rapporter une preuve. Huit vagues.', waves: [
     { o: { ouvriere: 16 }, t: 'Les éclaireuses' },
     { o: { ouvriere: 18, cracheuse: 5 }, t: 'Tirs d\'acide' },
     { o: { ouvriere: 20, soldat: 5 }, t: 'Les soldats' },
@@ -46,7 +46,7 @@ export const MISSIONS = {
     { o: { ouvriere: 30, cracheuse: 8, soldat: 8 }, t: 'La colonie entière' },
     { boss: ['reine'], o: { ouvriere: 10, soldat: 3 }, t: 'La reine' }
   ] },
-  cafard: { n: 'Derrière les murs', ar: 'cuisine', d: 'Contenir l\'infestation avant qu\'elle passe le mur. Six vagues.', waves: [
+  cafard: { n: 'Derrière les murs', ar: 'cuisine', d: 'Un élevage parmi quarante-sept. Abattre le mâle. Six vagues.', waves: [
     { o: { nymphe: 14 }, t: 'Les nymphes' },
     { o: { nymphe: 20, ouvriere: 9 }, t: 'Mouvement dans les murs' },
     { o: { ouvriere: 22, cracheuse: 6 }, t: 'Les fourmis suivent' },
@@ -54,7 +54,7 @@ export const MISSIONS = {
     { o: { nymphe: 22, soldat: 6 }, t: 'L\'avant-garde' },
     { boss: ['cafard'], o: { nymphe: 7 }, t: 'Le mâle dominant' }
   ] },
-  araignee: { n: 'Silence radio', ar: 'bureau', d: 'L\'équipe Deux ne répond plus. Six vagues.', waves: [
+  araignee: { n: 'Silence radio', ar: 'bureau', d: 'L\'équipe Deux a trouvé un émetteur. Elle ne répond plus. Six vagues.', waves: [
     { o: { araigneau: 13 }, t: 'La portée' },
     { o: { araigneau: 18, ouvriere: 8 }, t: 'Elles sautent' },
     { o: { araigneau: 16, cracheuse: 7 }, t: 'Encerclés' },
@@ -62,7 +62,7 @@ export const MISSIONS = {
     { o: { araigneau: 20, nymphe: 14 }, t: 'Aucune issue' },
     { boss: ['araignee'], o: { araigneau: 7 }, t: 'La mère' }
   ] },
-  guepes: { n: 'Supériorité aérienne', ar: 'assiette', d: 'Reprendre le couloir aérien. Six vagues.', waves: [
+  guepes: { n: 'Supériorité aérienne', ar: 'assiette', d: 'Plus aucun avion ne vole. Rouvrir le ciel. Six vagues.', waves: [
     { o: { guepe: 9 }, t: 'Les éclaireuses' },
     { o: { guepe: 11, nymphe: 9 }, t: 'Air et sol' },
     { o: { guepe: 18 }, t: 'L\'essaim' },
@@ -70,7 +70,7 @@ export const MISSIONS = {
     { o: { guepe: 26 }, t: 'Attaque générale' },
     { boss: ['frelon'], o: { guepe: 6 }, t: 'La reine' }
   ] },
-  ver: { n: 'Sous la surface', ar: 'pot', d: 'Quelque chose creuse sous le premier nid. Sept vagues.', waves: [
+  ver: { n: 'Sous la surface', ar: 'pot', d: 'Quarante-sept séismes, à la même minute. L\'un est sous nos pieds. Sept vagues.', waves: [
     { o: { ouvriere: 14, nymphe: 5 }, t: 'Premières secousses' },
     { o: { nymphe: 20 }, t: 'Elles remontent' },
     { o: { ouvriere: 18, cracheuse: 7 }, t: 'L\'entrée des galeries' },
@@ -79,7 +79,7 @@ export const MISSIONS = {
     { o: { ouvriere: 22, nymphe: 14, araigneau: 8 }, t: 'Elles fuient' },
     { boss: ['ver'], o: { ouvriere: 8 }, t: 'Contact sous nos pieds' }
   ] },
-  invasion: { n: 'Dernière ligne', ar: 'bureau', d: 'Tenir devant le laboratoire. Dix vagues, quatre chefs.', waves: [
+  invasion: { n: 'Dernière ligne', ar: 'bureau', d: 'Tenir une heure, le temps de copier leurs fichiers. Dix vagues, quatre chefs.', waves: [
     { o: { ouvriere: 16, araigneau: 7 }, t: 'Première ligne' },
     { o: { nymphe: 15, guepe: 8 }, t: 'Sur tous les côtés' },
     { o: { cracheuse: 9, ouvriere: 18 }, t: 'Sous l\'acide' },
