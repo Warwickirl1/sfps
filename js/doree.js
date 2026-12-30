@@ -15,10 +15,10 @@ export const AM = {
   s: ['+1 emplacement d\'arme', f => `Tu portes ${2 + (f.bo.s || 0)} armes, puis ${3 + (f.bo.s || 0)}. À remplir à la boutique.`, '<path d="M6 12h36v24H6zM24 18v12M18 24h12"/>'],
   r: ['Rechargement 50 % plus rapide', (f, m, n = 1) => { const t = WEAPONS[arme(f)].rl; return `${WEAPONS[arme(f)].n} : ${n1(t / f.rv)} s, puis ${n1(t / (f.rv + .5 * n))} s`; }, '<path d="M39 24a15 15 0 1 1-5-11M35 4v10H25"/>'],
   e: ['+1 vie', (f, m) => `Elle te relève sur place, jusqu'à la vague ${m.wv + DUREE + 1}`, '<path d="M18 6h12v12h12v12H30v12H18V30H6V18h12z"/>'],
-  j: ['Super saut', f => `Des ressorts sous les pieds : ton deuxième saut monte ${haut(f, 1)} fois plus haut`, '<path d="M14 6h20M14 42h20M15 10l18 5-18 6 18 6-18 6 18 5"/>'],
+  j: ['Super saut', f => `Des ressorts sous les pieds : ton deuxième saut monte ${haut(f, 1)} fois plus haut et te porte où tu vas`, '<path d="M14 6h20M14 42h20M15 10l18 5-18 6 18 6-18 6 18 5"/>'],
   w: ['Dash', f => `Appuie deux fois très vite sur ${touche('av')} pour foncer. Délai : ${n1(Fighter.DELAI[1])} s`, '<path d="M22 10l14 14-14 14M10 10l14 14-14 14"/><path d="M4 17h7M2 24h12M4 31h7" opacity=".45"/>']
 };
-const haut = (f, n) => Math.round((Fighter.RESSORT[Math.min(n, 4)] / Fighter.RESSORT[0]) ** 2), MAXI = 4;
+const haut = (f, n) => 1 + 2 * n, MAXI = 4;   // niveau maximal du dash ; le saut n'en a pas
 // améliorer ce qu'on a déjà, carte « a » + lettre : un pourcentage compte double, le saut et le dash montent d'un niveau, la vie en réserve dure plus longtemps
 const PLUS = {
   v: 'Vitesse améliorée', d: 'Dégâts améliorés', h: 'Vie améliorée', c: 'Chargeur amélioré', r: 'Rechargement amélioré',
@@ -66,7 +66,7 @@ export class Dorees {
   tire(f) {
     const b = f.bo, bot = f.kind === 'bot', L = Object.keys(AM).filter(k => k === 's' ? 2 + (b.s || 0) < ARMES : k !== 'j' && k !== 'w' || !bot && !b[k]), c = [];
     // une carte d'amélioration au plus ; le saut et le dash, qui ne reviennent pas autrement, ont trois fois plus de chances d'être choisis
-    const P = Object.keys(PLUS).flatMap(k => k === 'e' ? f.vies.length ? [k] : [] : k === 'j' || k === 'w' ? b[k] && b[k] < MAXI ? [k, k, k] : [] : b[k] ? [k] : []); if (P.length) L.push('a');
+    const P = Object.keys(PLUS).flatMap(k => k === 'e' ? f.vies.length ? [k] : [] : k === 'j' || k === 'w' ? b[k] && (k === 'j' || b[k] < MAXI) ? [k, k, k] : [] : b[k] ? [k] : []); if (P.length) L.push('a');
     while (c.length < 3) { const k = L.splice(Math.floor(rnd(L.length)), 1)[0]; if (k !== 'a') { c.push(k); continue; } const Q = P.filter(x => !c.includes(x)); if (!Q.length) continue; const x = pick(Q), i = L.indexOf(x); if (i >= 0) L.splice(i, 1); c.push('a' + x); }
     return c;
   }
@@ -131,7 +131,7 @@ class Ressorts {
     for (const f of g.fighters.values()) {
       if (!f.alive || !f.bo.j && !f.bo.w) { this.e.delete(f.id); continue; } let q = this.e.get(f.id); if (!q) this.e.set(f.id, q = { l: .03, v: 0, vy: 0, da: false }); const moi = f === g.my, son = (s, a, b) => moi ? sfx.play(s, a, .04) : sfx.at(s, f.vis, b, 5);
       if (f.dash > 0) { if (!q.da) { son('elan', -8, -2); g.fx.ring(f.vis, 1.6); } V.set(f.vis.x, f.vis.y + .8, f.vis.z); if (!moi) g.fx.b.emit(3, V, UP, TRAIT); if (f.grounded) g.fx.skid(f.vis); } q.da = f.dash > 0; if (!f.bo.j) continue;
-      if (f.v.y > 10 && q.vy <= 10) { q.v = 13; q.vu = 1; son('ressort', -8, -2); g.fx.ring(f.vis, 2.2); for (let i = 0; i < 4; i++) g.fx.skid(f.vis); } q.vy = f.v.y; q.vu = Math.max((q.vu || 0) - dt, 0);
+      if (f.v.y > 8 && q.vy <= 8) { q.v = 13; q.vu = 1; son('ressort', -8, -2); g.fx.ring(f.vis, 2.2); for (let i = 0; i < 4; i++) g.fx.skid(f.vis); } q.vy = f.v.y; q.vu = Math.max((q.vu || 0) - dt, 0);
       // longueur du ressort : lui-même un ressort amorti
       const but = f.grounded ? .03 : .3, h = Math.min(dt, .03); q.v += ((but - q.l) * 260 - q.v * 11) * h; q.l = clamp(q.l + q.v * h, .025, .8); if (f.grounded) q.l = Math.min(q.l, .05);
       const M = f.model; if (!M?.p) continue; if (moi && !q.vu) continue;

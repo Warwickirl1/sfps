@@ -194,8 +194,13 @@ class Game {
   eclate(f, p) { if (this.isHost) this.souffle(f, p); else this.net.to(0, { t: 'gb', p: arr(p) }); }
   souffle(f, p) {
     if (this.phase !== 'play' || !(this.gg ? LADDER : f.kit.g).includes(13) || p.distanceTo(f.p) > 130) return; const B = WEAPONS[13].boum; if (f.kind === 'remote') { const now = performance.now(), gap = 60000 / WEAPONS[13].rpm; f.gok = Math.min((f.gok ?? 4000) + now - (f.gt ?? now), 4000); f.gt = now; if (f.gok < gap * .7) return; f.gok -= gap; }
-    this.send({ t: 'gb', id: f.id, p: arr(p) }); if (this.mi) { this.mi.souffle(f, p, B); return; }
+    this.send({ t: 'gb', id: f.id, p: arr(p) }); if (this.mi) this.mi.souffle(f, p, B); this.soi(f, p, B); if (this.mi || this.phase !== 'play') return;
     for (const v of [...this.fighters.values()]) { if (v === f || !v.alive || v.protect > 0 || f.team >= 0 && v.team === f.team) continue; const c = v3(v.p.x, v.p.y + v.eye * .55, v.p.z), l = Math.max(c.distanceTo(p) - .35, 0); if (l > B.r || !this.world.see(p.clone().add(v3(0, .15, 0)), c) && !this.world.see(p.clone().add(v3(0, .15, 0)), v.eyePos())) continue; this.degats(f, v, Math.round(B.d * (1 - .7 * l / B.r)), 'torso', c.sub(p).normalize(), 13); if (this.phase !== 'play') return; }
+  }
+  // celui qui tire trop près de lui se blesse aussi, à moitié ; sans vol de vie ni point pour personne
+  soi(f, p, B) {
+    if (!f.alive || f.protect > 0 || f.imu > performance.now() || this.mi?.dor?.abri(f)) return; const c = v3(f.p.x, f.p.y + f.eye * .55, f.p.z), l = Math.max(c.distanceTo(p) - .35, 0), q = p.clone().add(v3(0, .15, 0)); if (l > B.r || !this.world.see(q, c) && !this.world.see(q, f.eyePos())) return;
+    const a = Math.round(B.d * .5 * (1 - .7 * l / B.r)), hp = f.hp - a; this.send({ t: 'hp', id: f.id, hp: Math.max(hp, 0), by: -1, k: 'torso', a }); if (hp <= 0) this.kill(f, null, 'souffle', c.sub(p).normalize());
   }
   degats(f, v, a, k, d, w) { const hp = v.hp - a; this.steal(f, Math.min(a, v.hp) * R.STEAL + (hp <= 0 ? R.STEAL_K : 0)); this.send({ t: 'hp', id: v.id, hp: Math.max(hp, 0), by: f.id, k, a }); if (hp <= 0) this.kill(v, f, k, d, w); }
   showShot(f, e, w) {

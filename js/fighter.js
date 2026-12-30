@@ -10,8 +10,8 @@ export class Fighter {
   pv(n = 0, c = this.cl) { return Math.round(CLASSES[c].hp * (100 + 10 * ((this.bo.h || 0) + n)) / 100); }
   mag(i = this.w, n = 0) { const W = WEAPONS[i], k = (this.bo.c || 0) + n; return k && !W.melee ? Math.ceil(W.mag * (100 + 10 * k) / 100 - 1e-6) : W.mag; }
   // deuxième saut à ressorts et dash : le niveau 1 donne la capacité, les suivants l'améliorent
-  static RESSORT = [R.JUMP2, 13.87, 16.2, 18.5, 20.3]; static DELAI = [0, 10, 7, 5, 3.5];
-  get bond() { return Fighter.RESSORT[Math.min(this.bo.j || 0, 4)]; }
+  static DELAI = [0, 10, 7, 5, 3.5];
+  get bond() { return R.JUMP2 * Math.sqrt(1 + 2 * (this.bo.j || 0)); }   // 3, 5, 7, 9 fois la hauteur d'un saut normal, et ainsi de suite
   get pause() { return Fighter.DELAI[Math.min(this.bo.w || 0, 4)]; }
   // touche avancer : deux appuis très rapprochés lancent le dash
   tape() { const t = performance.now(), ok = t - (this.av0 || -1e9) < 280; this.av0 = ok ? -1e9 : t; if (ok) this.idash = true; }
@@ -69,18 +69,20 @@ export class Fighter {
     let mx = (this.iwalk ? R.WALK : spr ? R.SPRINT : R.RUN) * this.W.mv * C.mv * (1 + .1 * (this.bo.v || 0)); if (nage) mx *= .68; mx *= lerp(1, R.ADS_K, this.ads); if (this.slowT > 0) { this.slowT -= dt; mx *= .45; } mx = lerp(mx, Math.min(mx, R.CROUCH), this.crouch); mx = lerp(mx, Math.min(mx, R.PRONE), pr);
     const wi = v3(this.ix, 0, this.iz); if (fr) wi.set(0, 0, 0); if (wi.lengthSq() > 1) wi.normalize(); wi.applyAxisAngle(UP, this.yaw);
     if (this.grounded) {
-      const s = Math.hypot(v.x, v.z); if (s > 0) { const k = Math.max(s - Math.max(s, R.STOP) * (this.slide > 0 ? .75 : this.pp0 && s > 2.4 ? 2.6 : R.FRICTION) * dt, 0) / s; v.x *= k; v.z *= k; } if (this.slide > 0) this.accel(wi, 2.5, 5, 2.5, dt); else this.accel(wi, mx, R.ACCEL, Math.max(mx, 2.7), dt); v.y = 0; this.dj = true;
+      const s = Math.hypot(v.x, v.z); if (s > 0) { const k = Math.max(s - Math.max(s, R.STOP) * (this.slide > 0 ? .75 : this.pp0 && s > 2.4 ? 2.6 : R.FRICTION) * dt, 0) / s; v.x *= k; v.z *= k; } if (this.slide > 0) this.accel(wi, 2.5, 5, 2.5, dt); else this.accel(wi, mx, R.ACCEL, Math.max(mx, 2.7), dt); v.y = 0; this.dj = true; this.sj = 0;
       if ((this.jump || this.jb > 0) && !fr) { this.slide = 0; this.jb = 0; if (this.ledge(wi, 1.05)) return; v.y = R.JUMP * C.jp; this.grounded = false; this.view?.jump(); sfx.at('step_concrete', p, -14, 4); }
       this.glide = false;
     } else {
       // rebord à portée de main : on grimpe si on pousse vers lui
       if (!fr && !this.pp0 && this.iz < -.3 && (this.ck = (this.ck || 0) + 1) % 4 === 0 && this.ledge(wi, R.CLIMB0, v.y > 0 ? p.y + v.y * v.y / (2 * R.GRAVITY) - .05 : -1e9)) return;
-      this.fall = -v.y; this.accel(wi, R.AIR_CAP, R.AIR_ACCEL, mx, dt); v.y -= R.GRAVITY * dt;
+      this.fall = -v.y; this.accel(wi, R.AIR_CAP, R.AIR_ACCEL, mx, dt);
+      // super saut : on file dans la direction voulue, et on peut en changer jusqu'à la chute
+      if (this.sj && !(this.dash > 0) && !fr && wi.lengthSq() > .01) { const l = wi.length(), k = damp(5, dt); v.x = lerp(v.x, wi.x / l * this.sj, k); v.z = lerp(v.z, wi.z / l * this.sj, k); } v.y -= R.GRAVITY * dt;
       // parachute : touche de saut maintenue pendant la descente
       const gl = !!C.glide && this.ihold && !this.pp0 && !fr && v.y < -1.2 && !this.jump && (this.glide || !w.ground(p, 0, 1.3)); if (gl && !this.glide) { sfx.at('jump2', p, this.kind === 'local' ? -15 : -8, 5); this.view?.jump(); } this.glide = gl;
       if (gl) { v.y = Math.max(v.y, lerp(v.y, -R.FALL, damp(9, dt))); this.fall = 0; const k = damp(2.4, dt), s = R.RUN * 1.18; v.x = lerp(v.x, wi.x * s, k); v.z = lerp(v.z, wi.z * s, k); }
       // deuxième saut en l'air ; tout près du sol, l'appui est gardé pour rebondir
-      if (this.jump && !fr && !this.pp0) { if (v.y < 0 && w.ground(p, 0, .5)) this.jb = .15; else if (this.dj) { this.dj = false; v.y = this.bond; const l = wi.length(); if (l > .1) { const s = Math.max(this.speed(), R.RUN); v.x = lerp(v.x, wi.x / l * s, .65); v.z = lerp(v.z, wi.z / l * s, .65); } this.view?.jump(); sfx.at('jump2', p, this.kind === 'local' ? -16 : -8, 5); this.g.fx?.ring(p, .9); } } }
+      if (this.jump && !fr && !this.pp0) { if (v.y < 0 && w.ground(p, 0, .5)) this.jb = .15; else if (this.dj) { this.dj = false; v.y = this.bond; this.sj = this.bo.j ? R.SPRINT * 1.15 * C.mv * (1 + .1 * (this.bo.v || 0)) : 0; const l = wi.length(); if (l > .1) { const s = Math.max(this.speed(), this.bo.j ? this.sj : R.RUN); v.x = lerp(v.x, wi.x / l * s, .65); v.z = lerp(v.z, wi.z / l * s, .65); } this.view?.jump(); sfx.at('jump2', p, this.kind === 'local' ? -16 : -8, 5); this.g.fx?.ring(p, .9); } } }
     // dash : tout droit, sans tomber, puis retour à la vitesse de course
     if (this.dash > 0) { this.dash -= dt; const k = this.dash > 0 && !fr ? 36 : Math.min(mx, R.SPRINT * 1.3); v.x = this.dd.x * k; v.z = this.dd.z * k; if (!this.grounded) { v.y = Math.max(v.y, 0); this.fall = 0; } }
     this.jump = false; p.addScaledVector(v, dt); g.mi?.block(this); const y0 = p.y, vy = v.y; w.push(p, H, this.grounded ? lerp(R.STEP, R.STEP_P, pr) : .04, v); if (this.grounded) { p.y = y0; v.y = 0; }
