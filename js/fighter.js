@@ -7,16 +7,16 @@ export class Fighter {
   constructor(g, id, slot, name, kind) { Object.assign(this, { g, id, slot, name, kind, hp: 100, alive: false, protect: 0, ix: 0, iz: 0, jump: false, icrouch: false, iwalk: false, ifire: false, iads: false, ireload: false, yaw: 0, pitch: 0, rx: 0, ry: 0, tx: 0, ty: 0, eye: R.EYE, crouch: 0, ads: 0, grounded: true, p: v3(), pp: v3(), vis: v3(), v: v3(), step: 0, fall: 0, sm: 0, iprone: false, prone: 0, pp0: false, ps0: false, kit: okKit(), next: null, w: 0, lw: 1, am: WEAPONS.map(w => w.mag), sw: 0, isprint: false, sprint: 0, slide: 0, slcd: 0, cp: false, dj: true, jb: 0, cd: 0, reload: -1, spray: 0, bloom: 0, held: false, buf: [], off: null, kills: 0, deaths: 0, model: null, view: null, sendT: 0, lastFire: -9, cl: 'soldat', team: -1, glide: false, mant: null, ihold: false, iuse: false, bo: {}, vies: [], dash: 0, dcd: 0, idash: false }); }
   get C() { return CLASSES[this.cl]; }
   // améliorations du mode infini (js/doree.js) : f.bo compte celles qu'on a prises, toujours calculées sur les valeurs de base
-  pv(n = 0, c = this.cl) { return Math.round(CLASSES[c].hp * (100 + 5 * ((this.bo.h || 0) + n)) / 100); }
-  mag(i = this.w, n = 0) { const W = WEAPONS[i], k = (this.bo.c || 0) + n; return k && !W.melee ? Math.ceil(W.mag * (100 + 5 * k) / 100 - 1e-6) : W.mag; }
+  pv(n = 0, c = this.cl) { return Math.round(CLASSES[c].hp * (100 + 10 * ((this.bo.h || 0) + n)) / 100); }
+  mag(i = this.w, n = 0) { const W = WEAPONS[i], k = (this.bo.c || 0) + n; return k && !W.melee ? Math.ceil(W.mag * (100 + 10 * k) / 100 - 1e-6) : W.mag; }
   // deuxième saut à ressorts et dash : le niveau 1 donne la capacité, les suivants l'améliorent
-  static RESSORT = [R.JUMP2, 15, 17.5, 20, 22]; static DELAI = [0, 10, 7, 5, 3.5];
+  static RESSORT = [R.JUMP2, 13.87, 16.2, 18.5, 20.3]; static DELAI = [0, 10, 7, 5, 3.5];
   get bond() { return Fighter.RESSORT[Math.min(this.bo.j || 0, 4)]; }
   get pause() { return Fighter.DELAI[Math.min(this.bo.w || 0, 4)]; }
   // touche avancer : deux appuis très rapprochés lancent le dash
   tape() { const t = performance.now(), ok = t - (this.av0 || -1e9) < 280; this.av0 = ok ? -1e9 : t; if (ok) this.idash = true; }
   get rv() { return 1 + .5 * (this.bo.r || 0); }
-  get force() { return 1 + .15 * (this.deg || 0) + .05 * (this.bo.d || 0); }
+  get force() { return 1 + .15 * (this.deg || 0) + .1 * (this.bo.d || 0); }
   get max() { return this.pv(); }
   nextMax() { return this.pv(0, (this.next || this.kit).c); }
   get W() { return WEAPONS[this.w]; }
@@ -66,7 +66,7 @@ export class Fighter {
     if (nage) this.slide = 0; if (this.slide > 0) { this.slide -= dt; if (!this.icrouch && this.slide < .75 || this.speed() < 4.2 || fr) this.slide = 0; }
     let wc = this.icrouch || this.slide > 0 || this.prone > .35; if (!wc && this.crouch > .01 && w.push(p.clone(), HS, R.STEP + .1) > .03) wc = true;
     this.crouch = toward(this.crouch, wc ? 1 : 0, dt * (this.slide > 0 ? 10 : 6.5)); this.eye = lerp(R.EYE, this.el = lerp(this.el || R.EYE_C, this.slide > 0 ? R.EYE_S : R.EYE_C, damp(12, dt)), smooth(0, 1, this.crouch)); this.eye = lerp(this.eye, R.EYE_P, pr) * S; const H = lerp(lerp(HS, Math.min(1.28, 1.35 * S), this.crouch), R.H_P, pr);
-    let mx = (this.iwalk ? R.WALK : spr ? R.SPRINT : R.RUN) * this.W.mv * C.mv * (1 + .05 * (this.bo.v || 0)); if (nage) mx *= .68; mx *= lerp(1, R.ADS_K, this.ads); if (this.slowT > 0) { this.slowT -= dt; mx *= .45; } mx = lerp(mx, Math.min(mx, R.CROUCH), this.crouch); mx = lerp(mx, Math.min(mx, R.PRONE), pr);
+    let mx = (this.iwalk ? R.WALK : spr ? R.SPRINT : R.RUN) * this.W.mv * C.mv * (1 + .1 * (this.bo.v || 0)); if (nage) mx *= .68; mx *= lerp(1, R.ADS_K, this.ads); if (this.slowT > 0) { this.slowT -= dt; mx *= .45; } mx = lerp(mx, Math.min(mx, R.CROUCH), this.crouch); mx = lerp(mx, Math.min(mx, R.PRONE), pr);
     const wi = v3(this.ix, 0, this.iz); if (fr) wi.set(0, 0, 0); if (wi.lengthSq() > 1) wi.normalize(); wi.applyAxisAngle(UP, this.yaw);
     if (this.grounded) {
       const s = Math.hypot(v.x, v.z); if (s > 0) { const k = Math.max(s - Math.max(s, R.STOP) * (this.slide > 0 ? .75 : this.pp0 && s > 2.4 ? 2.6 : R.FRICTION) * dt, 0) / s; v.x *= k; v.z *= k; } if (this.slide > 0) this.accel(wi, 2.5, 5, 2.5, dt); else this.accel(wi, mx, R.ACCEL, Math.max(mx, 2.7), dt); v.y = 0; this.dj = true;

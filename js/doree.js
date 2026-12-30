@@ -1,16 +1,17 @@
-// Mode infini : à la vague juste avant chaque chef, une des créatures, prise au hasard, est dorée. Quand elle tombe, chaque joueur garde une amélioration parmi trois tirées au sort. L'hôte décide, les autres affichent.
+// Mode infini : toutes les trois vagues, une des créatures, prise au hasard, est dorée. Quand elle tombe, chaque joueur garde une amélioration parmi trois tirées au sort. L'hôte décide, les autres affichent.
 import * as THREE from 'three';
 import { WEAPONS, v3, rnd, pick, clamp, damp, lerp, UP, tlog } from './core.js'; import { RAYON } from './boutique.js'; import { touche } from './touches.js'; import { MOBILE } from './ombres.js'; import { Fighter } from './fighter.js'; import { TYPES } from './mission.js'; import { tex } from './world.js'; import { sfx } from './sfx.js';
 const DESC = v3(0, -1, 0), $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const TOUS = 3;   // une créature dorée toutes les trois vagues
 export const DUREE = 5;   // la vie supplémentaire dure cinq vagues
 const DELAI = 15, SOUFFLE = 2, ARMES = Object.keys(RAYON).length;   // secondes pour choisir en ligne, puis à l'abri après le choix
 const n1 = x => (Math.round(x * 10) / 10).toString().replace('.', ','), arme = f => f.W.melee ? f.kit.g.find(i => !WEAPONS[i].melee) ?? 4 : f.w;
 // lettre : [titre, phrase pour le joueur f, dessin]
 export const AM = {
-  v: ['+5 % de vitesse', (f, m, n = 1) => `En tout : +${5 * ((f.bo.v || 0) + n)} % de ta vitesse de base`, '<path d="M8 12l12 12L8 36M22 12l12 12-12 12"/><path d="M38 12v24" opacity=".45"/>'],
-  d: ['+5 % de dégâts', (f, m, n = 1) => `En tout : +${5 * ((f.bo.d || 0) + n)} % des dégâts de base`, '<path d="M17 40V20c0-7 3-12 7-15 4 3 7 8 7 15v20zM17 32h14M17 21h14"/>'],
-  h: ['+5 % de vie', (f, m, n = 1) => `${f.pv()} points de vie, puis ${f.pv(n)}`, '<path d="M24 40C10 30 6 23 6 17a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z"/>'],
-  c: ['+5 % de munitions par chargeur', (f, m, n = 1) => { const i = arme(f); return `${WEAPONS[i].n} : ${f.mag(i)} balle${f.mag(i) > 1 ? 's' : ''}, puis ${f.mag(i, n)}`; }, '<path d="M15 6h16l3 34H18zM17 14h14M17 22h15M18 30h15"/>'],
+  v: ['+10 % de vitesse', (f, m, n = 1) => `En tout : +${10 * ((f.bo.v || 0) + n)} % de ta vitesse de base`, '<path d="M8 12l12 12L8 36M22 12l12 12-12 12"/><path d="M38 12v24" opacity=".45"/>'],
+  d: ['+10 % de dégâts', (f, m, n = 1) => `En tout : +${10 * ((f.bo.d || 0) + n)} % des dégâts de base`, '<path d="M17 40V20c0-7 3-12 7-15 4 3 7 8 7 15v20zM17 32h14M17 21h14"/>'],
+  h: ['+10 % de vie', (f, m, n = 1) => `${f.pv()} points de vie, puis ${f.pv(n)}`, '<path d="M24 40C10 30 6 23 6 17a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z"/>'],
+  c: ['+10 % de munitions par chargeur', (f, m, n = 1) => { const i = arme(f); return `${WEAPONS[i].n} : ${f.mag(i)} balle${f.mag(i) > 1 ? 's' : ''}, puis ${f.mag(i, n)}`; }, '<path d="M15 6h16l3 34H18zM17 14h14M17 22h15M18 30h15"/>'],
   s: ['+1 emplacement d\'arme', f => `Tu portes ${2 + (f.bo.s || 0)} armes, puis ${3 + (f.bo.s || 0)}. À remplir à la boutique.`, '<path d="M6 12h36v24H6zM24 18v12M18 24h12"/>'],
   r: ['Rechargement 50 % plus rapide', (f, m, n = 1) => { const t = WEAPONS[arme(f)].rl; return `${WEAPONS[arme(f)].n} : ${n1(t / f.rv)} s, puis ${n1(t / (f.rv + .5 * n))} s`; }, '<path d="M39 24a15 15 0 1 1-5-11M35 4v10H25"/>'],
   e: ['+1 vie', (f, m) => `Elle te relève sur place, jusqu'à la vague ${m.wv + DUREE + 1}`, '<path d="M18 6h12v12h12v12H30v12H18V30H6V18h12z"/>'],
@@ -31,7 +32,7 @@ const ECLAT = { c: [7, 4.1, .8, 1], s0: .13, s1: .02, life: 1.1, v0: .4, v1: 1.6
 
 export class Dorees {
   constructor(m) {
-    this.m = m; this.g = m.g; this.att = new Map(); this.t = 0; this.ouvert = false; this.k = 0; $('mi').append(this.u = el('div', 'bon')); sfx.charge(['doree', 'tinte_0', 'tinte_1', 'ressort', 'elan']);
+    this.m = m; this.g = m.g; this.att = new Map(); this.t = 0; this.ouvert = false; this.k = 0; this.qui = new Set(); $('mi').append(this.u = el('div', 'bon'), this.at = el('div', 'att')); this.at.hidden = true; sfx.charge(['doree', 'tinte_0', 'tinte_1', 'ressort', 'elan']);
     // lumière : halo, colonne visible de loin et tache d'or sur le sol, sans lampe de plus (une vraie lampe ralentirait tout le décor)
     const G = this.o = new THREE.Group(), A = o => ({ blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, ...o }), glow = tex('glow.png', true);
     this.hal = new THREE.Sprite(new THREE.SpriteMaterial(A({ map: glow, color: new THREE.Color(1.5, .82, .16) })));
@@ -40,11 +41,21 @@ export class Dorees {
     for (const q of [this.sol, this.col, this.hal]) { q.renderOrder = 4; G.add(q); } G.visible = false; m.g.scene.add(G); this.res = new Ressorts(m.g);
   }
   // ---------- hôte ----------
-  // vague qui précède un chef : une créature de la file, prise au hasard, sera dorée (pas une explosive, qui se tuerait toute seule)
-  vague(i) { const Q = this.m.queue, L = [...Q.keys()].filter(k => !TYPES[Q[k]].boum && !TYPES[Q[k]].boss); this.t = this.m.vague(i + 1)?.boss ? pick(L.length ? L : [0]) + 1 : 0; for (const f of this.m.players(true)) { const v = f.vies.filter(x => x >= i); if (v.length !== f.vies.length) this.etat(f, f.bo, v, ''); } }
+  // toutes les trois vagues : une créature de la file, prise au hasard, sera dorée (pas une explosive, qui se tuerait toute seule)
+  vague(i) { const Q = this.m.queue, L = [...Q.keys()].filter(k => !TYPES[Q[k]].boum && !TYPES[Q[k]].boss); const S = this.m.vague(i)?.boss && L.length > 2 ? L.slice(2, 6) : L; this.t = (i + 1) % TOUS ? 0 : pick(S.length ? S : [0]) + 1; // avec un chef, elle sort parmi les premières : la vague s'arrête à la mort du chef
+    for (const f of this.m.players(true)) { const v = f.vies.filter(x => x >= i); if (v.length !== f.vies.length) this.etat(f, f.bo, v, ''); } }
   bete() { for (const b of this.m.bugs.values()) if (b.dor) return b; return null; }
   // appelé à chaque créature qui sort de la file
   tour() { return this.t > 0 && --this.t === 0; }
+  // le jeu est arrêté pour tout le monde tant qu'un joueur choisit ; chacun le sait par les messages « mq » et « ma »
+  get gel() { return this.qui.size > 0; }
+  // à la place du jeu, à chaque image de l'arrêt
+  arret(dt) {
+    if (this.m.host) this.hostTick(dt); for (const id of this.qui) if (!this.g.fighters.has(id)) this.qui.delete(id); if (this.ouvert) this.temps(); this.reprend();
+    const L = [...this.qui].filter(id => id !== this.g.my?.id).map(id => this.g.fighters.get(id).name), t = this.gel && !this.ouvert && L.length ? `Partie en pause : ${L.join(', ')} ${L.length > 1 ? 'choisissent' : 'choisit'} une amélioration` : ''; if (this.at.textContent !== t) this.at.textContent = t; this.at.hidden = !t;
+  }
+  // tout le monde a choisi : on repart, à l'abri un instant, et le compteur des invités rattrape l'arrêt
+  reprend() { if (this.gel || !this.tg) return; const n = performance.now(); if (!this.m.host && this.m.pt) this.m.pt += n - Math.max(this.tg, this.m.pt0 || 0); this.tg = 0; this.at.hidden = true; this.at.textContent = ''; for (const f of this.m.players()) if (f.kind !== 'bot') f.imu = n + SOUFFLE * 1000; }
   hostTick(dt) {
     for (const [id, q] of [...this.att]) { const f = this.g.fighters.get(id); if (!f) this.att.delete(id); else if (this.g.lob?.code && (q.t -= dt) <= 0) this.prend(f, pick(q.c)); }
   }
@@ -74,14 +85,14 @@ export class Dorees {
   }
   // une vie en réserve : le joueur est relevé sur place, à l'abri un instant
   sauve(f, p) { if (!f.vies.length || !p || this.m.state !== 'fight') return false; const v = [...f.vies].sort((a, b) => a - b).slice(1); f.back = 0; this.m.send({ t: 'spawn', id: f.id, p: [p.x, p.y, p.z].map(x => Math.round(x * 100) / 100), y: f.yaw, hp: f.nextMax(), im: 3 }); this.etat(f, f.bo, v, 'x'); return true; }
-  hello(S) { for (const f of this.m.players(true)) if (f.vies.length || Object.keys(f.bo).length) S({ t: 'ma', id: f.id, b: f.bo, v: f.vies, a: '' }); }
+  hello(S) { if (this.att.size) S({ t: 'mq', l: [...this.att].map(([i, q]) => [i, q.c]), s: DELAI }); for (const f of this.m.players(true)) if (f.vies.length || Object.keys(f.bo).length) S({ t: 'ma', id: f.id, b: f.bo, v: f.vies, a: '' }); }
   // ---------- chez tout le monde ----------
   apply(m) {
     const g = this.g, my = g.my, now = performance.now();
-    if (m.t === 'mq') { for (const [id, c] of m.l || []) { const f = g.fighters.get(id); if (!f || !Array.isArray(c)) continue; if (g.lob?.code) f.imu = now + (+m.s || DELAI) * 1000; if (f === my) this.ouvre(c.filter(carte), +m.s || DELAI); } return; }
-    const f = g.fighters.get(m.id); if (!f || !m.b || !Array.isArray(m.v)) return; const p0 = f.pv(); f.bo = {}; for (const k in AM) if (Number.isInteger(m.b[k]) && m.b[k] > 0) f.bo[k] = Math.min(m.b[k], 999); f.vies = m.v.filter(Number.isInteger); if (f.alive) f.hp = Math.min(f.hp + Math.max(f.pv() - p0, 0), f.max);
+    if (m.t === 'mq') { if (this.m.state === 'end') return; this.tg ||= now; for (const [id, c] of m.l || []) { const f = g.fighters.get(id); if (!f || !Array.isArray(c)) continue; this.qui.add(id); if (g.lob?.code) f.imu = now + (+m.s || DELAI) * 1000; if (f === my) this.ouvre(c.filter(carte), +m.s || DELAI); } return; }
+    if (carte(m.a)) this.qui.delete(m.id); const f = g.fighters.get(m.id); if (!f || !m.b || !Array.isArray(m.v)) return; const p0 = f.pv(); f.bo = {}; for (const k in AM) if (Number.isInteger(m.b[k]) && m.b[k] > 0) f.bo[k] = Math.min(m.b[k], 999); f.vies = m.v.filter(Number.isInteger); if (f.alive) f.hp = Math.min(f.hp + Math.max(f.pv() - p0, 0), f.max);
     if (carte(m.a) && f.kind !== 'bot') f.imu = now + SOUFFLE * 1000;
-    if (f === my) { if (m.a === 'x') { g.ui.msg('Vie utilisée', 'Ta vie supplémentaire t\'a relevé', true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 2400); sfx.play('win', -14); } else if (carte(m.a)) { if (this.ouvert) this.ferme(); sfx.play('b_heal', -8); if (m.a === 'j' || m.a === 'w') { f.dcd = 0; g.ui.msg(AM[m.a][0], m.a === 'j' ? `Saute, puis appuie encore sur ${touche('saut')} en l'air` : `Appuie deux fois très vite sur ${touche('av')}`, true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 3600); } } this.liste(); g.armed(); }
+    if (f === my) { if (m.a === 'x') { g.ui.msg('Vie utilisée', 'Ta vie supplémentaire t\'a relevé', true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 2400); sfx.play('win', -14); } else if (carte(m.a)) { if (this.ouvert) this.ferme(); sfx.play('b_heal', -8); if (m.a === 'j' || m.a === 'w') { f.dcd = 0; g.ui.msg(AM[m.a][0], m.a === 'j' ? `Saute, puis appuie encore sur ${touche('saut')} en l'air` : `Appuie deux fois très vite sur ${touche('av')}`, true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 3600); } } this.liste(); g.armed(); } this.reprend();
   }
   // elle entre en scène, puis elle tombe
   arrive(b) { const H = this.g.ui; H.msg('Créature dorée', 'Abats-la pour choisir une amélioration', true); setTimeout(() => this.g.phase === 'play' && !this.ouvert && H.msg(), 3400); sfx.play('doree', -6); this.m.hud(); }
@@ -93,18 +104,18 @@ export class Dorees {
   }
   // ---------- l'écran ----------
   ouvre(c, s) { if (c.length < 3 || this.ouvert) return; const g = this.g, n = performance.now(); this.ouvert = true; this.c0 = c; this.t0 = n; this.fin = n + s * 1000; g.keys.clear(); g.ui.msg(); $('choixg').replaceChildren(...c.map((k, i) => { const b = el('button'); b.append(svg(k), el('b', '', carte(k)[0]), el('span', '', carte(k)[1](g.my, this.m)), el('kbd', '', i + 1)); b.dataset.k = k; b.onclick = () => this.choisit(k); return b; })); this.temps(); g.ui.screen('choix'); document.exitPointerLock?.(); if (!this.ec) addEventListener('keydown', this.ec = e => { if (!this.ouvert) return; e.stopImmediatePropagation(); const i = /^(?:Digit|Numpad)([123])$/.exec(e.code); if (i && !e.repeat) this.choisit(this.c0[i[1] - 1]); }, true); }
-  temps() { const t = this.g.lob?.code ? `Choix au hasard dans ${Math.max(0, Math.ceil((this.fin - performance.now()) / 1000))} s. Rien ne peut te blesser.` : 'La partie est en pause.', q = $('choixt'); if (q.textContent !== t) q.textContent = t; }
+  temps() { const t = this.g.lob?.code ? `Choix au hasard dans ${Math.max(0, Math.ceil((this.fin - performance.now()) / 1000))} s. La partie est en pause.` : 'La partie est en pause.', q = $('choixt'); if (q.textContent !== t) q.textContent = t; }
   // un clic de tir encore en cours ne doit pas choisir à la place du joueur
   choisit(k) { if (!this.ouvert || performance.now() - this.t0 < 700) return; this.ferme(true); if (this.g.isHost) this.prend(this.g.my, k); else this.g.net.to(0, { t: 'am', k }); }
   ferme(clic) { if (!this.ouvert) return; this.ouvert = false; this.g.ui.screen(null); this.g.ui.lock(clic); }
   // ce qu'on a déjà gagné
   liste() {
     const f = this.g.my, b = f.bo, L = []; const un = (k, t) => { const d = el('span'); d.append(svg(k), t); L.push(d); };
-    for (const k in COURT) if (b[k]) un(k, `${COURT[k]} +${5 * b[k]} %`); if (b.r) un('r', `Recharge +${50 * b.r} %`); if (b.s) un('s', `${2 + b.s} armes`); if (b.j) un('j', b.j > 1 ? `Super saut, niveau ${b.j}` : 'Super saut'); this.dw = null; if (b.w) { un('w', this.dw = document.createTextNode('')); this.pret(); } for (const v of f.vies) un('e', `1 vie, jusqu'à la vague ${v + 1}`); this.u.replaceChildren(...L);
+    for (const k in COURT) if (b[k]) un(k, `${COURT[k]} +${10 * b[k]} %`); if (b.r) un('r', `Recharge +${50 * b.r} %`); if (b.s) un('s', `${2 + b.s} armes`); if (b.j) un('j', b.j > 1 ? `Super saut, niveau ${b.j}` : 'Super saut'); this.dw = null; if (b.w) { un('w', this.dw = document.createTextNode('')); this.pret(); } for (const v of f.vies) un('e', `1 vie, jusqu'à la vague ${v + 1}`); this.u.replaceChildren(...L);
   }
   // délai du dash, en direct
   pret() { const q = this.dw; if (!q) return; const n = Math.ceil(this.g.my?.dcd || 0), t = n ? `Dash dans ${n} s` : 'Dash prêt'; if (q.data === t) return; if (!n && q.data) sfx.play('tinte', -16); q.data = t; q.parentNode.style.opacity = n ? .55 : 1; }
-  remove() { this.res.remove(); if (this.ouvert) { this.ouvert = false; this.g.ui.screen(null); } if (this.ec) removeEventListener('keydown', this.ec, true); this.o.removeFromParent(); for (const q of [this.sol, this.col]) { q.geometry.dispose(); q.material.dispose(); } this.hal.material.dispose(); this.u.remove(); }
+  remove() { this.res.remove(); if (this.ouvert) { this.ouvert = false; this.g.ui.screen(null); } if (this.ec) removeEventListener('keydown', this.ec, true); this.qui.clear(); this.at.remove(); this.o.removeFromParent(); for (const q of [this.sol, this.col]) { q.geometry.dispose(); q.material.dispose(); } this.hal.material.dispose(); this.u.remove(); }
 }
 
 // Ressorts sous les pieds de ceux qui ont le super saut : tassés au sol, détendus en l'air. Traînée et souffle du dash.
