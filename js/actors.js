@@ -79,14 +79,17 @@ export class GunRig extends THREE.Group {
 const HIP = v3(.105, -.185, -.33);
 // arme lourde : l'ancienne descend, le changement se fait hors de l'écran, puis la nouvelle monte
 const range = (f, g) => { const u = clamp(f.sw / f.sw0, 0, 1); if (u < .55 && g.w !== f.w) g.setW(f.w); return u > .55 ? smooth(1, .55, u) * 1.15 : smooth(0, .55, u) * 1.15; };
+const _dir = v3();
 export class ViewModel {
   constructor(f) {
     this.f = f; this.scene = new THREE.Scene(); this.rig = new GunRig(true, f.w, f.kit); this.rig.rotation.order = 'YXZ'; this.scene.add(this.rig);
-    this.sun = new THREE.DirectionalLight(0xffffff, 1); this.scene.add(this.sun, this.sun.target); this.pl = new THREE.PointLight(0xffb060, 0, 4); this.scene.add(this.pl); this.lit = 1; this.arms = []; this.body(f.kit.c);
+    this.sun = new THREE.DirectionalLight(0xffffff, 1); this.scene.add(this.sun, this.sun.target); { const h = this.sun.shadow, k = h.camera; h.mapSize.set(1024, 1024); k.left = k.bottom = -.62; k.right = k.top = .62; k.near = .2; k.far = 3; h.bias = -.0012; h.normalBias = .0035; h.radius = 1.5; } this.pl = new THREE.PointLight(0xffb060, 0, 4); this.scene.add(this.pl); this.lit = 1; this.arms = []; this.body(f.kit.c);
     this.reset();
   }
   // avant-bras du personnage choisi
   body(c) { if (this.bc === c + this.f.slot) return; this.bc = c + this.f.slot; for (const a of this.arms) a.removeFromParent(); if (handCol[c]) { const g = figGeo(c, this.f.slot).ForeArm; this.arms = [0, 1].map(() => { const m = new THREE.Mesh(g, PLAST), a = new THREE.Group(); m.frustumCulled = false; a.add(m); this.scene.add(a); return a; }); } else { const s = G.bras.clone(true); this.arms = ['BrasL', 'BrasR'].map(n => { const a = s.getObjectByName(n); a.removeFromParent(); for (const m of meshes(a)) { m.material = M.vertB; m.frustumCulled = false; } this.scene.add(a); return a; }); } }
+  // direction du soleil vue par le joueur ; l'arme et les bras se font de l'ombre entre eux
+  soleil(om) { const d = _dir.copy(this.sun.position).normalize(); this.sun.castShadow = om; this.sun.target.position.set(.05, -.16, -.42); this.sun.position.copy(d).multiplyScalar(1.5).add(this.sun.target.position); for (const o of [this.rig, ...this.arms]) if (!o.userData.om) { o.userData.om = 1; o.traverse(m => { if (m.isMesh && !m.material.transparent && !(m.material.blending === THREE.AdditiveBlending)) m.castShadow = m.receiveShadow = true; }); } }
   reset() { Object.assign(this, { sway: [0, 0], lv: [0, 0], bt: 0, ba: 0, k: v3(), kv: v3(), r: v3(), rv: v3(), dip: 0, dv: 0, tx: 0, tz: 0, air: 0, sl: 0 }); }
   climb() { this.dv -= .9; this.rv.x -= 2.2; this.rv.z += 1.2; }
   slid() { this.dv -= .5; this.rv.z += 1.4; }

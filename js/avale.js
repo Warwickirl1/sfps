@@ -37,7 +37,7 @@ export class Avale {
     this.va.glo.seme(this.moi.p); if (G.isHost) this.peuple();
     if (cine) { await cine; if (this.mort) return; this.decor = new Decor(this); await this.decor.chauffe(); if (this.mort) return; }
     // préparation des programmes sous l'écran de chargement
-    for (const k of NOMS) { const q = this.mi.K[k]; q.o.count = 1; if (q.f) q.f.count = 1; } this.mi.to.count = 1; this.sr.visible = true; this.regard(this.moi, .016); const go = () => { this.pc = G.r.compileAsync(this.sc, G.cam); }; G.im ? G.im.avant(go) : go(); await this.pc.catch(() => {}); if (this.mort) return; G.cam.updateMatrixWorld(); this.image(); this.sr.visible = false; this.va.tick(.016, G.cam.position, fwd(0, 0), [], 500); G.r.setRenderTarget(null); G.r.compile(this.moi.f.view.scene, G.vcam); this.moi.f.view.rig.updateMatrix(); this.etat = 'attente';
+    for (const k of NOMS) { const q = this.mi.K[k]; q.o.count = 1; if (q.f) q.f.count = 1; } this.mi.to.count = 1; this.sr.visible = true; this.regard(this.moi, .016); const go = () => { this.pc = G.r.compileAsync(this.sc, G.cam); }; G.im ? G.im.avant(go) : go(); await this.pc.catch(() => {}); if (this.mort) return; G.cam.updateMatrixWorld(); this.image(); this.sr.visible = false; this.va.tick(.016, G.cam.position, fwd(0, 0), [], 500); { const V = this.moi.f.view, c = () => G.r.compile(V.scene, G.vcam); V.soleil(!!G.im); if (G.im) G.im.avant(c); else { G.r.setRenderTarget(null); c(); } } this.moi.f.view.rig.updateMatrix(); this.etat = 'attente';
   }
   ajoute(p) {
     if (this.P.has(p.id) || !Number.isInteger(p.s) || p.s < 0 || p.s >= R.MAX) return; const G = this.G, k = p.id === G.me ? 'local' : 'remote', f = new Fighter(this.px, p.id, p.s, String(p.n).slice(0, 14), k), n = this.P.size, a = n * 2.4, c = V.DEPART.clone().add(v3(Math.cos(a) * 3.2 * Math.sqrt(n), Math.sin(a) * 3.2 * Math.sqrt(n), 0)), q = { id: p.id, f, p: c, c, v: v3(), mort: 0, arrive: 0, gl: 0, nk: 0, tr: [c.clone()], der: c.clone(), calme: 0, prot: 0, inc: 0 };
@@ -192,7 +192,7 @@ export class Avale {
       }
       if (jeu && G.isHost) this.arbitre(dt); this.reseau(dt); this.vit(dt);
     }
-    this.eco.tick(dt); this.camera(halte ? 0 : dt); this.image(); if (f.alive && (this.etat === 'jeu' || this.etat === 'intro') && !G.scoped()) { const W = f.view, r = G.r; W.update(halte ? 0 : dt, now / 1000); QA.copy(G.cam.quaternion).invert(); W.sun.position.set(.3, 1, .45).applyQuaternion(QA); W.scene.environmentRotation.setFromQuaternion(QA); r.clearDepth(); r.render(W.scene, G.vcam); }
+    this.eco.tick(dt); this.camera(halte ? 0 : dt); let W = null; if (f.alive && (this.etat === 'jeu' || this.etat === 'intro') && !G.scoped()) { W = f.view; W.update(halte ? 0 : dt, now / 1000); QA.copy(G.cam.quaternion).invert(); W.sun.position.set(.3, 1, .45).applyQuaternion(QA); W.scene.environmentRotation.setFromQuaternion(QA); } G.tire(W, () => this.image());
     G.ui.hudTick(dt); this.hud(dt); document.getElementById('hud').classList.toggle('intro', this.etat === 'attente');
   }
   // corps vu de l'extérieur : couché dans la direction de la nage, les jambes battent
