@@ -1,5 +1,5 @@
 // Arène : image, lumière précalculée, collisions (BVH), tirs et carte de déplacement des bots.
-import { trous, terres, sommet } from './trous.js';
+import { boucles, gouttes } from './boucles.js'; import { trous, terres, sommet } from './trous.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
@@ -54,16 +54,16 @@ const TEMPS = { value: 0 }, GRAIN = { value: null }, PRES = `{ float gd = length
  vec2 bg = (b1.xy * .8 + b2.xy * .25) * pl; if (uBk.y > .5) bg = bg.yx; normal = normalize(normal - (viewMatrix * vec4(bg.x, 0., bg.y, 0.)).xyz * bk * .42); float bt = b1.z * 1.15 + b2.z * .85; diffuseColor.rgb *= max(.2, 1. + bt * bk); roughnessFactor = clamp(roughnessFactor - bt * .30 * bk, .08, 1.); } }`, ROCHE = { value: null }, BOIS = { value: null }, FIL = { bureau_bois: [.7, 1], table: [1, 0], sol_j: [.8, 0], sol_c: [.8, 0], atlas_jardin: [1, 2], eau_m: [1, 3], vasque: [1, 4], atlas_bain: [1, 4], bain_imp: [1, 4], eponge_c: [1, 4] };
 // imprimés, écran, émail : presque pas de grain
 // masque de pente : la poussière se dépose sur le dessus des objets, par plaques, et se voit surtout en regardant à plat ; rien sur les sols où l'on marche ni sur ce qui est mouillé
-const DEPOT = { value: new THREE.Vector4(.62, .55, .45, 0) }, SOLS = new Set(['bureau_bois', 'seyes', 'nappe', 'terreau', 'table', 'torchon', 'sol_j', 'sol_c', 'terre_j', 'ecran', 'eau_m', 'vasque', 'miroir', 'terrazzo', 'carreaux', 'bain_imp', 'atlas_bain', 'eponge', 'eponge_b', 'eponge_c']), PENTE = `
+const DEPOT = { value: new THREE.Vector4(.62, .55, .45, 0) }, SOLS = new Set(['bureau_bois', 'seyes', 'nappe', 'terreau', 'table', 'torchon', 'sol_j', 'sol_c', 'terre_j', 'ecran', 'eau_m', 'vasque', 'miroir', 'terrazzo', 'carreaux', 'joint', 'papier', 'bain_imp', 'atlas_bain', 'eponge', 'eponge_b', 'eponge_c']), PENTE = `
  if (uDu > 0.) { float up = inverseTransformDirection(normal, viewMatrix).y; if (up > .5) { vec3 d1 = texture2D(uGr, vGw.xz * .021).rgb, d2 = texture2D(uGr, vGw.xz * .11 + .4).rgb; float nat = smoothstep(.12, .2, uDe.a) /* terre et bois : plaques ; objets fabriqués : voile égal et grains fins */, gr = texture2D(uGr, vGw.xz * .83).b, nap = mix(.55 + d1.b * .3 + smoothstep(.62, .8, gr) * .9, smoothstep(.25, .75, .5 + (d1.b - .5) * 1.4 + (d2.b - .5) * .9), nat), ras = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
   float d = uDu * uDe.a * smoothstep(.55, .97, up) * mix(.35, 1., nap) * mix(.6, 1.25, ras * ras); diffuseColor.rgb = mix(diffuseColor.rgb, uDe.rgb, d); roughnessFactor = mix(roughnessFactor, .95, min(d * mix(.8, 2.4, nat), 1.)); } }`;
-const LISSE = { cuisine_imp: .12, sucre_c: 0, pain: .4, coton: .3, bureau_imp: .22, ordi: .16, ecran: 0, bain_imp: .15, vasque: 0, terrazzo: .12, carreaux: 0, miroir: 0, atlas_bain: .45, eponge: 0, eponge_b: 0, eponge_c: 0 };
+const LISSE = { cuisine_imp: .12, sucre_c: 0, pain: .4, coton: .3, bureau_imp: .22, ordi: .16, ecran: 0, bain_imp: .15, vasque: 0, terrazzo: .12, carreaux: 0, miroir: 0, papier: 0, joint: .5, atlas_bain: .30, eponge: 0, eponge_b: 0, eponge_c: 0 };
 function baked(m) {
   m.onBeforeCompile = s => {
     let c = maps.replace(/irradiance \+= getIBLIrradiance\([^;]*;/, '');
     // plancher de lumière : l'intérieur des tunnels reste lisible sans éclaircir le reste
     c = c.replace(/irradiance \+= lightMapIrradiance;/, 'irradiance += sqrt( lightMapIrradiance * lightMapIrradiance + vec3( .92, .95, 1. ) * uPl ) * uNoir;');
-    c += '\n#if defined(USE_LIGHTMAP) && defined(RE_IndirectSpecular)\n radiance *= clamp(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * uSpec * uNoir, mix(.06, .5, metalnessFactor) * uNoir, 1.);\n radiance = max(radiance, metalnessFactor * (min(lightMapTexel.rgb * lightMapIntensity * .06, vec3(.04)) + vec3(.075, .072, .066)) * uNoir); /* métal dans une ombre : il reflète quand même les objets voisins */\n#endif\n';
+    c += '\n#if defined(USE_LIGHTMAP) && defined(RE_IndirectSpecular)\n radiance *= clamp(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * uSpec * uNoir, mix(.06, .5, metalnessFactor) * uNoir, 1.);\n radiance = max(radiance, metalnessFactor * (min(lightMapTexel.rgb * lightMapIntensity * .06, vec3(.04)) + vec3(.075, .072, .066)) * uNoir); /* métal dans une ombre : il reflète quand même les objets voisins */\n if (uBk.y > 3.5 && metalnessFactor > .5) { vec3 rW = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float k = min(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * .9 + .25, 1.) * uNoir, mu = smoothstep(.15, .75, -rW.z) * smoothstep(.85, .45, rW.y) * smoothstep(-20., -34., vGw.z); vec2 cq = vec2(rW.x / max(-rW.z, .2) * 1.1 + vGw.x * .05, rW.y / max(-rW.z, .2) * 1.7 + vGw.y * .09), cw = clamp(fwidth(cq) * 1.5, .03, .5), ca = abs(fract(cq) - .5); radiance = mix(radiance, mix(vec3(.24, .33, .29), vec3(.07, .27, .23), smoothstep(.5, .5 - cw.x, ca.x) * smoothstep(.5, .5 - cw.y, ca.y)) * k, mu); radiance = mix(radiance, vec3(.86, .80, .70) * k, smoothstep(.02, -.30, rW.y)); } /* chrome : plan clair dessous, carreaux derrière */\n#endif\n';
     s.uniforms.uSpec = { value: m.userData.spec ?? .9 }; s.uniforms.uNoir = NOIR; s.uniforms.uT = TEMPS; s.uniforms.uPl = PLANCHER; s.uniforms.uDe = DEPOT; s.uniforms.uDu = { value: SOLS.has(m.name) || m.transparent ? 0 : 1 };
     // grain fin de la matière, visible seulement de près et sur ce qui est mat
     s.uniforms.uGr = GRAIN; s.uniforms.uRo = ROCHE; s.uniforms.uRk = { value: m.userData.roche ?? 0 }; s.uniforms.uGk = { value: m.userData.grain ?? LISSE[m.name] ?? (FIL[m.name] && FIL[m.name][1] < 2 ? .3 : 1) }; s.uniforms.uBo = BOIS; s.uniforms.uBk = { value: new THREE.Vector2(...FIL[m.name] ?? [0, 0]) };
@@ -105,7 +105,7 @@ export class World {
       if (cfg.secteurs) { this.loin(o); continue; }
       const m = o.material; this.mats.add(m); if (id === 'st') surf.push(o); if (/^(seyes|torchon)$/.test(m.name)) this.bosses(o.geometry); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
       for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8;
-      if (id === 'st') { m.lightMap = lm; m.lightMapIntensity = Math.PI * cfg.lm; baked(m); o.castShadow = o.receiveShadow = true; if (m.name === 'ecran') m.emissiveIntensity = .5; if (m.name === 'terreau') { m.color.setRGB(.95, .74, .55); m.userData.spec = .13; } if (m.name.startsWith('namaqualand')) { m.color.setRGB(1.55, 1.46, 1.28); m.userData.grain = .35; m.userData.spec = .5; m.userData.roche = 1; } }
+      if (id === 'st') { m.lightMap = lm; m.lightMapIntensity = Math.PI * cfg.lm; baked(m); o.castShadow = m.name !== 'vasque'; o.receiveShadow = true; /* la vasque est une simple peau : elle se faisait de l'ombre à elle-même */ if (m.name === 'ecran') m.emissiveIntensity = .5; if (m.name === 'terreau') { m.color.setRGB(.95, .74, .55); m.userData.spec = .13; } if (m.name.startsWith('namaqualand')) { m.color.setRGB(1.55, 1.46, 1.28); m.userData.grain = .35; m.userData.spec = .5; m.userData.roche = 1; } }
       else { feuille(m, 2.2, v3(...cfg.sun_dir)); m.roughness = 1; m.alphaTest = .45; m.transparent = false; m.depthWrite = true; m.side = THREE.DoubleSide; m.envMapIntensity = .36; o.castShadow = o.receiveShadow = true; }
       o.matrixAutoUpdate = false; o.updateMatrix(); for (const q of Q.has('entier') ? [o] : morceaux(o, 14)) { q.layers.enable(FIXE); this.group.add(q); }
     }
@@ -113,6 +113,7 @@ export class World {
     PLANCHER.value = L.pl ?? .30; DEPOT.value.set(...(L.depot ?? [.62, .55, .45, .06])); if (Q.has('depot')) DEPOT.value.w = +Q.get('depot'); if (cfg.eau) this.eau = new Eau(this); this.seme(surf, lm, this.group);
     // deux collisions : les balles touchent la vraie forme (C), les joueurs marchent sur des murs verticaux et des sols plats (W)
     this.C = merge(cols); this.W = walk.length ? merge(walk) : this.C; this.bvh = this.C.bvh; this.cg = this.C.g; this.surf = this.C.surf;
+    if (cfg.eau && !Q.has('nu')) { const S = surf.filter(o => /^eponge/.test(o.material.name)), d = S.length && boucles(S, lm, 17, p => p.x > this.b.x0 - 6 && p.x < this.b.x1 + 6 && p.z < this.b.z1 + 8 && p.y < 30); if (d) { d.userData.mat.userData.lm.value = Math.PI * cfg.lm * this.L.lm; (this.deb ||= new Set()).add(d); this.group.add(d); } this.group.add(gouttes(this, cfg.eau)); }
     const t0 = performance.now(); this.buildNav(); tlog('NAV ms', Math.round(performance.now() - t0)); if (!vite) await this.affine(); if (cfg.secteurs) await this.suivre(cfg.spawns[0][0], true); return this;
   }
   demande() { return this.dem ||= new Map(Object.entries(this.cfg.tex || {}).map(([n, f]) => [n, fine(`assets/arenas/tex/${f}.webp`)])); }
