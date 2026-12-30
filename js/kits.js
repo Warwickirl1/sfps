@@ -4,6 +4,7 @@ import { WEAPONS, lerp, damp, v3 } from './core.js';
 import { GunRig, armes, armesPretes } from './actors.js'; import { SKINS, peaux, kits, saveKits, art } from './skins.js';
 const $ = i => document.getElementById(i), btn = (on, f, ...kids) => { const b = document.createElement('button'); b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); b.append(...kids); b.onclick = f; return b; };
 const tx = (t, s) => { const e = document.createElement(t); e.textContent = s; return e; };
+import { montre } from './vestiaire.js';
 let G, slot = 0, pv = null, drag = null;
 const SW = [-.038, -.003, -.038, .017]; // début du morceau montré en vignette
 function swatch(id, w) {
@@ -13,7 +14,7 @@ function swatch(id, w) {
   else { const s = 1700, f = SW[w] ?? -.038, h = .078, wd = h * 1.5; g.drawImage(art(id, w).cv, (f + .34) * s, (.17 - .076) * s, wd * s, h * s, 0, 0, 132, 88); }
   return c;
 }
-let ong = 'a'; export const onglet = o => { if (o) { ong = o; $('kperso').hidden = o !== 'p'; $('karmes').hidden = o !== 'a'; for (const [b, k] of [['ongp', 'p'], ['onga', 'a']]) { $(b).className = k === o ? 'on' : ''; $(b).setAttribute('aria-pressed', k === o); } } return ong; };
+let ong = 'a'; export const onglet = o => { if (o) { ong = o; $('kperso').hidden = o !== 'p'; $('karmes').hidden = o !== 'a'; $('kacc').hidden = o !== 'x'; if (o === 'x') montre(); for (const [b, k] of [['ongp', 'p'], ['onga', 'a'], ['ongx', 'x']]) { $(b).className = k === o ? 'on' : ''; $(b).setAttribute('aria-pressed', k === o); } } return ong; };
 export function showKits() {
   const K = kits.list[kits.cur], w = K.g[slot], put = (id, a) => { const i = [...$(id).children].indexOf(document.activeElement); $(id).replaceChildren(...a); if (i >= 0) $(id).children[i]?.focus(); }, done = () => { saveKits(); showKits(); };
   put('ksets', kits.list.map((k, i) => btn(i === kits.cur, () => { kits.cur = i; done(); }, k.n)));
@@ -26,7 +27,7 @@ export function showKits() {
   $('kinfo').textContent = G.my ? 'Ton nouveau set sera en main à ta prochaine apparition.' : '';
   if (pv) { pv.rig.setKit(K); pv.rig.setW(w); }
 }
-export function initKits(g) { G = g; $('ongp').onclick = () => onglet('p'); $('onga').onclick = () => onglet('a'); const c = $('c'); c.addEventListener('pointerdown', e => { if (!$('kits').hidden && ong === 'a') drag = e.clientX; }); addEventListener('pointermove', e => { if (drag !== null && pv) { pv.a += (e.clientX - drag) * .01; pv.hold = 2.5; drag = e.clientX; } }); addEventListener('pointerup', () => drag = null); }
+export function initKits(g) { G = g; $('ongp').onclick = () => onglet('p'); $('onga').onclick = () => onglet('a'); $('ongx').onclick = () => onglet('x'); const c = $('c'); c.addEventListener('pointerdown', e => { if (!$('kits').hidden && ong === 'a') drag = e.clientX; }); addEventListener('pointermove', e => { if (drag !== null && pv) { pv.a += (e.clientX - drag) * .01; pv.hold = 2.5; drag = e.clientX; } }); addEventListener('pointerup', () => drag = null); }
 // fond de studio : une lumière douce derrière l'arme, le reste dans l'ombre
 let fond; const studio = () => { if (fond) return fond; const c = document.createElement('canvas'); c.width = 1024; c.height = 576; const x = c.getContext('2d'), d = x.createRadialGradient(680, 250, 20, 680, 270, 620); d.addColorStop(0, '#6d7069'); d.addColorStop(.35, '#474a45'); d.addColorStop(.7, '#232623'); d.addColorStop(1, '#111311'); x.fillStyle = d; x.fillRect(0, 0, 1024, 576); const i = x.getImageData(0, 0, 1024, 576), q = i.data; for (let k = 0; k < q.length; k += 4) { const n = (Math.random() - .5) * 3; q[k] += n; q[k + 1] += n; q[k + 2] += n; } x.putImageData(i, 0, 0); fond = new THREE.CanvasTexture(c); fond.colorSpace = THREE.SRGBColorSpace; return fond; };
 export function drawPreview(g, dt) {

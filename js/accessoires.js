@@ -25,6 +25,7 @@ export const portes = () => { if (FORCE) return okAcc(FORCE); const x = store.ge
 // v : 0 enlève, 1 couleur normale, 2 or
 export function porte(id, v) { const x = portes(); delete x[id]; if (v) { for (const o of Object.keys(x)) if (ACC[o].z.some(z => ACC[id].z.includes(z))) delete x[o]; x[id] = Math.min(v, acquis(id)); } store.set('acc', okAcc(x)); }
 export const neufs = () => { const vu = store.get('accvu', {}); return IDS.filter(i => acquis(i) > (vu[i] || 0)); };
+export const vu = id => { const d = store.get('accvu', {}); d[id] = acquis(id); store.set('accvu', d); };
 export const vus = () => store.set('accvu', Object.fromEntries(IDS.map(i => [i, acquis(i)])));
 
 // ---------- matières ----------
@@ -70,9 +71,10 @@ const vec4 AR[11]=vec4[11](vec4(.34,.75,.35,60.),vec4(.56,.12,1.,70.),vec4(.95,0
   };
   m.customProgramCacheKey = () => 'acc' + or; return m;
 }
-function voile(or) { return new THREE.MeshPhysicalMaterial({ vertexColors: true, color: or ? 0xffb63c : 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: or ? .22 : .16, metalness: or ? .75 : 0, iridescence: or ? .15 : .9, iridescenceIOR: 1.45, iridescenceThicknessRange: [180, 420], envMapIntensity: 1.5, specularIntensity: 1 }); }
+function voile(or) { return new THREE.MeshPhysicalMaterial({ vertexColors: true, color: or ? 0xffb63c : 0xffffff, transparent: true, side: THREE.DoubleSide, roughness: or ? .22 : .16, metalness: or ? .75 : 0, iridescence: or ? .15 : .9, iridescenceIOR: 1.45, iridescenceThicknessRange: [180, 420], envMapIntensity: 1.5, specularIntensity: 1 }); }
+const cartes = [];   // le chapeau attend sa carte, sinon il apparaîtrait noir
 function sol(or) {
-  const t = (n, s) => { const x = texl.load('assets/acc/' + n); x.flipY = false; x.anisotropy = 8; if (s) x.colorSpace = THREE.SRGBColorSpace; return x; }, m = new THREE.MeshPhysicalMaterial({ map: t('terre.webp', true), normalMap: t('terre_n.webp'), normalScale: new THREE.Vector2(1.3, 1.3), roughness: .6, metalness: or ? 1 : 0, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: or ? 1.35 : 1 });
+  const t = (n, s) => { let x; cartes.push(new Promise(r => x = texl.load('assets/acc/' + n, r, undefined, r))); x.flipY = false; x.anisotropy = 8; if (s) x.colorSpace = THREE.SRGBColorSpace; return x; }, m = new THREE.MeshPhysicalMaterial({ map: t('terre.webp', true), normalMap: t('terre_n.webp'), normalScale: new THREE.Vector2(1.3, 1.3), roughness: .6, metalness: or ? 1 : 0, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: or ? 1.35 : 1 });
   m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
  vec3 tc=diffuseColor.rgb;float mer=smoothstep(.0,.05,tc.b-max(tc.r,tc.g)*1.05),nei=smoothstep(.45,.75,min(tc.r,min(tc.g,tc.b)));${or ? 'float l=dot(tc,vec3(.3,.5,.2));diffuseColor.rgb=mix(mix(vec3(.86,.50,.13),vec3(1.,.74,.32),clamp(l*3.,0.,1.)),vec3(.42,.17,.025),mer);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.86,.56),nei);' : ''}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor=${or ? 'mix(mix(.20,.36,mer),.14,nei)' : 'mix(mix(.78,.22,mer),.55,nei)'};`)
@@ -100,7 +102,8 @@ const M1 = or => mat('m' + or, () => matiere(or)), MV = or => mat('v' + or, () =
 const F = {}, P = {};
 export const charge = (id, c) => P[id + c] ||= paquet(`assets/acc/${id}_${c}.bin`).then(r => { for (const g of Object.values(r.G)) { const m = g.userData.m; g.userData = {}; if (m) g.setAttribute('aM', new THREE.BufferAttribute(m, 4, true)); g.computeBoundingSphere(); } return F[id + c] = r; }).catch(e => { P[id + c] = null; throw e; });
 // les accessoires de tous les joueurs d'une partie, avant qu'elle commence
-export const precharge = L => Promise.all(L.flatMap(k => { const x = okAcc(k?.x); if (x.terre) MT(x.terre === 2 ? 1 : 0); return Object.keys(x).map(i => charge(i, k.c).catch(() => {})); }));
+export const precharge = L => Promise.all(L.flatMap(k => { if (!k || !Object.hasOwn(AJ.terre, k.c)) return []; const x = okAcc(k.x); return Object.entries(x).map(([i, v]) => pret(i, k.c, v).catch(() => {})); }));
+const pret = async (id, c, v) => { if (id === 'terre') { MT(v === 2 ? 1 : 0); await Promise.all(cartes); } return charge(id, c); };
 
 // ---------- pose sur le personnage ----------
 // taille et place des formes communes, selon le personnage : [échelle x, y, z], [place]
@@ -175,6 +178,6 @@ export function habille(S, x) {
   if (!AJ.terre[S.c]) return; x = okAcc(x); S.anim = []; const met = id => { const a = POSE[id](S, x[id] === 2 ? 1 : 0); if (a) S.anim.push(a); };
   // le costume d'abord : il repeint le corps, le reste se pose dessus
   const L = Object.keys(x).sort((a, b) => (b === 'araignee') - (a === 'araignee')), tard = L.filter(i => !F[i + S.c]); for (const i of L) if (F[i + S.c]) met(i);
-  if (tard.length) Promise.all(tard.map(i => charge(i, S.c))).then(() => { if (S.dead || S.parti) return; tard.forEach(met); mobile(S.g); S.ghost(S.isGhost); S.pose?.(0); }).catch(() => {});
+  if (tard.length) Promise.all(tard.map(i => pret(i, S.c, x[i]))).then(() => { if (S.dead || S.parti) return; tard.forEach(met); mobile(S.g); S.ghost(S.isGhost); S.pose?.(0); }).catch(() => {});
 }
 export function anime(S, dt) { T.value = performance.now() / 1000 % 3600; for (const a of S.anim) a(dt); }

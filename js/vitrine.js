@@ -4,6 +4,7 @@ import { R, v3, lerp, damp, clamp } from './core.js'; import { Soldier } from '.
 const Y = v3(0, 1, 0), ATTS = ['garde', 'patrouille', 'ecoute', 'repos'];
 // place des figurines à l'écran selon la page : décalage horizontal et vertical (part de l'écran), recul de la caméra
 const CADRE = { home: [.19, .02, 4.5], lobby: [.02, .09, 5.4], kits: [.18, .02, 4.3], settings: [.21, .02, 5], touches: [.21, .02, 5] };
+export const TOUR = { but: 0, a: 0, tire: null };   // figurine tournée à la main, ou de dos pour montrer ce qu'on y porte
 export class Vitrine {
   constructor(g) { this.g = g; this.F = []; this.k = [...CADRE.home]; this.n = 1; this.t = 0; this.mx = this.my = 0; addEventListener('pointermove', e => { this.sx = e.clientX / innerWidth - .5; this.sy = e.clientY / innerHeight - .5; }); }
   // un coin de sol plat, éclairé de trois quarts, avec de la profondeur derrière
@@ -34,13 +35,14 @@ export class Vitrine {
       this.vide(); this.sig = sig; const ya = Math.atan2(-C.d.x, -C.d.z), s = v3(C.d.z, 0, -C.d.x); this.n = G.length;
       G.forEach((q, i) => {
         const S = CLASSES[q.k.c].s, r = Math.ceil(i / 2), c = i % 2 ? 1 : -1, N = G.length, x = c * r * .96 - (N > 1 && N % 2 === 0 ? .48 : 0), p = C.p.clone().addScaledVector(s, x).addScaledVector(C.d, -r * .3), h = this.sol(p); if (h !== null && Math.abs(h - C.p.y) < .9) p.y = h;
-        const f = { cl: q.k.c, slot: q.s, kind: 'photo', team: -1, w: q.k.g[0], kit: q.k, W: { rl: 2 }, vis: p, v: v3(), eye: R.EYE * S, crouch: 0, prone: 0, slide: 0, sprint: 0, ads: 0, reload: -1, sw: 0, grounded: true, glide: false, g, att: ATTS[i % 4], reg: [0, 0], y: ya + (i ? -c * .16 : .34), aimYaw() { return this.y; }, aimPitch: () => -.03 };
+        const f = { cl: q.k.c, slot: q.s, kind: 'photo', team: -1, w: q.k.g[0], kit: q.k, W: { rl: 2 }, vis: p, v: v3(), eye: R.EYE * S, crouch: 0, prone: 0, slide: 0, sprint: 0, ads: 0, reload: -1, sw: 0, grounded: true, glide: false, g, att: ATTS[i % 4], reg: [0, 0], y0: ya + (i ? -c * .16 : .34), y: ya + (i ? -c * .16 : .34), aimYaw() { return this.y; }, aimPitch: () => -.03 };
         const m = new Soldier(f, g.scene); m.ghost(false); this.F.push({ f, m, i }); for (let k = 0; k < 6; k++) m.pose(.05);
       });
     }
     // la figurine suit la souris du regard, sans insister
     this.mx = lerp(this.mx, this.sx || 0, damp(2.5, dt)); this.my = lerp(this.my, this.sy || 0, damp(2.5, dt));
-    for (const { f, m, i } of this.F) { f.reg[0] = -.04 - this.my * .18 + Math.sin(this.t * .37 + i) * .03; f.reg[1] = i ? Math.sin(this.t * .23 + i * 2) * .35 : clamp(-.3 + this.mx * .5 + Math.sin(this.t * .3) * .12, -.7, .7); m.pose(dt); }
+    if (page !== 'kits') TOUR.but = 0; TOUR.a = TOUR.tire !== null ? TOUR.but : lerp(TOUR.a, TOUR.but, damp(5, dt));
+    for (const { f, m, i } of this.F) { if (!i) f.y = f.y0 + TOUR.a; f.reg[0] = -.04 - this.my * .18 + Math.sin(this.t * .37 + i) * .03; f.reg[1] = i ? Math.sin(this.t * .23 + i * 2) * .35 : clamp(-.3 + this.mx * .5 + Math.sin(this.t * .3) * .12, -.7, .7); m.pose(dt); }
   }
   cam(c, dt, page) {
     const W = this.g.world, C = this.coin(W), w = innerWidth, h = innerHeight, etroit = w < 820, K = CADRE[page] || CADRE.home, k = damp(5, dt), but = etroit ? [0, page === 'lobby' ? .2 : .26, 7] : [K[0], K[1], K[2] + (page === 'lobby' ? Math.max(this.n - 1, 0) * .6 : 0) + Math.max((this.F[0]?.m.s || 1) - 1, 0) * 5]; but.forEach((v, i) => this.k[i] = lerp(this.k[i], v, k));

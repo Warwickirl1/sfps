@@ -45,21 +45,22 @@ addEventListener('DOMContentLoaded', async () => { try { const v = t => t.match(
     <div class="infos"><p id="quand"></p><h2 id="ah"></h2><p id="mdesc" class="pdesc2"></p><p id="fait"></p>
       <div id="hostopt"><label><span id="botst">Bots</span><select id="bots"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label><span id="lvlt">Niveau des bots</span><select id="lvl"><option value="0">Recrue</option><option value="1">Vétéran</option><option value="2">Élite</option></select></label></div></div>
     <div class="equipe"><h3 id="lt">Joueurs</h3><ul id="players"></ul>
-      <div class="toi"><h3>Ton personnage</h3><div id="persos" class="persos" role="group" aria-label="Personnage"></div><button id="kitb2" class="q">Armes et skins</button></div></div>
+      <div class="toi"><h3>Ton personnage</h3><div id="persos" class="persos" role="group" aria-label="Personnage"></div><button id="kitb2" class="q">Armes et accessoires</button></div></div>
     <div class="bas"><div class="choix"><div id="arenas" role="group" aria-label="Arène"></div><div id="missions" role="group" aria-label="Mission" hidden></div></div>
       <div class="lance"><p id="wait"></p><button id="go" class="big">Lancer la partie</button></div></div>
   </section>
   <section id="pause" hidden><h2>Pause</h2><p id="ptxt"></p>
-    <nav class="liste" aria-label="Pause"><button id="resume">Reprendre</button><button id="kitb3">Armes et skins</button><button id="opt2">Réglages</button><button id="pback">Retour au salon</button><button id="quit">Quitter la partie</button></nav>
+    <nav class="liste" aria-label="Pause"><button id="resume">Reprendre</button><button id="kitb3">Armes et accessoires</button><button id="opt2">Réglages</button><button id="pback">Retour au salon</button><button id="quit">Quitter la partie</button></nav>
     <p class="keys"></p></section>
-  <section id="fin" hidden><p id="ftxt" role="status"></p><div id="ftro"></div><div class="rang"><button id="fnext" class="big" hidden></button><button id="fback" class="big">Retour au salon</button><button id="fagain" class="q">Rejouer</button><button id="fquit" class="q">Quitter la partie</button></div></section>
-  <section id="kits" hidden><header class="tete"><button id="kback" class="ret">Retour</button><div class="ongl" role="group" aria-label="Équipement"><button id="ongp">Personnage</button><button id="onga">Armes</button></div></header>
+  <section id="fin" hidden><p id="ftxt" role="status"></p><div id="ftro"></div><div id="facc" hidden></div><div class="rang"><button id="fnext" class="big" hidden></button><button id="fback" class="big">Retour au salon</button><button id="fagain" class="q">Rejouer</button><button id="fquit" class="q">Quitter la partie</button></div></section>
+  <section id="kits" hidden><header class="tete"><button id="kback" class="ret">Retour</button><div class="ongl" role="group" aria-label="Équipement"><button id="ongp">Personnage</button><button id="onga">Armes</button><button id="ongx">Accessoires</button></div></header>
     <div id="kperso"><div id="persos2" class="persos" role="group" aria-label="Personnage"></div><p class="pdesc"></p></div>
     <div id="karmes">
       <h3>Set</h3><div id="ksets" class="seg" role="group" aria-label="Set"></div>
       <div id="kslots" role="group" aria-label="Emplacement"></div>
       <h3 id="kt1"></h3><div id="kguns" class="seg" role="group" aria-labelledby="kt1"></div>
       <h3 id="kt2"></h3><div id="kskins" role="group" aria-labelledby="kt2"></div></div>
+    <div id="kacc" hidden><p id="axt"></p><div id="axg" role="group" aria-label="Accessoires"></div><p id="axi" role="status"></p></div>
     <p id="kinfo"></p></section>
   <section id="shop" hidden><header><h2>Ravitaillement</h2><span id="shopt" role="timer"></span><strong id="shopor"></strong></header><div id="shopx"></div><div id="shopg"></div><footer><p id="shopi"></p><button id="shopf" class="big">Retour au combat</button></footer></section>
   <section id="choix" hidden aria-labelledby="choixh"><header><h2 id="choixh">Choisis une amélioration</h2><p id="choixt" role="timer"></p></header><div id="choixg"></div></section>
