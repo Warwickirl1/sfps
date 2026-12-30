@@ -1,36 +1,42 @@
-// Boucles de coton des serviettes et gouttes d'eau posées autour du lavabo. Purement visuel : dessiné en série par la carte graphique, rien à télécharger.
+// Boucles de coton des serviettes, boutons des brocolis et gouttes d'eau posées autour du lavabo. Purement visuel : dessiné en série par la carte graphique, rien à télécharger.
 import * as THREE from 'three'; import { NOIR, PLANCHER } from './world.js'; import { tlog } from './core.js';
-const LOIN = 17, CASE = 7, HAUT = new THREE.Vector3(0, 1, 0);
-const TEINTE = { eponge: [.80, .74, .64], eponge_c: [.72, .27, .19], eponge_b: [.18, .38, .45] };   // couleurs de mini_bain.py, en lumière linéaire
+const CASE = 7, HAUT = new THREE.Vector3(0, 1, 0);
+const TEINTE = { eponge: [.80, .74, .64], eponge_c: [.72, .27, .19], eponge_b: [.18, .38, .45], broc: [.062, .180, .021] };   // couleurs de mini_bain.py, en lumière linéaire
 // une boucle de fil : départ et retour au même pied, un peu vrillée
 function boucle(seg, cot) {
   const P = [], N = [], I = [], T = [], c = new THREE.CatmullRomCurve3([[.05, -.10, 0], [.20, .30, .05], [.17, .72, .10], [0, .92, .06], [-.18, .70, -.04], [-.19, .28, -.06], [-.05, -.10, 0]].map(q => new THREE.Vector3(...q))), F = c.computeFrenetFrames(seg), n = new THREE.Vector3();
   for (let i = 0; i <= seg; i++) { const p = c.getPointAt(i / seg); for (let j = 0; j < cot; j++) { const a = j / cot * 6.2832; n.copy(F.normals[i]).multiplyScalar(Math.cos(a)).addScaledVector(F.binormals[i], Math.sin(a)); P.push(p.x + n.x * .12, p.y + n.y * .12, p.z + n.z * .12); N.push(n.x, n.y, n.z); T.push(i / seg * 9 + j / cot, 0); if (i < seg) { const k = (j + 1) % cot, A = i * cot + j, B = i * cot + k, C = A + cot, D = B + cot; I.push(A, B, C, B, D, C); } } }
   return { p: new THREE.Float32BufferAttribute(P, 3), n: new THREE.Float32BufferAttribute(N, 3), t: new THREE.Float32BufferAttribute(T, 2), i: new THREE.BufferAttribute(new Uint16Array(I), 1) };
 }
-export function boucles(L, lm, dens, dedans) {
+// un bouton de brocoli : petite boule un peu pointue, tenue par le bas
+function bouton(d) {
+  const g = new THREE.IcosahedronGeometry(.5, d), P = g.attributes.position, m = new Map(), Q = [], I = []; for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(4)).join(); if (!m.has(k)) { m.set(k, Q.length / 3); Q.push(P.getX(i), P.getY(i), P.getZ(i)); } I.push(m.get(k)); }
+  const N = Q.map(v => v * 2), T = []; for (let i = 0; i < Q.length; i += 3) { Q[i + 1] = Q[i + 1] * 1.25 + .28; T.push(.0, 0); } return { p: new THREE.Float32BufferAttribute(Q, 3), n: new THREE.Float32BufferAttribute(N, 3), t: new THREE.Float32BufferAttribute(T, 2), i: new THREE.BufferAttribute(new Uint16Array(I), 1) };
+}
+export function boucles(L, lm, dens, dedans, bout = false) {
+  const LOIN = bout ? 13 : 17, PEN = bout ? .5 : 1.5, VAR = bout ? .75 : .26, ECH = bout ? [.15, .10] : [.30, .13], BAS = bout ? -.8 : -.45;
   let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647, t0 = performance.now(), S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(lm.image, 0, 0, S, S); const px = x.getImageData(0, 0, S, S).data;
   const [a, b, c, e, f, N, X] = Array.from({ length: 7 }, () => new THREE.Vector3()), q = new THREE.Quaternion(), q2 = q.clone(), eu = new THREE.Euler(), K = new Map(); let tot = 0;
   for (const m of L) {
     const T = TEINTE[m.material.name], P = m.geometry.attributes.position, U = m.geometry.attributes.uv1, ix = m.geometry.index.array; let re = 0;
     for (let i = 0; i < ix.length; i += 3) {
-      a.fromBufferAttribute(P, ix[i]); b.fromBufferAttribute(P, ix[i + 1]); c.fromBufferAttribute(P, ix[i + 2]); N.crossVectors(e.subVectors(b, a), f.subVectors(c, a)); const l = N.length(); if (l < 1e-7) continue; N.divideScalar(l); if (N.y < -.45 || a.y < -.2) continue;
+      a.fromBufferAttribute(P, ix[i]); b.fromBufferAttribute(P, ix[i + 1]); c.fromBufferAttribute(P, ix[i + 2]); N.crossVectors(e.subVectors(b, a), f.subVectors(c, a)); const l = N.length(); if (l < 1e-7) continue; N.divideScalar(l); if (N.y < BAS || a.y < -.2) continue;
       for (re += l / 2 * dens; re >= 1; re--) {
         let u = r(), v = r(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const k = 1 - u - v; X.set(0, 0, 0).addScaledVector(a, k).addScaledVector(b, u).addScaledVector(c, v); if (!dedans(X)) continue;
         const lu = U.getX(ix[i]) * k + U.getX(ix[i + 1]) * u + U.getX(ix[i + 2]) * v, lv = U.getY(ix[i]) * k + U.getY(ix[i + 1]) * u + U.getY(ix[i + 2]) * v, o = (Math.min(S - 1, lv * S | 0) * S + Math.min(S - 1, lu * S | 0)) * 4; if (px[o] + px[o + 1] + px[o + 2] < 150) continue;   // caché entre deux plis
-        q.setFromUnitVectors(HAUT, N).multiply(q2.setFromEuler(eu.set((r() - .5) * 1.5, r() * 6.283, (r() - .5) * 1.5))); const key = Math.floor(X.x / CASE) + ',' + Math.floor(X.y / CASE) + ',' + Math.floor(X.z / CASE); let D = K.get(key); if (!D) K.set(key, D = { d: [], b: new THREE.Box3() }); D.b.expandByPoint(X); const g = .86 + .26 * r();
-        D.d.push(X.x, X.y, X.z, .30 + .13 * r(), q.x, q.y, q.z, q.w, T[0] * g, T[1] * g, T[2] * g, 0, px[o] / 255, px[o + 1] / 255, px[o + 2] / 255, 0); tot++;
+        q.setFromUnitVectors(HAUT, N).multiply(q2.setFromEuler(eu.set((r() - .5) * PEN, r() * 6.283, (r() - .5) * PEN))); const key = Math.floor(X.x / CASE) + ',' + Math.floor(X.y / CASE) + ',' + Math.floor(X.z / CASE); let D = K.get(key); if (!D) K.set(key, D = { d: [], b: new THREE.Box3() }); D.b.expandByPoint(X); const g = bout ? .55 + VAR * r() + (r() < .12 ? .5 : 0) : .86 + VAR * r();
+        D.d.push(X.x, X.y, X.z, ECH[0] + ECH[1] * r(), q.x, q.y, q.z, q.w, T[0] * g, T[1] * g, T[2] * g, 0, px[o] / 255, px[o + 1] / 255, px[o + 2] / 255, 0); tot++;
       }
     }
   }
   if (!tot) return null;
-  const M = new THREE.MeshStandardMaterial({ roughness: .95, envMapIntensity: .3 }), uLm = M.userData.lm = { value: 1 };
+  const M = new THREE.MeshStandardMaterial({ roughness: bout ? .62 : .95, envMapIntensity: .3 }), uLm = M.userData.lm = { value: 1 };
   M.onBeforeCompile = s => {
     s.uniforms.uNoir = NOIR; s.uniforms.uLm = uLm; s.uniforms.uPl = PLANCHER;
     s.vertexShader = 'attribute vec4 iA,iB,iC,iD; varying vec4 vCol; varying vec3 vLm; attribute vec2 aT; varying float vT; vec3 tq(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}\n' + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=tq(iB,normal);').replace('#include <begin_vertex>', `float dQ=distance(iA.xyz,cameraPosition); vec3 transformed=iA.xyz+tq(iB,position)*iA.w*(1.-smoothstep(${(LOIN * .62).toFixed(1)},${LOIN.toFixed(1)},dQ)); vCol=vec4(iC.rgb,clamp(position.y*1.05+.18,0.,1.)); vLm=pow(iD.rgb,vec3(2.2)); vT=aT.x;`);
     s.fragmentShader = 'uniform float uNoir,uLm,uPl; varying vec4 vCol; varying vec3 vLm; varying float vT;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb*=vCol.rgb*mix(.42,1.08,vCol.a)*(1.-.30*smoothstep(.55,1.,abs(sin(vT*6.2832)))*(1.-smoothstep(3.,9.,length(vViewPosition))));').replace('#include <lights_fragment_maps>', 'vec3 li=vLm*uLm; irradiance+=sqrt(li*li+vec3(1.,.9,.8)*uPl)*uNoir*mix(.45,1.,vCol.a);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse*=mix(.35,1.,vCol.a);');
-  }; M.customProgramCacheKey = () => 'boucles';
-  const G = [boucle(11, 6), boucle(6, 3)], R = new THREE.Group(), cc = new THREE.Vector3(), cases = []; R.name = 'boucles'; R.updateMatrixWorld = () => {};
+  }; M.customProgramCacheKey = () => 'boucles' + LOIN;
+  const G = bout ? [bouton(1), bouton(0)] : [boucle(11, 6), boucle(6, 3)], R = new THREE.Group(), cc = new THREE.Vector3(), cases = []; R.name = 'boucles'; R.updateMatrixWorld = () => {};
   for (const D of K.values()) {
     const B = new THREE.InstancedInterleavedBuffer(new Float32Array(D.d), 16, 1), sp = D.b.getBoundingSphere(new THREE.Sphere()); sp.radius += .4; const n = D.d.length / 16; D.d = null;
     const O = G.map(g => { const h = new THREE.InstancedBufferGeometry(); h.setAttribute('position', g.p); h.setAttribute('normal', g.n); h.setAttribute('aT', g.t); h.setIndex(g.i); ['iA', 'iB', 'iC', 'iD'].forEach((k, i) => h.setAttribute(k, new THREE.InterleavedBufferAttribute(B, 4, i * 4))); h.instanceCount = n; h.boundingSphere = sp; const o = new THREE.Mesh(h, M); o.receiveShadow = true; o.visible = false; o.updateMatrixWorld = () => {}; R.add(o); return o; });
