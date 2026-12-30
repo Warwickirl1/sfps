@@ -89,7 +89,7 @@ export class Zoo {
     const H = r.H * (1 - A.crouch * .5) * (b.dead ? 1 : 1) + bob + sh + hv, wob = g.wob ? Math.sin(now * 5) * .12 : 0;
     // on se cabre autour des pattes arrière
     const bq = eu(A.rear, 0, Math.sin(b.ph * 6.283) * .03 * mv + wob), bz = r.feet[N - 1][2] * .45, bp = v3(0, 0, -bz).applyQuaternion(bq).add(v3(0, H, bz - A.lunge * r.stride)), B = root.clone().multiply(mk(bp.x, bp.y, bp.z, bq)); b.mb = B; (b.mi ||= new THREE.Matrix4()).copy(B).invert();
-    const c = (T.rgb ? _c.setRGB(...T.rgb) : _c.set(T.c || 0xffffff)).multiplyScalar((1 + (b.fl || 0) * 7) * (T.lu || 1)), put = (k, m) => this.put(n, k, m, c), J = (o, q, z) => B.clone().multiply(mk(o[0], o[1], o[2], q, z)); if (b.fl > 0) c.r += b.fl * .8;
+    const c = (T.rgb ? _c.setRGB(...T.rgb) : _c.set(T.c || 0xffffff)).multiplyScalar((1 + (b.fl || 0) * 7) * (T.lu || 1)), put = (k, m) => this.put(n, k, m, c), J = (o, q, z) => B.clone().multiply(mk(o[0], o[1], o[2], q, z)); if (b.fl > 0) c.r += b.fl * .8; if (world?.C && world.voute && !(T.lu > 1) && !T.rgb) { const h = b.ci ||= { v: 1 }; if ((this.f + b.id) % 3 === 0 && near) h.v += (.5 + .5 * world.voute(b.c || b.p, h) - h.v) * Math.min(dt * 15, .5); c.multiplyScalar(h.v); } // sous un meuble, l'insecte s'assombrit comme le décor
     put('body', B); let HM = B;
     if (r.head) { HM = J(r.head, eu(A.head * .8 + A.hp * (n === 'cafard' ? .3 : 1), A.hy * (n === 'cafard' ? .35 : 1), 0), T.hs || 1); put('head', HM); }
     if (this.nuit > .3 && !b.dead) for (const q of [1, -1]) if (this.yeux.count < 180) { const e = YEUX[n]; this.yeux.setMatrixAt(this.yeux.count++, HM.clone().multiply(mk(q * e[0], e[1], e[2], null, e[3]))); }
