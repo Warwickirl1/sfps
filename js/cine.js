@@ -1,11 +1,11 @@
 // Cinématiques du mode survie : le prologue explique pourquoi il faut rétrécir, l'épilogue ramène l'équipe.
 // Le prologue suit l'horloge du compte à rebours, comme l'entrée en scène : tout le monde voit la même chose.
 import * as THREE from 'three';
-import { R, v3, lerp, clamp, smooth, rnd } from './core.js'; import { TYPES } from './mission.js'; import { Soldier } from './actors.js'; import { CLASSES } from './classes.js'; import { Heli, K } from './entree.js'; import { sfx } from './sfx.js'; import { LONG } from './ver.js'; import { RECIT, UNITE } from './recit.js';
+import { R, WEAPONS, v3, lerp, clamp, smooth, rnd } from './core.js'; import { TYPES } from './mission.js'; import { Soldier } from './actors.js'; import { CLASSES } from './classes.js'; import { Heli, K } from './entree.js'; import { sfx } from './sfx.js'; import { LONG } from './ver.js'; import { RECIT, UNITE } from './recit.js';
 const $ = i => document.getElementById(i), Y = v3(0, 1, 0), flat = v => v.setY(0).normalize(), el = (t, c, x) => { const e = document.createElement(t); e.className = c; if (x) e.textContent = x; return e; };
 const P1 = 6, P2 = 12.2, P3 = 18.2, L1 = 23.4, L2 = 29.4; export const CINE = 35;
-// un soldat moderne qui partage la position et la démarche d'un joueur
-export function moderne(f, scene, seul) { const o = Object.create(f), met = v => { for (const k in v) Object.defineProperty(o, k, { value: v[k], writable: true, enumerable: true, configurable: true }); }; met({ cl: 'moderne', w: 0, W: { rl: 2 }, kind: 'photo', kit: { g: [0, 2], s: ['origine', 'origine'], c: 'soldat' } }); if (seul) met({ vis: v3(), v: v3(), yaw: 0, pitch: 0, eye: R.EYE, crouch: 0, prone: 0, slide: 0, sprint: 0, ads: 0, reload: -1, grounded: true, glide: false, aimYaw() { return this.yaw; }, aimPitch: () => -.35 }); const m = new Soldier(o, scene); m.ghost(false); m.o = o; return m; }
+// un soldat moderne qui partage la position et la démarche d'un joueur, avec ses accessoires, son arme et sa peinture ; seul : un autre personnage, en tenue de service
+export function moderne(f, scene, seul) { const o = Object.create(f), met = v => { for (const k in v) Object.defineProperty(o, k, { value: v[k], writable: true, enumerable: true, configurable: true }); }; const k = seul ? null : f.kit, w = k?.g?.find(i => WEAPONS[i] && !WEAPONS[i].toy) ?? 0; met({ cl: 'moderne', w, W: w ? WEAPONS[w] : { rl: 2 }, kind: 'photo', kit: { g: k ? [...k.g] : [0, 2], s: k ? [...k.s] : ['origine', 'origine'], c: 'soldat', x: k?.x } }); if (seul) met({ vis: v3(), v: v3(), yaw: 0, pitch: 0, eye: R.EYE, crouch: 0, prone: 0, slide: 0, sprint: 0, ads: 0, reload: -1, grounded: true, glide: false, aimYaw() { return this.yaw; }, aimPitch: () => -.35 }); const m = new Soldier(o, scene); m.ghost(false); m.o = o; return m; }
 
 export class Prologue {
   constructor(g, intro) {
