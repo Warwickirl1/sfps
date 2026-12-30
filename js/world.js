@@ -18,6 +18,7 @@ const ciels = async (u, v) => { const h = await encore(() => new HDRLoader().loa
 const PETITS = new Set([...['gun', 'arms', 'arms2', 'moderne', 'labo', 'helico'].flatMap(a => ['orm', 'albedo', 'normal'].map(b => `${a}_${b}.webp`)), 'soldat_normal.webp', 'soldat_masque.webp']), attente = [], file = []; let actif = 0, ouvert = false;
 export const petites = () => Promise.all(attente);
 // pendant un film, l'image fine part vers la carte graphique dès qu'elle arrive, et pas toutes ensemble au premier plan qui les montre
+const _v = new THREE.Vector3();
 export const CARTE = { r: null };
 export const suite = () => { ouvert = true; while (actif < 1 && file.length) { const [t, n] = file.shift(); actif++; fine('assets/tex/' + n).then(async b => { await new Promise(requestAnimationFrame); poser([t], b); CARTE.r?.initTexture(t); await new Promise(r => setTimeout(r, 90)); }).catch(() => {}).finally(() => { actif--; suite(); }); } };
 const petite = n => { const t = new THREE.Texture(); attente.push(fine('assets/petit/' + n).then(b => { t.image = b; t.needsUpdate = true; file.push([t, n]); if (ouvert) suite(); })); return t; };
@@ -29,6 +30,9 @@ export const NOIR = { value: 1 }, PLANCHER = { value: .30 };
 const maps = THREE.ShaderChunk.lights_fragment_maps;
 // reliefs trop fins pour l'écran : le reflet s'élargit au lieu de scintiller
 THREE.ShaderChunk.lights_physical_fragment = THREE.ShaderChunk.lights_physical_fragment.replace('material.roughness = min( material.roughness, 1.0 );', '{ vec3 dn = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) ); material.roughness = min( sqrt( material.roughness * material.roughness + min( dot( dn, dn ) * .7, .22 ) ), 1.0 ); }');
+// objets mobiles : « reçoit les ombres » devient un nombre, la part de ciel que l'objet voit (1 = à découvert). Sous un meuble, ses reflets et sa lumière d'ambiance baissent comme ceux du décor
+{ const S = THREE.ShaderChunk; S.lights_pars_begin = S.lights_pars_begin.replace('uniform bool receiveShadow;', 'uniform float receiveShadow;'); for (const k of ['lights_fragment_begin', 'shadowmask_pars_fragment']) S[k] = S[k].replaceAll('&& receiveShadow )', '&& receiveShadow > 0. )').replaceAll('*= receiveShadow ?', '*= receiveShadow > 0. ?');
+  S.lights_fragment_maps += '\n#if defined( STANDARD ) && ! defined( USE_LIGHTMAP ) && defined( USE_ENVMAP )\n { float ciel = receiveShadow > 0. ? receiveShadow : 1.; irradiance *= ciel; radiance *= ciel;\n #ifdef USE_CLEARCOAT\n clearcoatRadiance *= ciel;\n #endif\n }\n#endif\n'; }
 const OMBRE_LARGE = +(Q.get('q') ?? store.get('qual', 1)) === 2;
 // ombres : filtre en tente sur 5 cases (9 lectures) en qualité maximale, sur 3 cases (4 lectures) sinon ; bords doux, sans escalier ni grain
 { const c = THREE.ShaderChunk.shadowmap_pars_fragment, i = c.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;'), j = c.indexOf(') * 0.2;', i), fin = i > 0 && j > 0;
@@ -49,6 +53,10 @@ const TEMPS = { value: 0 }, GRAIN = { value: null }, PRES = `{ float gd = length
  else if (bk > .02) { vec2 bu = (uBk.y > .5 ? vGw.zx : vGw.xz) + vec2(0., vGw.y); vec3 b1 = texture2D(uBo, bu * vec2(.15, .27)).rgb - .5, b2 = texture2D(uBo, bu * vec2(.043, .071) + .31).rgb - .5; float pl = smoothstep(.5, .9, abs(inverseTransformDirection(nonPerturbedNormal, viewMatrix).y));
  vec2 bg = (b1.xy * .8 + b2.xy * .25) * pl; if (uBk.y > .5) bg = bg.yx; normal = normalize(normal - (viewMatrix * vec4(bg.x, 0., bg.y, 0.)).xyz * bk * .42); float bt = b1.z * 1.15 + b2.z * .85; diffuseColor.rgb *= max(.2, 1. + bt * bk); roughnessFactor = clamp(roughnessFactor - bt * .30 * bk, .08, 1.); } }`, ROCHE = { value: null }, BOIS = { value: null }, FIL = { bureau_bois: [.7, 1], table: [1, 0], sol_j: [.8, 0], sol_c: [.8, 0], atlas_jardin: [1, 2], eau_m: [1, 3], vasque: [1, 4], atlas_bain: [1, 4], bain_imp: [1, 4], eponge_c: [1, 4] };
 // imprimés, écran, émail : presque pas de grain
+// masque de pente : la poussière se dépose sur le dessus des objets, par plaques, et se voit surtout en regardant à plat ; rien sur les sols où l'on marche ni sur ce qui est mouillé
+const DEPOT = { value: new THREE.Vector4(.62, .55, .45, 0) }, SOLS = new Set(['bureau_bois', 'seyes', 'nappe', 'terreau', 'table', 'torchon', 'sol_j', 'sol_c', 'terre_j', 'ecran', 'eau_m', 'vasque', 'miroir', 'terrazzo', 'carreaux', 'bain_imp', 'atlas_bain', 'eponge', 'eponge_b', 'eponge_c']), PENTE = `
+ if (uDu > 0.) { float up = inverseTransformDirection(normal, viewMatrix).y; if (up > .5) { vec3 d1 = texture2D(uGr, vGw.xz * .021).rgb, d2 = texture2D(uGr, vGw.xz * .11 + .4).rgb; float nap = smoothstep(.25, .75, .5 + (d1.b - .5) * 1.4 + (d2.b - .5) * .9), ras = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
+  float d = uDu * uDe.a * smoothstep(.55, .97, up) * mix(.35, 1., nap) * mix(.6, 1.25, ras * ras); diffuseColor.rgb = mix(diffuseColor.rgb, uDe.rgb, d); roughnessFactor = mix(roughnessFactor, .95, min(d * 2.4, 1.)); } }`;
 const LISSE = { bureau_imp: .22, ordi: .16, ecran: 0, bain_imp: .15, vasque: 0, terrazzo: .12, carreaux: 0, miroir: 0, atlas_bain: .45, eponge: 0, eponge_b: 0, eponge_c: 0 };
 function baked(m) {
   m.onBeforeCompile = s => {
@@ -56,11 +64,11 @@ function baked(m) {
     // plancher de lumière : l'intérieur des tunnels reste lisible sans éclaircir le reste
     c = c.replace(/irradiance \+= lightMapIrradiance;/, 'irradiance += sqrt( lightMapIrradiance * lightMapIrradiance + vec3( .92, .95, 1. ) * uPl ) * uNoir;');
     c += '\n#if defined(USE_LIGHTMAP) && defined(RE_IndirectSpecular)\n radiance *= clamp(dot(lightMapTexel.rgb, vec3(.33)) * lightMapIntensity * uSpec * uNoir, mix(.06, .5, metalnessFactor) * uNoir, 1.);\n radiance = max(radiance, metalnessFactor * (min(lightMapTexel.rgb * lightMapIntensity * .06, vec3(.04)) + vec3(.075, .072, .066)) * uNoir); /* métal dans une ombre : il reflète quand même les objets voisins */\n#endif\n';
-    s.uniforms.uSpec = { value: m.userData.spec ?? .9 }; s.uniforms.uNoir = NOIR; s.uniforms.uT = TEMPS; s.uniforms.uPl = PLANCHER;
+    s.uniforms.uSpec = { value: m.userData.spec ?? .9 }; s.uniforms.uNoir = NOIR; s.uniforms.uT = TEMPS; s.uniforms.uPl = PLANCHER; s.uniforms.uDe = DEPOT; s.uniforms.uDu = { value: SOLS.has(m.name) || m.transparent ? 0 : 1 };
     // grain fin de la matière, visible seulement de près et sur ce qui est mat
     s.uniforms.uGr = GRAIN; s.uniforms.uRo = ROCHE; s.uniforms.uRk = { value: m.userData.roche ?? 0 }; s.uniforms.uGk = { value: m.userData.grain ?? LISSE[m.name] ?? (FIL[m.name] && FIL[m.name][1] < 2 ? .3 : 1) }; s.uniforms.uBo = BOIS; s.uniforms.uBk = { value: new THREE.Vector2(...FIL[m.name] ?? [0, 0]) };
     s.vertexShader = 'varying vec3 vGw;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGw = position;');
-    s.fragmentShader = 'uniform float uT, uSpec, uNoir, uPl, uGk, uRk; uniform vec2 uBk; uniform sampler2D uGr, uRo, uBo; varying vec3 vGw;\n' + s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, (uRk * 3. + (uBk.y < 1.5 ? uBk.x * 1.6 : 0.)) * (1. - smoothstep(12., 45., length(vViewPosition))) )')).replace('#include <lights_fragment_maps>', c).replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )', 'texture2D( normalMap, vNormalMapUv, (uRk * 2.6 + (uBk.y < 1.5 ? uBk.x * 1.4 : 0.)) * (1. - smoothstep(12., 45., length(vViewPosition))) )') + '\n' + PRES);
+    s.fragmentShader = 'uniform float uT, uSpec, uNoir, uPl, uGk, uRk, uDu; uniform vec4 uDe; uniform vec2 uBk; uniform sampler2D uGr, uRo, uBo; varying vec3 vGw;\n' + s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, (uRk * 3. + (uBk.y < 1.5 ? uBk.x * 1.6 : 0.)) * (1. - smoothstep(12., 45., length(vViewPosition))) )')).replace('#include <lights_fragment_maps>', c).replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )', 'texture2D( normalMap, vNormalMapUv, (uRk * 2.6 + (uBk.y < 1.5 ? uBk.x * 1.4 : 0.)) * (1. - smoothstep(12., 45., length(vViewPosition))) )') + '\n' + PRES + PENTE);
   };
   m.customProgramCacheKey = () => 'baked';
 }
@@ -102,7 +110,7 @@ export class World {
       o.matrixAutoUpdate = false; o.updateMatrix(); for (const q of Q.has('entier') ? [o] : morceaux(o, 14)) { q.layers.enable(FIXE); this.group.add(q); }
     }
     const b = cfg.bounds; this.b = b.r ? { r: b.r } : { x0: b.min[0], x1: b.max[0], z0: -b.max[1], z1: -b.min[1] };
-    PLANCHER.value = L.pl ?? .30; if (cfg.eau) this.eau = new Eau(this); this.seme(surf, lm, this.group);
+    PLANCHER.value = L.pl ?? .30; DEPOT.value.set(...(L.depot ?? [.62, .55, .45, .30])); if (Q.has('depot')) DEPOT.value.w = +Q.get('depot'); if (cfg.eau) this.eau = new Eau(this); this.seme(surf, lm, this.group);
     // deux collisions : les balles touchent la vraie forme (C), les joueurs marchent sur des murs verticaux et des sols plats (W)
     this.C = merge(cols); this.W = walk.length ? merge(walk) : this.C; this.bvh = this.C.bvh; this.cg = this.C.g; this.surf = this.C.surf;
     const t0 = performance.now(); this.buildNav(); tlog('NAV ms', Math.round(performance.now() - t0)); if (!vite) await this.affine(); if (cfg.secteurs) await this.suivre(cfg.spawns[0][0], true); return this;
@@ -160,6 +168,8 @@ export class World {
     const n = h.face.normal.clone(), back = n.dot(d) > 0; if (back) n.negate(); const t = Math.floor(c.g.index.getX(h.faceIndex * 3) / 3); let s = 'concrete'; for (const [e, q] of c.surf) if (t < e) { s = q; break; }
     return { d: h.distance, p: h.point, n, surf: s, back };
   }
+  // part de ciel vue depuis un point, un rayon par appel : la moyenne se fait au fil des images
+  voute(p, q) { const i = q.i = ((q.i ?? 0) + 1) % 11, a = i * 2.4, r = Math.sqrt(i / 11) * .92; _v.set(Math.cos(a) * r, Math.sqrt(1 - r * r), Math.sin(a) * r); q.s ??= Array(11).fill(1); q.s[i] = this.ray(p, _v, 34) ? 0 : 1; let n = 0; for (const x of q.s) n += x; return n / 11; }
   see(a, b) { const d = _a.subVectors(b, a), l = d.length(); return !this.ray(a, d.divideScalar(l).clone(), l - .02); }
   // sol sous les pieds : le plus haut des 9 rayons, si la pente est praticable
   ground(p, up, down) {
