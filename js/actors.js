@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { colis, tex, petites } from './world.js';
 import { R, WEAPONS, v3, lerp, clamp, smooth, toward, wrap, rnd, damp, key, rad, COLORS } from './core.js';
-import { bake, skinMat } from './skins.js'; import { mobile, MOBILE } from './ombres.js'; import { Q } from './core.js'; import { CLASSES, figGeo, handCol, pince, cy, tor, cap as cyl, bx, bl, fuse, PLAST, Shatter, pieces } from './classes.js'; import { cire, socle, chair, metal } from './plastique.js'; import { toySets } from './guns.js';
+import { bake, skinMat } from './skins.js'; import { mobile, MOBILE } from './ombres.js'; import { Q } from './core.js'; import { CLASSES, figGeo, handCol, pince, cy, tor, cap as cyl, bx, bl, fuse, PLAST, Shatter, pieces } from './classes.js'; import { cire, socle, chair, metal } from './plastique.js'; import { toySets } from './guns.js'; import { habille, anime, mains, manches } from './accessoires.js';
 const BUSTE = new THREE.Quaternion(); const E = (x, y, z) => new THREE.Euler(x, y, z, 'YXZ'), qE = (x, y, z) => new THREE.Quaternion().setFromEuler(E(x, y, z));
 const X = v3(1, 0, 0), Y = v3(0, 1, 0), BACK = v3(0, 0, 1);
 let G = {}, M = {};
@@ -46,7 +46,7 @@ export class GunRig extends THREE.Group {
     this.fl = [.2, .13].map((z, i) => { const q = new THREE.Sprite(M.flash); q.position.copy(this.muzzle).add(v3(0, 0, i ? -.10 : -.045)); q.userData.s = z; q.visible = false; this.add(q); return q; });
     this.boltT = 1; this.flashT = 0; this.flash = 0; this.setW(w); if (kit) this.setKit(kit);
   }
-  setKit(k) { this.hands(k.c); this.sets.forEach((_, i) => { const j = k.g.indexOf(i); this.skin(i, j < 0 ? 'origine' : k.s[j]); }); }
+  setKit(k) { this.hands(k.c); if (this.fp && k.x?.araignee) { mains(this, k.x.araignee === 2 ? 1 : 0); this.hc = null; } this.sets.forEach((_, i) => { const j = k.g.indexOf(i); this.skin(i, j < 0 ? 'origine' : k.s[j]); }); }
   // mains : vertes pour le soldat, en blocs pour les autres
   hands(c) {
     if (this.hc === c) return; this.hc = c; this.updateMatrixWorld(true); const col = handCol[c];
@@ -88,7 +88,7 @@ export class ViewModel {
     this.reset();
   }
   // avant-bras du personnage choisi
-  body(c) { if (this.bc === c + this.f.slot) return; this.bc = c + this.f.slot; for (const a of this.arms) a.removeFromParent(); if (handCol[c]) { const g = figGeo(c, this.f.slot).ForeArm; this.arms = [0, 1].map(() => { const m = new THREE.Mesh(g, PLAST), a = new THREE.Group(); m.frustumCulled = false; a.add(m); this.scene.add(a); return a; }); } else { const s = G.bras.clone(true); this.arms = ['BrasL', 'BrasR'].map(n => { const a = s.getObjectByName(n); a.removeFromParent(); for (const m of meshes(a)) { m.material = M.vertB; m.frustumCulled = false; } this.scene.add(a); return a; }); } }
+  body(c) { const co = this.f.kit?.x?.araignee | 0; if (this.bc === c + this.f.slot + co) return; this.bc = c + this.f.slot + co; for (const a of this.arms) a.removeFromParent(); if (handCol[c]) { const g = figGeo(c, this.f.slot).ForeArm; this.arms = [0, 1].map(() => { const m = new THREE.Mesh(g, PLAST), a = new THREE.Group(); m.frustumCulled = false; a.add(m); this.scene.add(a); return a; }); } else { const s = G.bras.clone(true); this.arms = ['BrasL', 'BrasR'].map(n => { const a = s.getObjectByName(n); a.removeFromParent(); for (const m of meshes(a)) { m.material = M.vertB; m.frustumCulled = false; } this.scene.add(a); return a; }); } if (co) manches(this.arms, co === 2 ? 1 : 0); }
   // direction du soleil vue par le joueur ; l'arme et les bras se font de l'ombre entre eux
   soleil(om) { { const g = this.rig.glass, u = M.reticle.uniforms; u.uF.value = +!!om; if (om) u.uD.value = om.m.depthTexture; g?.traverse(o => o.layers.set(om ? VERRE : 0)); } const d = _dir.copy(this.sun.position).normalize(); this.sun.castShadow = !!om; this.sun.target.position.set(.05, -.16, -.42); this.sun.position.copy(d).multiplyScalar(1.5).add(this.sun.target.position); for (const o of [this.rig, ...this.arms]) if (!o.userData.om) { o.userData.om = 1; o.traverse(m => { if (m.isMesh && !m.material.transparent && !(m.material.blending === THREE.AdditiveBlending)) m.castShadow = m.receiveShadow = true; }); } }
   reset() { Object.assign(this, { sway: [0, 0], lv: [0, 0], bt: 0, ba: 0, k: v3(), kv: v3(), r: v3(), rv: v3(), dip: 0, dv: 0, tx: 0, tz: 0, air: 0, sl: 0 }); }
@@ -165,6 +165,7 @@ export class Soldier {
       const A = accessoires(), k = this.fi = f.fige ?? (f.slot + (f.deaths || 0)) % 4, me = (g, o) => { const m = new THREE.Mesh(g, g.attributes._lum ? M.vertL : M.vertP); m.castShadow = m.receiveShadow = true; o.add(m); return m; };
       ['L', 'R'].forEach((c, i) => me(A.pied[i], this.p['Foot' + c]).position.set(0, -.080, -.045)); this.base = me(A.soc, this.g); this.objet = me(A.L[k], this.g); this.poings = [me(A.poing, this.g), me(A.poing, this.g)]; if (!k) { this.ant = me(A.ant, this.p.Torso); this.ant.position.set(.09, .40, .19); this.ant.rotation.set(.16, 0, -.06); } this.fz = this.idT = this.bk = 0; for (const m of [this.base, this.objet, ...this.poings]) m.visible = false;
     }
+    if (f.kit?.x) habille(this, f.kit.x);
     this.ghost(f.kind === 'local'); mobile(this.g);
     if (K.glide) { const c = this.toile = new THREE.Mesh(canopy(), [M.toile, this.team]); c.visible = false; c.castShadow = true; mobile(c); scene.add(c); this.tk = 0; }
   }
@@ -211,6 +212,7 @@ export class Soldier {
       this.poings.forEach((m, i) => { const c = this.p['ForeArm' + 'RL'[i]]; m.visible = fz > .5; m.quaternion.copy(c.quaternion); m.position.set(0, -.285, 0).applyQuaternion(c.quaternion).add(c.position); });
       const o = this.objet; o.visible = fz > .25; if (o.visible) { o.scale.setScalar(smooth(.25, .8, fz)); o.quaternion.copy(qE(...F.q)); if (F.o) { o.position.copy(this.poings[0].position); if (this.fi === 2) o.position.y += .03; } else o.position.set(...F.p).add(neck); }
     }
+    if (this.anim?.length) anime(this, dt);
     this.g.updateMatrixWorld(true);
   }
   // figurine moulée d'un bloc : touchée, elle bascule raide sur le bord de son socle
@@ -250,7 +252,7 @@ export class Soldier {
   }
   // chute : points reliés par des distances fixes, posés sur le décor
   ragdoll(dir, part, vel, world) {
-    this.dead = true; this.ghost(false); this.w = world; this.toile?.removeFromParent(); if (this.K.eclats) return this.burst(dir, part, vel, world); if (this.c === 'soldat') return this.tombe(dir, vel); this.rig.fl.forEach(q => q.visible = false); this.g.updateMatrixWorld(true); const W = (n, p) => p.applyMatrix4(this.p[n].matrixWorld), P = this.pt = {}, add = (n, p, r) => P[n] = { p, o: p.clone(), r };
+    this.dead = true; if (this.c !== 'soldat') for (const o of [...this.g.children]) if (o.isInstancedMesh) this.p.Pelvis.attach(o); this.ghost(false); this.w = world; this.toile?.removeFromParent(); if (this.K.eclats) return this.burst(dir, part, vel, world); if (this.c === 'soldat') return this.tombe(dir, vel); this.rig.fl.forEach(q => q.visible = false); this.g.updateMatrixWorld(true); const W = (n, p) => p.applyMatrix4(this.p[n].matrixWorld), P = this.pt = {}, add = (n, p, r) => P[n] = { p, o: p.clone(), r };
     add('neck', W('Head', v3(0, 0, 0)), .1); add('head', W('Head', v3(0, .17, 0)), .13); add('pel', W('Pelvis', v3(0, 0, 0)), .13);
     for (const s of ['L', 'R']) { const k = s === 'L' ? -1 : 1; add('sh' + s, W('UpperArm' + s, v3()), .08); add('el' + s, W('ForeArm' + s, v3()), .06); add('wr' + s, W('ForeArm' + s, v3(0, -FA, 0)), .05); add('hi' + s, W('Thigh' + s, v3()), .1); add('kn' + s, W('Shin' + s, v3()), .08); add('an' + s, W('Shin' + s, v3(0, -SH, 0)), .07); }
     this.st = []; const L = (a, b, k = 1) => this.st.push([P[a], P[b], P[a].p.distanceTo(P[b].p), k]), body = ['neck', 'pel', 'shL', 'shR', 'hiL', 'hiR']; for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) L(body[i], body[j]);
@@ -264,6 +266,7 @@ export class Soldier {
   burst(dir, part, vel, world) {
     this.g.updateMatrixWorld(true); const L = [], q = new THREE.Quaternion(), s = v3(); this.life = 5; this.bits = [];
     for (const n in this.p) { const h = this.p[n].children[0], k = part === 'head' && n === 'Head' ? 2 : 1; for (const c of pieces(h.geometry, n === 'Torso' ? 5 : n === 'Head' ? 3 : 2)) { const m = new THREE.Mesh(c.g, PLAST); m.position.copy(c.o).applyMatrix4(h.matrixWorld); h.matrixWorld.decompose(v3(), q, s); m.quaternion.copy(q); m.scale.setScalar(this.s); m.userData.s0 = this.s; m.castShadow = m.receiveShadow = true; mobile(m); this.scene.add(m); this.bits.push(m); L.push({ m, r: c.r * this.s * k }); } }
+    { const A = []; this.g.traverse(o => { if (o.userData.acc && !o.parent.userData.acc && !o.parent.parent?.userData.acc) A.push(o); }); for (const m of A) { m.userData.s0 = this.s * m.scale.x; this.scene.attach(m); this.bits.push(m); L.push({ m, r: .12 }); } }
     this.rig.fl.forEach(q => q.visible = false); this.scene.attach(this.rig); L.push({ m: this.rig, r: .06 }); this.rig.userData.s0 = this.s; for (const h of [this.rig.hl, this.rig.hr]) h.visible = false; this.g.removeFromParent(); this.sh = new Shatter(world, L, vel, dir);
   }
   rag(dt) {
@@ -282,7 +285,7 @@ export class Soldier {
     for (const s of ['L', 'R']) for (const [n, a, b, arm] of [['UpperArm', 'sh', 'el', 1], ['ForeArm', 'el', 'wr', 1], ['Thigh', 'hi', 'kn', 0], ['Shin', 'kn', 'an', 0]]) { const y = P[a + s].p.clone().sub(P[b + s].p).normalize(), zz = (arm ? z : hz).clone(); zz.addScaledVector(y, -zz.dot(y)); if (zz.lengthSq() < .02) zz.copy(up).addScaledVector(y, -up.dot(y)); B(n + s, P[a + s].p, y, zz.normalize()); }
     this.rig.position.copy(this.gun.p); this.rig.quaternion.copy(this.gun.q); return this.life > 0;
   }
-  remove() { this.toile?.removeFromParent(); for (const b of this.bits || []) b.removeFromParent(); this.g.removeFromParent(); for (const n in this.p) this.p[n].removeFromParent(); this.rig.removeFromParent(); this.team.dispose(); }
+  remove() { this.parti = true; this.toile?.removeFromParent(); for (const b of this.bits || []) b.removeFromParent(); this.g.removeFromParent(); for (const n in this.p) this.p[n].removeFromParent(); this.rig.removeFromParent(); this.team.dispose(); }
 }
 // parachute : huit panneaux gonflés, liserés à la couleur du joueur, et ses suspentes
 let _cano = null; function canopy() {
