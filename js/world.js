@@ -18,6 +18,7 @@ const ciels = async (u, v) => { const h = await encore(() => new HDRLoader().loa
 const PETITS = new Set([...['gun', 'arms', 'arms2', 'moderne', 'labo', 'helico'].flatMap(a => ['orm', 'albedo', 'normal'].map(b => `${a}_${b}.webp`)), 'soldat_normal.webp', 'soldat_masque.webp']), attente = [], file = []; let actif = 0, ouvert = false;
 export const petites = () => Promise.all(attente);
 // pendant un film, l'image fine part vers la carte graphique dès qu'elle arrive, et pas toutes ensemble au premier plan qui les montre
+const _v = new THREE.Vector3();
 export const CARTE = { r: null };
 export const suite = () => { ouvert = true; while (actif < 1 && file.length) { const [t, n] = file.shift(); actif++; fine('assets/tex/' + n).then(async b => { await new Promise(requestAnimationFrame); poser([t], b); CARTE.r?.initTexture(t); await new Promise(r => setTimeout(r, 90)); }).catch(() => {}).finally(() => { actif--; suite(); }); } };
 const petite = n => { const t = new THREE.Texture(); attente.push(fine('assets/petit/' + n).then(b => { t.image = b; t.needsUpdate = true; file.push([t, n]); if (ouvert) suite(); })); return t; };
@@ -29,6 +30,9 @@ export const NOIR = { value: 1 }, PLANCHER = { value: .30 };
 const maps = THREE.ShaderChunk.lights_fragment_maps;
 // reliefs trop fins pour l'écran : le reflet s'élargit au lieu de scintiller
 THREE.ShaderChunk.lights_physical_fragment = THREE.ShaderChunk.lights_physical_fragment.replace('material.roughness = min( material.roughness, 1.0 );', '{ vec3 dn = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) ); material.roughness = min( sqrt( material.roughness * material.roughness + min( dot( dn, dn ) * .7, .22 ) ), 1.0 ); }');
+// objets mobiles : « reçoit les ombres » devient un nombre, la part de ciel que l'objet voit (1 = à découvert). Sous un meuble, ses reflets et sa lumière d'ambiance baissent comme ceux du décor
+{ const S = THREE.ShaderChunk; S.lights_pars_begin = S.lights_pars_begin.replace('uniform bool receiveShadow;', 'uniform float receiveShadow;'); for (const k of ['lights_fragment_begin', 'shadowmask_pars_fragment']) S[k] = S[k].replaceAll('&& receiveShadow )', '&& receiveShadow > 0. )').replaceAll('*= receiveShadow ?', '*= receiveShadow > 0. ?');
+  S.lights_fragment_maps += '\n#if defined( STANDARD ) && ! defined( USE_LIGHTMAP ) && defined( USE_ENVMAP )\n { float ciel = receiveShadow > 0. ? receiveShadow : 1.; irradiance *= ciel; radiance *= ciel;\n #ifdef USE_CLEARCOAT\n clearcoatRadiance *= ciel;\n #endif\n }\n#endif\n'; }
 const OMBRE_LARGE = +(Q.get('q') ?? store.get('qual', 1)) === 2;
 // ombres : filtre en tente sur 5 cases (9 lectures) en qualité maximale, sur 3 cases (4 lectures) sinon ; bords doux, sans escalier ni grain
 { const c = THREE.ShaderChunk.shadowmap_pars_fragment, i = c.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;'), j = c.indexOf(') * 0.2;', i), fin = i > 0 && j > 0;
@@ -164,6 +168,8 @@ export class World {
     const n = h.face.normal.clone(), back = n.dot(d) > 0; if (back) n.negate(); const t = Math.floor(c.g.index.getX(h.faceIndex * 3) / 3); let s = 'concrete'; for (const [e, q] of c.surf) if (t < e) { s = q; break; }
     return { d: h.distance, p: h.point, n, surf: s, back };
   }
+  // part de ciel vue depuis un point, un rayon par appel : la moyenne se fait au fil des images
+  voute(p, q) { const i = q.i = ((q.i ?? 0) + 1) % 11, a = i * 2.4, r = Math.sqrt(i / 11) * .92; _v.set(Math.cos(a) * r, Math.sqrt(1 - r * r), Math.sin(a) * r); q.s ??= Array(11).fill(1); q.s[i] = this.ray(p, _v, 34) ? 0 : 1; let n = 0; for (const x of q.s) n += x; return n / 11; }
   see(a, b) { const d = _a.subVectors(b, a), l = d.length(); return !this.ray(a, d.divideScalar(l).clone(), l - .02); }
   // sol sous les pieds : le plus haut des 9 rayons, si la pente est praticable
   ground(p, up, down) {
