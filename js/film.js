@@ -1,6 +1,6 @@
 // Film parlé d'une mission : même horloge que le prologue, avec des personnages qui jouent (gestes CC0 de Quaternius, outils/film/gestes.py) et une bande-son mixée à part.
 import * as THREE from 'three';
-import { v3, lerp, clamp, smooth, damp } from './core.js'; import { Prologue, Epilogue, moderne } from './cine.js'; import { TYPES } from './mission.js'; import { K } from './entree.js'; import { sfx } from './sfx.js'; import { FILMS } from './filmdata.js'; import { heros, herosCarte, habille, vivant } from './heros.js'; import { Decor, faisceau, poussiere } from './decor.js'; export { heros };
+import { v3, lerp, clamp, smooth, damp } from './core.js'; import { Prologue, Epilogue, moderne } from './cine.js'; import { TYPES } from './mission.js'; import { K } from './entree.js'; import { sfx } from './sfx.js'; import { FILMS } from './filmdata.js'; import { heros, herosCarte, habille, vivant } from './heros.js'; import { anime } from './accessoires.js'; import { Decor, faisceau, poussiere } from './decor.js'; export { heros };
 const $ = i => document.getElementById(i), Y = v3(0, 1, 0), Q = () => new THREE.Quaternion(), qE = (x, y, z) => Q().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')), el = (t, c, x) => { const e = document.createElement(t); e.className = c; if (x) e.textContent = x; return e; };
 const NOM = { vasseur: 'Vasseur', morel: 'Morel', aubry: 'Aubry', kessler: 'Kessler', siege1: 'Siège 1', siege7: 'Siège 7', tokyo: 'Journal, Tokyo', saopaulo: 'Journal, São Paulo', berlin: 'Journal, Berlin', newyork: 'Journal, New York' };
 // la caméra glisse, elle ne tremble jamais
@@ -38,6 +38,7 @@ export class Acteur {
     // arme en bandoulière, plaquée sur le gilet, canon vers le bas
     g.position.copy(v3(...(this.o.ap || [.03, .10, -.235])).applyQuaternion(to).add(tor)); g.quaternion.copy(to).multiply(qE(...(this.o.ar || [-.95, 1.05, .15]))); const iq = g.quaternion.clone().invert();
     [[g.hl, g.wl0, g.H0], [g.hr, g.wr, this.hr0 ||= g.hr.position.clone()]].forEach(([h, w, o], i) => { const u = o.clone().sub(w).normalize(), C = Q().setFromUnitVectors(u, v3(0, -1, 0)), q = r.q[13 + i].clone().multiply(Q().setFromAxisAngle(Y, (i ? 1 : -1) * (this.o.pa ?? 1.5))).multiply(C); h.quaternion.copy(iq).multiply(q); h.position.copy(W[i]).sub(g.position).applyQuaternion(iq).sub(w.clone().sub(o).applyQuaternion(h.quaternion)); });
+    if (m.anim?.length) anime(m, 0); // les accessoires suivent le geste, pas la pose de jeu
   }
 }
 // tenue d'une autre couleur : le camouflage devient gris puis prend la teinte ; ce qui est noir (lunettes, sangles) le reste
@@ -82,7 +83,7 @@ export class Film extends Prologue {
   }
   textes(u) { const q = this.F.dit.find(q => u >= q.t - .05 && u < q.t + q.d + .45 && !q.fin); if (q !== this.qd) { this.qd = q; if (q) { this.st.textContent = ''; if (this.nomme(q) && NOM[q.q]) this.st.append(el('b', q.q, NOM[q.q])); this.st.append(q.x); } } this.st.style.opacity = q ? smooth(q.t - .05, q.t + .12, u) * (1 - smooth(q.t + q.d + .25, q.t + q.d + .45, u)) : 0; }
   // les personnages du laboratoire sont préparés pour ses lampes dès la première image, pendant le noir : aucun accroc quand ils apparaissent
-  prepare() { if (this.pret1) return; this.pret1 = true; const g = this.g, I = this.i; for (const o of I.L || []) if (o.m) habille(o.m); const on = I.lu.on, vi = I.r.visible, f = () => g.r.compile(g.scene, g.cam); I.brume(true); I.r.visible = true; g.im ? g.im.avant(f) : f(); I.brume(on); I.r.visible = vi; }
+  prepare() { if (this.pret1) return; this.pret1 = true; const g = this.g, I = this.i; for (const o of I.L || []) if (o.m) habille(o.m, null, true); const on = I.lu.on, vi = I.r.visible, f = () => g.r.compile(g.scene, g.cam); I.brume(true); I.r.visible = true; g.im ? g.im.avant(f) : f(); I.brume(on); I.r.visible = vi; }
   nomme(q) { return q.t > this.C.salle; }
   parle(w, u) { const q = this.F.dit.find(q => q.q === w && u >= q.t && u < q.t + q.d); return q ? 1 : 0; }
   // direction du regard d'un personnage vers un point de la salle

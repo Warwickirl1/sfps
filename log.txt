@@ -1,0 +1,64 @@
+ DEBRIS gomme 98 ms 60 cases
+ DEBRIS gomme 17 ms 27 cases
+ NAV ms 643
+ NAV bureau cases 11848 reliées 7526 apparitions ["-22.6/0/-28.6 écart 0.2","52.6/0/27.4 écart 0.6","53.4/0/-27.8 écart 0.4","-21.8/0/28.2 écart 0.4"]
+ DEBRIS miettes 238 ms 120 cases
+ DEBRIS miettes 33 ms 19 cases
+ NAV ms 1304
+ NAV cuisine cases 27253 reliées 20498 apparitions ["-72.4/0/-44.2 écart 0.2","72.4/0/-45.8 écart 0.3","73.2/0/47.8 écart 0.4","-73.2/0/47.8 écart 1.2"]
+ PRECHAUFFE 407 ms 1372
+ ETAT count lobby Joueur erreur: 58 i/s def 1.00 tri 2 Joueur a4 0/0 pv120 2.0,-0.0,0.6 bloqués 0 
+ ETAT count lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 0/0 pv120 2.0,-0.0,0.6 bloqués 0 
+ ETAT count lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 0/0 pv120 2.0,-0.0,0.6 bloqués 0 
+ ETAT count lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 0/0 pv120 2.0,-0.0,0.6 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 0/0 pv120 2.0,-0.0,0.6 bloqués 0 
+ MI 3s vague 4 insectes 4 file 9 tombes 0 {"walk":4} coincés 0  Joueur pv120 k0 60 i/s 
+ MI 6s vague 4 insectes 12 file 1 tombes 0 {"walk":11,"leap":1} coincés 0  Joueur pv120 k0 60 i/s 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 0/0 pv120 12.6,-0.0,2.2 bloqués 0 
+ AMELIORATION Joueur c
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 11.9,-0.0,2.5 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 11.9,-0.0,2.5 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 11.9,-0.0,2.5 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 11.9,-0.0,2.5 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 11.9,-0.0,2.5 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 11.9,-0.0,2.5 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 11.9,-0.0,2.5 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 11.9,-0.0,2.5 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 11.9,-0.0,2.5 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 11.9,-0.0,2.5 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 11.9,-0.0,2.5 bloqués 0 
+ MI 29s vague 5 insectes 1 file 4 tombes 0 {"spit":1} coincés 0 reine 3780/3780 spit y0.2 Joueur pv120 k13 60 i/s reine [-9.9,0.2,-7.7] n1.0 d0.9,0.0,0.4 dist 24.1  c0
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 11.9,-0.0,2.5 bloqués 0 
+ MI 32s vague 5 insectes 4 file 1 tombes 0 {"spit":1,"walk":3} coincés 0 reine 3780/3780 spit y-0.1 Joueur pv120 k13 60 i/s 
+ DEBRIS gomme 93 ms 60 cases
+ DEBRIS gomme 16 ms 27 cases
+ NAV bureau cases 11848 reliées 7526 apparitions ["-22.6/0/-28.6 écart 0.2","52.6/0/27.4 écart 0.6","53.4/0/-27.8 écart 0.4","-21.8/0/28.2 écart 0.4"]
+ NAV ms 623
+ DEBRIS miettes 223 ms 120 cases
+ DEBRIS miettes 32 ms 19 cases
+ NAV cuisine cases 27253 reliées 20498 apparitions ["-72.4/0/-44.2 écart 0.2","72.4/0/-45.8 écart 0.3","73.2/0/47.8 écart 0.4","-73.2/0/47.8 écart 1.2"]
+ NAV ms 1106
+ PRECHAUFFE 372 ms 1372
+ ETAT count lobby Joueur erreur: 54 i/s def 1.00 tri 2 Joueur a4 0/0 pv120 4.4,-0.0,-1.0 bloqués 0 
+ ETAT count lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 0/0 pv120 4.4,-0.0,-1.0 bloqués 0 
+ ETAT count lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 0/0 pv120 4.4,-0.0,-1.0 bloqués 0 
+ ETAT count lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 0/0 pv120 4.4,-0.0,-1.0 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 0/0 pv120 4.4,-0.0,-1.0 bloqués 0 
+ MI 3s vague 4 insectes 5 file 8 tombes 0 {"walk":4,"leap":1} coincés 0  Joueur pv120 k0 60 i/s 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 0/0 pv120 0.9,-0.0,-11.9 bloqués 0 
+ MI 6s vague 4 insectes 13 file 0 tombes 0 {"walk":11,"bite":1,"spit":1} coincés 0  Joueur pv120 k0 60 i/s 
+ AMELIORATION Joueur r
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 
+ MI 32s vague 5 insectes 5 file 2 tombes 0 {"walk":5} coincés 0 reine 3780/3780 walk y-0.1 Joueur pv120 k13 60 i/s 
+ ETAT play lobby Joueur erreur: 60 i/s def 1.00 tri 2 Joueur a4 13/0 pv120 1.0,-0.0,-11.9 bloqués 0 

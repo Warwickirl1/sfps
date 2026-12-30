@@ -3,6 +3,13 @@ import * as THREE from 'three';
 // hauteur du faisceau qui change un vrai soldat en jouet : le plastique n'existe qu'en dessous, le tissu qu'au-dessus
 export const COUPE = { value: 1e6 };
 const LISERE = 'float dc=(vWy-uCoupe);outgoingLight+=vec3(.6,3.2,5.)*exp(-dc*dc*6.);\n';
+// n'importe quelle matière, coupée par le faisceau. vrai : visible au-dessus (avant la machine), sinon en dessous (le jouet)
+export function coupe(m, vrai) {
+  const f = m.onBeforeCompile, k = m.customProgramCacheKey?.() ?? ''; m.onBeforeCompile = function (s, r) {
+    f?.call(this, s, r); s.uniforms.uCoupe = COUPE; s.vertexShader = 'varying float vWy;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 wp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wp=instanceMatrix*wp;\n#endif\n vWy=(modelMatrix*wp).y;}');
+    s.fragmentShader = 'uniform float uCoupe;varying float vWy;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif(vWy${vrai ? '<' : '>'}uCoupe)discard;`).replace('#include <opaque_fragment>', LISERE + '#include <opaque_fragment>');
+  }; m.customProgramCacheKey = () => 'f' + (vrai ? 1 : 0) + k; return m;
+}
 const NOISE = `
 uniform float uCoupe; varying float vWy;
 uniform mat3 normalMatrix; varying vec3 vOb; varying vec3 vOn; varying vec4 vLu;

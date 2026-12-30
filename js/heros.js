@@ -1,6 +1,6 @@
 // Personnages des films, vus de près : têtes, bustes et bras plus fins (tools/heros.py), vrais yeux derrière un vrai verre, trame de tissu. Chargés avec les films seulement.
 import * as THREE from 'three';
-import { colis, V } from './world.js'; import { mobile } from './ombres.js';
+import { colis, V } from './world.js'; import { mobile } from './ombres.js'; import { coupe } from './plastique.js';
 let H = null, T = null, IRIS = null; const MAT = {}, PEAU = new THREE.Color(.31, .172, .115);
 // l'image est dépliée hors du fil principal : l'envoi à la carte graphique ne coûte presque plus rien
 const image = async (n, srgb) => { const r = await fetch('assets/film/' + n + (V || '')); if (!r.ok) throw new Error(n); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
@@ -11,8 +11,11 @@ export const herosCarte = r => { if (T && !T.vu) { T.vu = true; for (const t of 
 const TRAME = `
 { float ti=texture2D(roughnessMap,vRoughnessMapUv).r; vec3 an=abs(vNo); vec2 q=an.y>max(an.x,an.z)?vPo.xz:an.x>an.z?vPo.zy:vPo.xy; q*=620.; float fw=max(length(dFdx(q)),length(dFdy(q))), k=ti*(1.-smoothstep(.22,.75,fw));
  if(k>.01){ vec2 c=fract(q)-.5; float s=step(.5,fract((floor(q.x)+floor(q.y))*.5)); vec2 g=s>.5?vec2(c.x*1.7,c.y*.5):vec2(c.x*.5,c.y*1.7); vec3 a=dFdx(vVp),b=dFdy(vVp); vec2 da=dFdx(q),db=dFdy(q); float de=da.x*db.y-da.y*db.x; if(abs(de)>1e-9){ vec3 tx=normalize((a*db.y-b*da.y)/de), ty=normalize((b*da.x-a*db.x)/de); normal=normalize(normal+(tx*g.x+ty*g.y)*k*.62); } } }`;
-function matiere(k, hab) {
-  const cle = k + (hab ? hab[0] : ''); return MAT[cle] ||= (() => {
+function matiere(k, hab, jo) {
+  if (jo) return MAT[k + '_jo'] ||= coupe(neuve(k), 1); return MAT[k + (hab ? hab[0] : '')] ||= neuve(k, hab);
+}
+function neuve(k, hab) {
+  const cle = k + (hab ? hab[0] : ''); return (() => {
     const [map, normalMap, orm] = T[k], m = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: orm, metalnessMap: orm, metalness: 1, roughness: 1, normalScale: new THREE.Vector2(.95, .95) }), C = new THREE.Color(...(hab ? hab[1] : [1, 1, 1])), [lo, hi] = hab ? hab.slice(2) : [0, 1];
     m.onBeforeCompile = s => {
       s.uniforms.uT = { value: C }; s.vertexShader = 'varying vec3 vPo,vNo,vVp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPo=position;vNo=normal;').replace('#include <project_vertex>', '#include <project_vertex>\nvVp=mvPosition.xyz;');
@@ -49,14 +52,14 @@ function oeil(s) {
   }
   const g = new THREE.Group(), b = new THREE.Mesh(GO, MO), h = new THREE.Mesh(GP, paupiere()); g.position.set(s * .0318, .0975, ZO - .0052 + RL); g.add(b, h); h.rotation.z = -s * .07; g.userData = { b, o: h.material.userData.o }; return g;
 }
-// remplace les pièces d'un personnage « moderne » ; hab : [nom, couleur, seuil bas, seuil haut]
-export function habille(m, hab) {
-  if (!T || m.heros) return false; const F = {};
-  for (const n of ['Head', 'Torso', 'UpperArmL', 'UpperArmR', 'ForeArmL', 'ForeArmR']) { const o = m.p[n], g = T.G[n]; if (!o || !g) continue; const M = matiere(n === 'Head' ? 'A' : 'B', hab); let q = null; if (o.isMesh) q = o; else o.traverse(c => { if (!q && c.isMesh && !c.name.startsWith('Team')) q = c; }); q.geometry = g; q.material = q.userData.m = M; }
+// remplace les pièces d'un personnage « moderne » ; hab : [nom, couleur, seuil bas, seuil haut] ; jo : c'est un joueur, le faisceau de la machine l'efface
+export function habille(m, hab, jo) {
+  if (!T || m.heros || m.costume) return false; const F = {};
+  for (const n of ['Head', 'Torso', 'UpperArmL', 'UpperArmR', 'ForeArmL', 'ForeArmR']) { const o = m.p[n], g = T.G[n]; if (!o || !g) continue; const M = matiere(n === 'Head' ? 'A' : 'B', hab, jo); let q = null; if (o.isMesh) q = o; else o.traverse(c => { if (!q && c.isMesh && !c.userData.acc && !c.name.startsWith('Team')) q = c; }); q.geometry = g; q.material = q.userData.m = M; }
   // l'écusson lumineux des joueurs devient un écusson de tissu
   for (const c of ['L', 'R']) m.p['UpperArm' + c].traverse(q => { if (q.isMesh && q.name.startsWith('Team')) q.material = q.userData.m = ECU ||= new THREE.MeshStandardMaterial({ color: 0x2a3338, roughness: .95 }); });
   VERRE ||= new THREE.MeshPhysicalMaterial({ color: 0x0a0806, roughness: .035, metalness: 0, transparent: true, opacity: .42, envMapIntensity: 1.5, depthWrite: false, specularIntensity: 1 });
-  const v = new THREE.Mesh(T.G.Verre, VERRE), L = oeil(-1), R = oeil(1); v.renderOrder = 3; m.p.Head.add(v, L, R); for (const o of [L, R]) o.traverse(q => { if (q.isMesh) { q.receiveShadow = true; q.userData.m = q.material; } }); v.userData.m = VERRE; mobile(m.p.Head); m.heros = { L, R, t: Math.random() * 4, x: 0, y: 0, nx: 0, ny: 0, c: 0 }; return true;
+  const v = new THREE.Mesh(T.G.Verre, VERRE), L = oeil(-1), R = oeil(1); v.renderOrder = 3; m.p.Head.add(v, L, R); for (const o of [L, R]) o.traverse(q => { if (q.isMesh) { q.receiveShadow = true; q.userData.m = q.material; } }); v.userData.m = VERRE; if (m.p.Head.userData.cache) for (const o of [v, L, R]) o.visible = false; mobile(m.p.Head); m.heros = { L, R, O: [v, L, R], t: Math.random() * 4, x: 0, y: 0, nx: 0, ny: 0, c: 0 }; return true;
 }
 // les yeux bougent par petits sauts et clignent ; appelé à chaque image du film
 export function vivant(m, dt, lac = 0, tan = 0) {
