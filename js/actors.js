@@ -21,9 +21,9 @@ export async function loadActors() {
   M.flash = new THREE.SpriteMaterial({ map: tex('flash.png', true), fog: false, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(5, 3.4, 1.7), transparent: true });
   // point rouge collimaté : il reste sur l'axe du canon quelle que soit la position de l'œil
   M.reticle = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uF: { value: 0 }, uD: { value: null } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: 'varying vec3 ax,vp;void main(){ax=normalize((modelViewMatrix*vec4(0.,0.,-1.,0.)).xyz);vec4 p=modelViewMatrix*vec4(position,1.);vp=p.xyz;gl_Position=projectionMatrix*p;}',
-    fragmentShader: 'varying vec3 ax,vp;void main(){float a=length(normalize(vp)-normalize(ax)),px=fwidth(a)+1e-6;float d=1.-smoothstep(.0018-px,.0018+px,a),r=1.-smoothstep(.0005,.0005+px*1.5,abs(a-.021)),g=exp(-a*a/.00003)*.35;float k=clamp(d+r*.75+g,0.,1.);gl_FragColor=vec4(mix(vec3(.05,.12,.14),vec3(1.,.10,.06),k),max(k,.06));}'
+    fragmentShader: 'uniform float uF;uniform sampler2D uD;varying vec3 ax,vp;void main(){if(uF>0.){float z=texelFetch(uD,ivec2(gl_FragCoord.xy),0).x;if(z<.02&&z*50.<gl_FragCoord.z-.0004)discard;}float a=length(normalize(vp)-normalize(ax)),px=fwidth(a)+1e-6;float d=1.-smoothstep(.0018-px,.0018+px,a),r=1.-smoothstep(.0005,.0005+px*1.5,abs(a-.021)),g=exp(-a*a/.00003)*.35;float k=clamp(d+r*.75+g,0.,1.);gl_FragColor=vec4(mix(vec3(.05,.12,.14),vec3(1.,.10,.06),k),max(k,.06));}'
   });
   const [s, mo, l, b, b2, vi, po] = await mod; await petites(); Object.assign(G, { soldier: s.scene, moderne: mo.scene, lo: l.scene, armslo: b.scene, arms2lo: b2.scene, viseur: vi.scene, poinglo: po.scene }); for (const k of ['lo', 'armslo', 'arms2lo']) bake(G[k]);
 }
@@ -79,7 +79,8 @@ export class GunRig extends THREE.Group {
 const HIP = v3(.105, -.185, -.33);
 // arme lourde : l'ancienne descend, le changement se fait hors de l'écran, puis la nouvelle monte
 const range = (f, g) => { const u = clamp(f.sw / f.sw0, 0, 1); if (u < .55 && g.w !== f.w) g.setW(f.w); return u > .55 ? smooth(1, .55, u) * 1.15 : smooth(0, .55, u) * 1.15; };
-const _dir = v3();
+// le point rouge est dessiné après le traitement de l'image, pour rester rouge vif
+export const VERRE = 5; const _dir = v3();
 export class ViewModel {
   constructor(f) {
     this.f = f; this.scene = new THREE.Scene(); this.rig = new GunRig(true, f.w, f.kit); this.rig.rotation.order = 'YXZ'; this.scene.add(this.rig);
@@ -89,7 +90,7 @@ export class ViewModel {
   // avant-bras du personnage choisi
   body(c) { if (this.bc === c + this.f.slot) return; this.bc = c + this.f.slot; for (const a of this.arms) a.removeFromParent(); if (handCol[c]) { const g = figGeo(c, this.f.slot).ForeArm; this.arms = [0, 1].map(() => { const m = new THREE.Mesh(g, PLAST), a = new THREE.Group(); m.frustumCulled = false; a.add(m); this.scene.add(a); return a; }); } else { const s = G.bras.clone(true); this.arms = ['BrasL', 'BrasR'].map(n => { const a = s.getObjectByName(n); a.removeFromParent(); for (const m of meshes(a)) { m.material = M.vertB; m.frustumCulled = false; } this.scene.add(a); return a; }); } }
   // direction du soleil vue par le joueur ; l'arme et les bras se font de l'ombre entre eux
-  soleil(om) { const d = _dir.copy(this.sun.position).normalize(); this.sun.castShadow = om; this.sun.target.position.set(.05, -.16, -.42); this.sun.position.copy(d).multiplyScalar(1.5).add(this.sun.target.position); for (const o of [this.rig, ...this.arms]) if (!o.userData.om) { o.userData.om = 1; o.traverse(m => { if (m.isMesh && !m.material.transparent && !(m.material.blending === THREE.AdditiveBlending)) m.castShadow = m.receiveShadow = true; }); } }
+  soleil(om) { { const g = this.rig.glass, u = M.reticle.uniforms; u.uF.value = +!!om; if (om) u.uD.value = om.m.depthTexture; g?.traverse(o => o.layers.set(om ? VERRE : 0)); } const d = _dir.copy(this.sun.position).normalize(); this.sun.castShadow = !!om; this.sun.target.position.set(.05, -.16, -.42); this.sun.position.copy(d).multiplyScalar(1.5).add(this.sun.target.position); for (const o of [this.rig, ...this.arms]) if (!o.userData.om) { o.userData.om = 1; o.traverse(m => { if (m.isMesh && !m.material.transparent && !(m.material.blending === THREE.AdditiveBlending)) m.castShadow = m.receiveShadow = true; }); } }
   reset() { Object.assign(this, { sway: [0, 0], lv: [0, 0], bt: 0, ba: 0, k: v3(), kv: v3(), r: v3(), rv: v3(), dip: 0, dv: 0, tx: 0, tz: 0, air: 0, sl: 0 }); }
   climb() { this.dv -= .9; this.rv.x -= 2.2; this.rv.z += 1.2; }
   slid() { this.dv -= .5; this.rv.z += 1.4; }

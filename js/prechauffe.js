@@ -9,7 +9,7 @@ export function prechauffe(g) {
   };
   const cible = g.im ? g.im.m : null; g.im?.size(); r.setRenderTarget(cible);
   const taille = cible || r.domElement, sc = cible ? cible.scissor : null; if (sc) { sc.set(0, 0, 1, 1); cible.scissorTest = true; } r.setRenderTarget(cible);
-  try { rendu(g.scene, g.cam); if (g.view && cible) { g.view.soleil(true); rendu(g.view.scene, g.vcam); } else if (g.view) { r.setRenderTarget(null); r.setScissor(0, 0, 1, 1); r.setScissorTest(true); rendu(g.view.scene, g.vcam); r.setScissorTest(false); } } catch (e) { tlog('PRECHAUFFE', e.message); }
+  try { rendu(g.scene, g.cam); if (g.view && cible) { g.view.soleil(g.im); rendu(g.view.scene, g.vcam); } else if (g.view) { r.setRenderTarget(null); r.setScissor(0, 0, 1, 1); r.setScissorTest(true); rendu(g.view.scene, g.vcam); r.setScissorTest(false); } } catch (e) { tlog('PRECHAUFFE', e.message); }
   finally { for (const [o, v, f, n] of R.reverse()) { o.visible = v; o.frustumCulled = f; if (n) o.count = 0; } if (sc) { sc.set(0, 0, taille.width, taille.height); cible.scissorTest = false; } r.setScissorTest(false); r.setRenderTarget(null); }
   g.tpre = Math.round(performance.now() - t0); tlog('PRECHAUFFE', Math.round(performance.now() - t0), 'ms', R.length);
 }
