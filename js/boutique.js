@@ -22,7 +22,7 @@ export class Boutique {
     return this.porte(f, base);
   }
   // chaque arme, achetée ou non, garde le skin choisi par le joueur
-  porte(f, base) { return { c: base.c, a: base.a, g: f.g3, s: f.g3.map(i => base.a?.[i] || 'origine') }; }
+  porte(f, base) { return { c: base.c, x: base.x, a: base.a, g: f.g3, s: f.g3.map(i => base.a?.[i] || 'origine') }; }
   // on ne revient jamais au combat les poches vides
   secours(f) { for (const i of f.g3) if (RAYON[i]) f.res[i] = Math.max(f.res[i], RAYON[i][1] * 2); }
   // ---------- hôte ----------
