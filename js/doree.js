@@ -17,7 +17,7 @@ export const AM = {
   d: ['+10 % de dégâts', (f, m, n = 1) => `En tout : +${10 * ((f.bo.d || 0) + n)} % des dégâts de base`, '<path d="M17 40V20c0-7 3-12 7-15 4 3 7 8 7 15v20zM17 32h14M17 21h14"/>'],
   h: ['+10 % de vie', (f, m, n = 1) => `${f.pv()} points de vie, puis ${f.pv(n)}`, '<path d="M24 40C10 30 6 23 6 17a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z"/>'],
   c: ['+10 % de munitions par chargeur', (f, m, n = 1) => { const i = arme(f); return `${WEAPONS[i].n} : ${f.mag(i)} balle${f.mag(i) > 1 ? 's' : ''}, puis ${f.mag(i, n)}`; }, '<path d="M15 6h16l3 34H18zM17 14h14M17 22h15M18 30h15"/>'],
-  l: ['+5 % de vol de vie', (f, m, n = 1) => `${5 * ((f.bo.l || 0) + n)} % des dégâts que tu fais te rendent de la vie`, '<path d="M24 5c8 11 13 17 13 25a13 13 0 0 1-26 0c0-8 5-14 13-25z"/><path d="M24 23v14M17 30h14"/>'],
+  l: ['+2 % de vol de vie', (f, m, n = 1) => `${2 * ((f.bo.l || 0) + n)} % des dégâts que tu fais te rendent de la vie`, '<path d="M24 5c8 11 13 17 13 25a13 13 0 0 1-26 0c0-8 5-14 13-25z"/><path d="M24 23v14M17 30h14"/>'],
   s: ['+1 emplacement d\'arme', f => `Tu portes ${2 + (f.bo.s || 0)} armes, puis ${3 + (f.bo.s || 0)}. À remplir à la boutique.`, '<path d="M6 12h36v24H6zM24 18v12M18 24h12"/>'],
   t: ['+10 % de cadence de tir', (f, m, n = 1) => { const W = WEAPONS[arme(f)], c = f.bo.t || 0, q = x => Math.round(W.rpm * (1 + .1 * x)); return `${W.n} : ${q(c)} coups par minute, puis ${q(c + n)}`; }, '<path d="M8 40V22c0-5 2-9 5-12 3 3 5 7 5 12v18zM30 14h12M30 24h12M30 34h12M8 33h10"/>'],
   g: ['Ange gardien', () => `Sous ${SEUIL} points de vie, il t'en rend ${ANGE(1)[1]}. Attente : ${mn(ANGE(1)[0])}`, '<ellipse cx="24" cy="7" rx="9" ry="3"/><path d="M24 15l14 5v8c0 8-6 13-14 16-8-3-14-8-14-16v-8zM24 23v12M18 29h12"/>'],
@@ -96,7 +96,7 @@ export class Dorees {
     this.etat(f, f.bo, [...f.vies, this.m.wv + DUREE], k); if (!f.alive) this.sauve(f, this.m.graves.get(f.id)?.p);
   }
   // vol de vie : une part des dégâts vraiment faits, rendue par petites sommes
-  vole(f, a) { if (f?.bo.l && a > 0) f.vl = (f.vl || 0) + a * .05 * f.bo.l; }
+  vole(f, a) { if (f?.bo.l && a > 0) f.vl = (f.vl || 0) + a * .02 * f.bo.l; }
   rend(dt) { if ((this.vt = (this.vt || 0) - dt) > 0) return; this.vt = .5; for (const f of this.m.players(true)) { const n = Math.floor(f.vl || 0); if (n < 1) continue; if (!f.alive || f.hp >= f.max) { f.vl = 0; continue; } f.vl -= n; const a = Math.min(n, f.max - f.hp); this.m.send({ t: 'mh', id: f.id, hp: f.hp + a, a, v: 1 }); } }
   repos(dt) { for (const f of this.g.fighters.values()) if (f.gcd > 0) f.gcd = Math.max(f.gcd - dt, 0); }
   // ange gardien : sous le seuil, même sur un coup mortel, il rend de la vie puis se repose
@@ -135,7 +135,7 @@ export class Dorees {
   // ce qu'on a déjà gagné
   liste() {
     const f = this.g.my, b = f.bo, L = []; const un = (k, t) => { const d = el('span'); d.append(svg(k), t); L.push(d); };
-    for (const k in COURT) if (b[k]) un(k, `${COURT[k]} ${k === 'l' ? '' : '+'}${(k === 'l' ? 5 : 10) * b[k]} %`); if (b.r) un('r', `Recharge -${Math.round(100 * (1 - Fighter.recharge(b.r)))} %`); if (b.s) un('s', `${2 + b.s} armes`); if (b.j) un('j', b.j > 1 ? `Super saut, niveau ${b.j}` : 'Super saut'); this.gw = this.dw = null; if (b.g) { un('g', this.gw = document.createTextNode('')); this.pret(); } if (b.w) { un('w', this.dw = document.createTextNode('')); this.pret(); } for (const v of f.vies) un('e', `1 vie, jusqu'à la vague ${v + 1}`); this.u.replaceChildren(...L);
+    for (const k in COURT) if (b[k]) un(k, `${COURT[k]} ${k === 'l' ? '' : '+'}${(k === 'l' ? 2 : 10) * b[k]} %`); if (b.r) un('r', `Recharge -${Math.round(100 * (1 - Fighter.recharge(b.r)))} %`); if (b.s) un('s', `${2 + b.s} armes`); if (b.j) un('j', b.j > 1 ? `Super saut, niveau ${b.j}` : 'Super saut'); this.gw = this.dw = null; if (b.g) { un('g', this.gw = document.createTextNode('')); this.pret(); } if (b.w) { un('w', this.dw = document.createTextNode('')); this.pret(); } for (const v of f.vies) un('e', `1 vie, jusqu'à la vague ${v + 1}`); this.u.replaceChildren(...L);
   }
   // délai du dash, en direct
   pret() { const a = this.gw; if (a) { const s = this.g.my?.gcd || 0, x = s > 0 ? `Ange gardien dans ${mn(s)}` : 'Ange gardien prêt'; if (a.data !== x) { a.data = x; a.parentNode.style.opacity = s > 0 ? .55 : 1; } } const q = this.dw; if (!q) return; const n = Math.ceil(this.g.my?.dcd || 0), t = n ? `Dash dans ${n} s` : 'Dash prêt'; if (q.data === t) return; if (!n && q.data) sfx.play('tinte', -16); q.data = t; q.parentNode.style.opacity = n ? .55 : 1; }

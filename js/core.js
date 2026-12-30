@@ -9,7 +9,7 @@ export const R = {
   SWAP: .36, SWAP_L: 1.15,    // prendre ou ranger le lance-pétards est long
   CLIMB: 2.0, CLIMB0: .55,   // rebord escaladé : jusqu'à 2 m à notre échelle
   HEAD: .95,                  // tirs à la tête : 5 % de dégâts en moins
-  STEAL: .2, STEAL_K: 25,     // vol de vie en duel : part des dégâts, puis bonus par élimination
+  STEAL: .2, STEAL_K: 25, KILL_D: 30,     // vie rendue en Gun Game : part des dégâts, puis bonus par élimination ; en duel : par élimination seulement
   FALL: 1.7,                  // vitesse de chute sous le parachute
   // recul en degrés par balle (vertical, horizontal) : motif fixe, donc apprenable
   RECOIL: [[.42,.02],[.52,-.05],[.62,.08],[.66,.12],[.62,.05],[.56,-.12],[.48,-.24],[.38,-.32],[.30,-.34],[.24,-.22],[.20,.10],[.18,.30],[.18,.40],[.16,.42],[.16,.34],[.15,.18],[.15,-.10],[.14,-.28],[.14,-.38],[.14,-.36]]
