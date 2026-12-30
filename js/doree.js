@@ -1,9 +1,9 @@
-// Mode infini : la créature dorée, à la vague juste avant chaque chef. Quand elle tombe, chaque joueur garde une amélioration parmi trois tirées au sort. L'hôte décide, les autres affichent.
+// Mode infini : à la vague juste avant chaque chef, une des créatures, prise au hasard, est dorée. Quand elle tombe, chaque joueur garde une amélioration parmi trois tirées au sort. L'hôte décide, les autres affichent.
 import * as THREE from 'three';
-import { WEAPONS, v3, rnd, pick, clamp, damp, lerp, UP, tlog } from './core.js'; import { RAYON } from './boutique.js'; import { touche } from './touches.js'; import { MOBILE } from './ombres.js'; import { Fighter } from './fighter.js'; import { tex } from './world.js'; import { sfx } from './sfx.js';
-const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+import { WEAPONS, v3, rnd, pick, clamp, damp, lerp, UP, tlog } from './core.js'; import { RAYON } from './boutique.js'; import { touche } from './touches.js'; import { MOBILE } from './ombres.js'; import { Fighter } from './fighter.js'; import { TYPES } from './mission.js'; import { tex } from './world.js'; import { sfx } from './sfx.js';
+const DESC = v3(0, -1, 0), $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 export const DUREE = 5;   // la vie supplémentaire dure cinq vagues
-const ATTENTE = 8, DELAI = 15, SOUFFLE = 2, ARMES = Object.keys(RAYON).length;   // secondes avant son arrivée, pour choisir en ligne, puis à l'abri après le choix
+const DELAI = 15, SOUFFLE = 2, ARMES = Object.keys(RAYON).length;   // secondes pour choisir en ligne, puis à l'abri après le choix
 const n1 = x => (Math.round(x * 10) / 10).toString().replace('.', ','), arme = f => f.W.melee ? f.kit.g.find(i => !WEAPONS[i].melee) ?? 4 : f.w;
 // lettre : [titre, phrase pour le joueur f, dessin]
 export const AM = {
@@ -40,12 +40,12 @@ export class Dorees {
     for (const q of [this.sol, this.col, this.hal]) { q.renderOrder = 4; G.add(q); } G.visible = false; m.g.scene.add(G); this.res = new Ressorts(m.g);
   }
   // ---------- hôte ----------
-  // elle arrive un peu après le début de la vague qui précède un chef
-  vague(i) { this.t = this.m.vague(i + 1)?.boss ? ATTENTE : 0; for (const f of this.m.players(true)) { const v = f.vies.filter(x => x >= i); if (v.length !== f.vies.length) this.etat(f, f.bo, v, ''); } }
-  bete() { for (const b of this.m.bugs.values()) if (b.T.dor) return b; return null; }
-  get reste() { return this.t > 0 || !!this.bete(); }
-  hostTick(dt, T) {
-    if (this.t > 0 && this.m.state === 'fight' && (this.t -= dt) <= 0) { this.t = 0; this.m.add('doree', this.m.cachette(T, 14)); }
+  // vague qui précède un chef : une créature de la file, prise au hasard, sera dorée (pas une explosive, qui se tuerait toute seule)
+  vague(i) { const Q = this.m.queue, L = [...Q.keys()].filter(k => !TYPES[Q[k]].boum && !TYPES[Q[k]].boss); this.t = this.m.vague(i + 1)?.boss ? pick(L.length ? L : [0]) + 1 : 0; for (const f of this.m.players(true)) { const v = f.vies.filter(x => x >= i); if (v.length !== f.vies.length) this.etat(f, f.bo, v, ''); } }
+  bete() { for (const b of this.m.bugs.values()) if (b.dor) return b; return null; }
+  // appelé à chaque créature qui sort de la file
+  tour() { return this.t > 0 && --this.t === 0; }
+  hostTick(dt) {
     for (const [id, q] of [...this.att]) { const f = this.g.fighters.get(id); if (!f) this.att.delete(id); else if (this.g.lob?.code && (q.t -= dt) <= 0) this.prend(f, pick(q.c)); }
   }
   // en train de choisir : intouchable, même s'il vient d'être relevé
@@ -89,14 +89,14 @@ export class Dorees {
   tick(dt) {
     const b = this.bete(), o = this.o; this.k = lerp(this.k, b ? 1 : 0, damp(b ? 2.5 : 6, dt)); o.visible = this.k > .02; if (this.ouvert) this.temps(); this.res.tick(dt); this.pret(); if (!o.visible) return;
     if (b) { this.p = b.p; this.c = b.c; this.n = b.n; this.b = b; if ((this.et = (this.et || 0) - dt) <= 0) { this.et = .05; this.g.fx.b.emit(1, b.c.add(v3(rnd(-.9, .9), rnd(-.2, .5), rnd(-.9, .9))), UP, ECLAT); } if ((this.ti = (this.ti || 0) - dt) <= 0) { this.ti = rnd(1.1, 1.9); sfx.at('tinte', b.p, -7, 6, .06); } }
-    const s = this.s = (this.s || 0) + dt, r = this.k * (this.b.k ?? 1), v = 1 + .06 * Math.sin(s * 2.1); this.hal.position.copy(this.c); this.hal.scale.setScalar(4.6 * v * r + .01); this.hal.material.opacity = .55 * r; this.sol.position.copy(this.p).addScaledVector(UP, .05); this.sol.scale.setScalar(10 * v * r + .01); this.sol.material.opacity = Math.min(r, 1); this.col.position.copy(this.p); this.col.scale.set(1.5, 26, 1.5); this.col.material.uniforms.o.value = 1.1 * r * v;
+    const s = this.s = (this.s || 0) + dt, r = this.k * (this.b.k ?? 1), v = 1 + .06 * Math.sin(s * 2.1); this.hal.position.copy(this.c); this.hal.scale.setScalar(4.6 * v * r + .01); this.hal.material.opacity = .55 * r; { const h = this.b.T.fly && this.g.world.ray(this.p, DESC, 14); this.sol.position.copy(h ? h.p : this.p).addScaledVector(UP, .05); } this.sol.scale.setScalar(10 * v * r + .01); this.sol.material.opacity = Math.min(r, 1); this.col.position.copy(this.p); this.col.scale.set(1.5, 26, 1.5); this.col.material.uniforms.o.value = 1.1 * r * v;
   }
   // ---------- l'écran ----------
   ouvre(c, s) { if (c.length < 3 || this.ouvert) return; const g = this.g, n = performance.now(); this.ouvert = true; this.c0 = c; this.t0 = n; this.fin = n + s * 1000; g.keys.clear(); g.ui.msg(); $('choixg').replaceChildren(...c.map((k, i) => { const b = el('button'); b.append(svg(k), el('b', '', carte(k)[0]), el('span', '', carte(k)[1](g.my, this.m)), el('kbd', '', i + 1)); b.dataset.k = k; b.onclick = () => this.choisit(k); return b; })); this.temps(); g.ui.screen('choix'); document.exitPointerLock?.(); if (!this.ec) addEventListener('keydown', this.ec = e => { if (!this.ouvert) return; e.stopImmediatePropagation(); const i = /^(?:Digit|Numpad)([123])$/.exec(e.code); if (i && !e.repeat) this.choisit(this.c0[i[1] - 1]); }, true); }
   temps() { const t = this.g.lob?.code ? `Choix au hasard dans ${Math.max(0, Math.ceil((this.fin - performance.now()) / 1000))} s. Rien ne peut te blesser.` : 'La partie est en pause.', q = $('choixt'); if (q.textContent !== t) q.textContent = t; }
   // un clic de tir encore en cours ne doit pas choisir à la place du joueur
   choisit(k) { if (!this.ouvert || performance.now() - this.t0 < 700) return; this.ferme(true); if (this.g.isHost) this.prend(this.g.my, k); else this.g.net.to(0, { t: 'am', k }); }
-  ferme(clic) { if (!this.ouvert) return; this.ouvert = false; if (!this.g.lob?.code && this.m.pt) this.m.pt += performance.now() - Math.max(this.t0, this.m.pt0 || 0); this.g.ui.screen(null); this.g.ui.lock(clic); }
+  ferme(clic) { if (!this.ouvert) return; this.ouvert = false; this.g.ui.screen(null); this.g.ui.lock(clic); }
   // ce qu'on a déjà gagné
   liste() {
     const f = this.g.my, b = f.bo, L = []; const un = (k, t) => { const d = el('span'); d.append(svg(k), t); L.push(d); };

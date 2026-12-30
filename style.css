@@ -117,3 +117,6 @@ body.film #msg{visibility:hidden}
 #facc{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 18px;text-align:left;background:#0b0d0cb8;padding:12px 22px 12px 12px;border-bottom:3px solid var(--acc);border-radius:var(--c)}#facc.or{border-color:var(--or)}#facc img{width:132px;height:132px;object-fit:contain;grid-row:1/4;animation:tro .9s cubic-bezier(.2,1.5,.4,1) .2s backwards}#facc span{color:var(--dim);font-size:15px;align-self:end}#facc b{font-size:25px;font-stretch:84%;font-weight:650;line-height:1.1}#facc button{justify-self:start;align-self:start;min-height:40px;margin-top:4px}
 @media(max-width:819px){#facc img{width:92px;height:92px}#facc b{font-size:20px}}
 #hostopt label[hidden]+label{grid-column:1/-1;width:168px}
+#missions.surv>.inf em{position:absolute;right:12px;top:12px;font-style:normal;font-weight:600;font-size:12.5px;color:#e9e4d8;opacity:.75;text-shadow:0 1px 3px #000}#missions.surv>.inf em.eu{color:#a6e07a;opacity:1}
+@media(max-height:680px){#missions.surv>.inf em{top:6px;font-size:12px}}
+@media(max-height:680px){#lobby:has(.surv) #mdesc{font-size:14px;line-height:1.35}}
