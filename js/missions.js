@@ -1,18 +1,21 @@
 // Mode Mission : des missions indépendantes, sans histoire qui les relie. Une entrée ici = une mission de plus dans le salon.
-import { store } from './core.js'; import { touche } from './touches.js'; import { recompense } from './vestiaire.js';
+import { store } from './core.js'; import { touche } from './touches.js'; import { recompense } from './vestiaire.js'; import { rangee, niveau } from './trophees.js';
 export const COURSES = { fourmilier: { n: 'Course à dos de fourmi', ou: 'Forêt', d: 'À cheval sur une fourmi, traverse la forêt et rentre au nid avant que le fourmilier ne t\'attrape. Contourne, saute, glisse sous les branches, et fuis les panneaux, là où sa langue va frapper.' },
   sang: { n: 'Dans le sang', ou: 'Vaisseaux sanguins', eq: 'Nageurs', d: 'La machine à rétrécir s\'emballe. Réduit à quatre millièmes de millimètre, tu es avalé avec un verre d\'eau. Nage dans le sang, détruis les trois foyers d\'infection, puis la souche mère. Tire sur les bulles des globules rouges pour respirer, et achète des armes avec tes golds.' },
   geant: { n: 'Le géant', ou: 'Au-dessus des nuages', eq: 'Géants', d: 'La machine s\'emballe dans l\'autre sens : tu mesures cinquante kilomètres de haut. Au même moment, une pluie d\'astéroïdes fonce sur la Terre. Abats-les avant qu\'ils touchent le sol, ils tombent de plus en plus vite et de plus en plus fort.' },
   bombe: { n: 'Au cœur de la bombe', ou: 'Sous l\'hôpital', eq: 'Démineurs', d: 'Une bombe impossible à ouvrir, et une fissure d\'un centimètre. Entre dedans, avance de pièce en pièce, esquive les étincelles et débranche chaque boîtier en appuyant sur les bonnes touches au bon moment. Un choc électrique te paralyse. À plusieurs, il y a plus de boîtiers.' } };
 export const estCourse = k => Object.hasOwn(COURSES, k);
 const NIV = ['Normal', 'Difficile', 'Cauchemar'];
-export const lancer = async (G, m) => m.co === 'sang' ? new (await import('./avale.js')).Avale(G, m) : m.co === 'geant' ? new (await import('./geant.js')).Geant(G, m) : m.co === 'bombe' ? new (await import('./bombe.js')).Bombe(G, m) : new (await import('./course.js')).Course(G, m);
+// niv0 : le trophée déjà gagné au départ, pour savoir à la fin lequel est nouveau
+export const lancer = async (G, m) => { const c = await monter(G, m); c.niv0 = niveau(m.co, 'cou'); return c; };
+export const trophees = (G, c) => { const n = niveau(c.key, 'cou'); return rangee(G, c.key, NIV, n > c.niv0 ? n : -1, 'cou'); };
+const monter = async (G, m) => m.co === 'sang' ? new (await import('./avale.js')).Avale(G, m) : m.co === 'geant' ? new (await import('./geant.js')).Geant(G, m) : m.co === 'bombe' ? new (await import('./bombe.js')).Bombe(G, m) : new (await import('./course.js')).Course(G, m);
 // réglages du salon quand le mode Mission est choisi
 export function salon(G, $, el) {
   const L = G.lob, H = G.isHost, D = store.get('cou', {}); if (!L.co) return; $('missions').hidden = false; const M = COURSES[L.co];
   $('quand').textContent = 'Mission'; $('mdesc').textContent = M.d; $('ah').textContent = M.n; $('lt').textContent = M.eq || 'Cavaliers'; $('arenas').hidden = true; $('lvlt').textContent = 'Difficulté'; [...$('lvl').options].forEach((o, i) => o.textContent = NIV[i]);
-  $('fait').textContent = D[L.co] ? `Réussie en ${NIV[D[L.co][0]].toLowerCase()}, record ${temps(D[L.co][1])}` : ''; $('fait').append(recompense('cou', L.co)); $('bots').parentElement.hidden = true;
-  $('missions').replaceChildren(...Object.entries(COURSES).map(([k, m]) => { const b = el('button', k === L.co ? 'on' : ''), i = el('img'), t = el('div'); i.src = `assets/ui/course_${k}.webp`; i.alt = ''; t.append(el('span', '', m.ou), el('b', '', m.n)); if (D[k]) b.classList.add('ok'); b.append(i, t); b.disabled = !H; b.onclick = () => { L.co = k; G.pushLobby(); }; return b; }));
+  $('fait').textContent = D[L.co] ? `Réussie en ${NIV[D[L.co][0]].toLowerCase()}, record ${temps(D[L.co][1])}` : ''; $('fait').append(rangee(G, L.co, NIV, -1, 'cou'), recompense('cou', L.co)); $('bots').parentElement.hidden = true;
+  $('missions').replaceChildren(...Object.entries(COURSES).map(([k, m]) => { const b = el('button', k === L.co ? 'on' : ''), i = el('img'), t = el('div'); i.src = `assets/ui/course_${k}.webp`; i.alt = ''; t.append(el('span', '', m.ou), el('b', '', m.n)); if (D[k]) { b.classList.add('ok'); b.title = `Réussie en ${NIV[D[k][0]].toLowerCase()}`; } b.append(i, t, rangee(G, k, NIV, -1, 'cou')); b.disabled = !H; b.onclick = () => { L.co = k; G.pushLobby(); }; return b; }));
   $('go').disabled = false; $('go').textContent = 'Lancer la mission'; if (H) $('wait').textContent = L.code && L.pl.length < 2 ? 'Donne le code à tes amis, ou pars seul.' : '';
 }
 export const temps = t => `${Math.floor(t / 60)} min ${String(Math.floor(t % 60)).padStart(2, '0')} s`;

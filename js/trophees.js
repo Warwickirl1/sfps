@@ -15,8 +15,9 @@ export function coupes(g) {
   A.sc.add(G); G.rotation.y = -.35; A.sc.environmentIntensity = 1.5; A.k.intensity = 3.4; A.cam.fov = 20; A.cam.aspect = 260 / 300; A.cam.position.set(0, 1.75, -6.6); A.cam.lookAt(0, .99, 0); A.cam.updateProjectionMatrix();
   img = METAUX.map(([, c, r]) => { or.color.set(c); or.roughness = r; return A.photo(); }); A.fin(); G.traverse(o => o.geometry?.dispose()); return img;
 }
-// les trois coupes d'une mission : celles qui sont gagnées brillent, les autres restent dans l'ombre
-export function rangee(g, k, noms, neuf = -1) {
-  const I = coupes(g), m = store.get('mis', {})[k] ?? -1, d = document.createElement('div'); d.className = 'tro'; if (!I) return d; d.setAttribute('role', 'img'); d.setAttribute('aria-label', m < 0 ? 'Aucun trophée' : 'Trophées gagnés : ' + noms.slice(0, m + 1).join(', '));
+// les trois coupes d'une mission : celles qui sont gagnées brillent, les autres restent dans l'ombre. de : 'mis' pour la Survie, 'cou' pour le mode Mission
+export const niveau = (k, de = 'mis') => { const v = store.get(de, {})[k]; return (Array.isArray(v) ? v[0] : v) ?? -1; };
+export function rangee(g, k, noms, neuf = -1, de = 'mis') {
+  const I = coupes(g), m = niveau(k, de), d = document.createElement('div'); d.className = 'tro'; if (!I) return d; d.setAttribute('role', 'img'); d.setAttribute('aria-label', m < 0 ? 'Aucun trophée' : 'Trophées gagnés : ' + noms.slice(0, m + 1).join(', '));
   I.forEach((s, i) => { const f = document.createElement('figure'), e = document.createElement('img'), c = document.createElement('figcaption'); e.src = s; e.alt = ''; c.textContent = noms[i]; f.className = (i <= m ? 'eu' : '') + (i === neuf ? ' neuf' : ''); f.title = `${noms[i]} : ${i <= m ? 'gagné' : 'à gagner'}`; f.append(e, c); d.append(f); }); return d;
 }

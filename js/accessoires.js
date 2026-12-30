@@ -1,7 +1,7 @@
 // Accessoires à débloquer : un par mission et par mission de Survie. Couleur normale en Normal ou Difficile, en or au niveau maximum.
 // Formes sculptées par tools/accessoires.py, un fichier par accessoire, chargé seulement s'il est porté.
 import * as THREE from 'three';
-import { paquet } from './paquet.js'; import { store, v3, lerp, clamp, smooth, damp, toward, Q, TEST } from './core.js'; import { mobile } from './ombres.js'; import { encore, texl } from './world.js';
+import { paquet } from './paquet.js'; import { store, v3, lerp, clamp, smooth, damp, toward, Q, TEST } from './core.js'; import { mobile } from './ombres.js'; import { encore, texl } from './world.js'; import { coupe } from './plastique.js';
 // z : places occupées sur le corps ; deux accessoires qui se gênent ne se portent pas ensemble
 export const ACC = {
   selle: { n: 'Selle de fourmi', de: 'cou', k: 'fourmilier', m: 'Course à dos de fourmi', z: ['dos'] },
@@ -44,7 +44,7 @@ function matiere(or) {
     s.fragmentShader = `uniform mat3 normalMatrix;varying vec4 vM;varying vec3 vO;
 const vec4 AR[11]=vec4[11](vec4(.34,.75,.35,60.),vec4(.56,.12,1.,70.),vec4(.95,0.,1.3,110.),vec4(.62,0.,0.,40.),vec4(.30,0.,.35,120.),vec4(.62,.10,.55,90.),vec4(.06,1.,0.,40.),vec4(.96,0.,1.5,55.),vec4(.36,.85,.30,45.),vec4(.24,.9,.35,30.),vec4(.5,0.,0.,40.));
 ` + BRUIT + s.fragmentShader
-      .replace('#include <color_fragment>', `int mi=int(vM.x+.5);vec4 ar=AR[clamp(mi,0,10)];float ao=vColor.a,bo=vM.y,a1=an(vO*ar.w),a2=an(vO*ar.w*4.3);vec3 alb=pow(vColor.rgb,vec3(2.2));
+      .replace('#include <color_fragment>', `int mi=int(vM.x+.5);vec4 ar=AR[clamp(mi,0,10)];float ao=vColor.a,bo=vM.y,a1=an(vO*ar.w),a2=an(vO*ar.w*4.3);vec3 alb=pow(max(vColor.rgb,0.),vec3(2.2));
  bool noir=mi==6,lum=mi==10;float us=smoothstep(.62,.92,bo)*smoothstep(.35,.7,a1*.6+a2*.4);
  ${or ? `float l=dot(alb,vec3(.3,.5,.2));l=l/(l+.10);bool so=mi==1&&l<.265;
  vec3 au=mix(vec3(.72,.33,.055),vec3(1.,.70,.27),clamp(.25+l*1.05+.15*(a1-.5),0.,1.));
@@ -62,7 +62,7 @@ const vec4 AR[11]=vec4[11](vec4(.34,.75,.35,60.),vec4(.56,.12,1.,70.),vec4(.95,0
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
  material.clearcoat=${or ? 'noir?1.:0.' : 'ar.y*mix(.35,1.,ao)'};material.clearcoatRoughness=${or ? '.05' : 'mi==6?.04:mi==8?.16:mi==9?.09:.22'};`)
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance*=mix(.35,1.,ao);radiance*=mix(.18,1.,ao);')
-      .replace('#include <opaque_fragment>', `float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.4);
+      .replace('#include <opaque_fragment>', `float fr=pow(max(1.-abs(dot(normal,normalize(vViewPosition))),0.),2.4);
  ${or ? '' : `if(mi==9)outgoingLight=outgoingLight*(1.+.9*fr)+alb*(.10+.55*fr)*dot(outgoingLight,vec3(.6));
  if(mi==8)outgoingLight+=vec3(.55,.12,.07)*fr*dot(outgoingLight,vec3(.45));
  if(mi==2||mi==3)outgoingLight+=(alb*1.6+.012)*fr*dot(irradiance,vec3(.3));`}
@@ -72,9 +72,9 @@ const vec4 AR[11]=vec4[11](vec4(.34,.75,.35,60.),vec4(.56,.12,1.,70.),vec4(.95,0
   m.customProgramCacheKey = () => 'acc' + or; return m;
 }
 function voile(or) { return new THREE.MeshPhysicalMaterial({ vertexColors: true, color: or ? 0xffb63c : 0xffffff, transparent: true, side: THREE.DoubleSide, roughness: or ? .22 : .16, metalness: or ? .75 : 0, iridescence: or ? .15 : .9, iridescenceIOR: 1.45, iridescenceThicknessRange: [180, 420], envMapIntensity: 1.5, specularIntensity: 1 }); }
-const cartes = [];   // le chapeau attend sa carte, sinon il apparaîtrait noir
+const cartes = [], TX = {};   // le chapeau attend sa carte, sinon il apparaîtrait noir ; une seule copie pour toutes les matières
 function sol(or) {
-  const t = (n, s) => { let x; cartes.push(new Promise(r => x = texl.load('assets/acc/' + n, r, undefined, r))); x.flipY = false; x.anisotropy = 8; if (s) x.colorSpace = THREE.SRGBColorSpace; return x; }, m = new THREE.MeshPhysicalMaterial({ map: t('terre.webp', true), normalMap: t('terre_n.webp'), normalScale: new THREE.Vector2(1.3, 1.3), roughness: .6, metalness: or ? 1 : 0, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: or ? 1.35 : 1 });
+  const t = (n, s) => TX[n] ||= (() => { let x; cartes.push(new Promise(r => x = texl.load('assets/acc/' + n, r, undefined, r))); x.flipY = false; x.anisotropy = 8; if (s) x.colorSpace = THREE.SRGBColorSpace; return x; })(), m = new THREE.MeshPhysicalMaterial({ map: t('terre.webp', true), normalMap: t('terre_n.webp'), normalScale: new THREE.Vector2(1.3, 1.3), roughness: .6, metalness: or ? 1 : 0, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: or ? 1.35 : 1 });
   m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
  vec3 tc=diffuseColor.rgb;float mer=smoothstep(.0,.05,tc.b-max(tc.r,tc.g)*1.05),nei=smoothstep(.45,.75,min(tc.r,min(tc.g,tc.b)));${or ? 'float l=dot(tc,vec3(.3,.5,.2));diffuseColor.rgb=mix(mix(vec3(.86,.50,.13),vec3(1.,.74,.32),clamp(l*3.,0.,1.)),vec3(.42,.17,.025),mer);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.86,.56),nei);' : ''}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor=${or ? 'mix(mix(.20,.36,mer),.14,nei)' : 'mix(mix(.78,.22,mer),.55,nei)'};`)
@@ -91,12 +91,14 @@ function velours(or, b, nm) {
  vec3 ve=mix(vec3(.016,.012,.011),vec3(.50,.13,.016),or_)*(.5+1.*f1);diffuseColor.rgb=${or ? 'mix(vec3(.50,.215,.035),vec3(1.,.72,.29),or_)*(.7+.5*f1)' : 've'};`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor=${or ? 'mix(.46,.22,or_)+(f1-.5)*.12' : '.92'};`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal-normalMatrix*(ag(vO*vec3(240.,42.,240.))*.20*clamp(1.-length(fwidth(vO))*260.,0.,1.)+ag(vO*30.)*.05));')
-      .replace('#include <opaque_fragment>', `float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);${or ? '' : 'outgoingLight+=(ve*1.8+vec3(.020,.017,.016))*fr*dot(irradiance,vec3(.33))*1.4;'}\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `float fr=pow(max(1.-abs(dot(normal,normalize(vViewPosition))),0.),2.2);${or ? '' : 'outgoingLight+=(ve*1.8+vec3(.020,.017,.016))*fr*dot(irradiance,vec3(.33))*1.4;'}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'velours' + or + b + !!nm; return m;
 }
 const MA = new Map(), mat = (n, f) => { let m = MA.get(n); if (!m) MA.set(n, m = f()); return m; };
-const M1 = or => mat('m' + or, () => matiere(or)), MV = or => mat('v' + or, () => voile(or)), MT = or => mat('t' + or, () => sol(or)), MC = (or, b, nm) => mat('c' + or + b + (nm?.uuid || ''), () => velours(or, b, nm));
+// VRAI : 1 pendant qu'on habille le vrai soldat des films. Le faisceau de la machine l'efface en montant, et fait apparaître les mêmes accessoires sur le jouet.
+let VRAI = 0; const faisceau = m => coupe(m, VRAI);
+const M1 = or => mat('m' + or + VRAI, () => faisceau(matiere(or))), MV = or => mat('v' + or + VRAI, () => faisceau(voile(or))), MT = or => mat('t' + or + VRAI, () => faisceau(sol(or))), MC = (or, b, nm) => mat('c' + or + b + (nm?.uuid || '') + VRAI, () => faisceau(velours(or, b, nm)));
 
 // ---------- fichiers ----------
 const F = {}, P = {};
@@ -118,26 +120,28 @@ const X = v3(1, 0, 0), Y = v3(0, 1, 0), m4 = new THREE.Matrix4();
 const mesh = (g, m, o, s) => { const q = new THREE.Mesh(g, m); q.castShadow = q.receiveShadow = true; q.userData.acc = 1; o.add(q); if (s) { q.scale.set(...s[0]); q.position.set(...s[1]); } return q; };
 // une pièce du corps recouverte disparaît, sans emporter ce qui y est accroché
 function cache(S, n) { let o = S.p[n]; if (!o || o.userData.cache) return; if (o.isMesh) { const a = new THREE.Group(); a.name = o.name; a.position.copy(o.position); a.quaternion.copy(o.quaternion); for (const c of [...o.children]) if (c.userData.acc) a.add(c); const p = o.parent; p.add(a); o.position.set(0, 0, 0); o.quaternion.identity(); a.add(o); S.p[n] = a; o.visible = false; o = a; } else for (const c of o.children) if (!c.userData.acc) c.visible = false; o.userData.cache = 1; }
+// le gilet du vrai soldat est plus épais : les sangles passent par-dessus
+const sangles = (S, m) => { if (S.c === 'moderne') { m.scale.set(1.03, 1.02, 1.20); m.position.y = -.005; } };
 const POSE = {
-  tete(S, id, or) { if (id === 'fourmi' || id === 'lune') cache(S, 'Head'); mesh(F[id + S.c].G[id], M1(or), S.p.Head, AJ[id][S.c]); },
+  tete(S, id, or) { if (id === 'fourmi' || id === 'lune') cache(S, 'Head'); mesh(F[id + S.ca].G[id], M1(or), S.p.Head, AJ[id][S.ca]); },
   fourmi(S, or) { POSE.tete(S, 'fourmi', or); },
-  lune(S, or) { POSE.tete(S, 'lune', or); mesh(F['lune' + S.c].G.luneO, M1(or), S.p.Head, AJ.lune[S.c]); },
-  cafard(S, or) { mesh(F['cafard' + S.c].G.cafard, M1(or), S.p.Head); },
-  terre(S, or) { const g = new THREE.Group(); g.userData.acc = 1; const [s, p] = AJ.terre[S.c]; g.scale.set(...s); g.position.set(...p); g.rotation.set(-.07, 0, .10); mesh(F['terre' + S.c].G.globe, MT(or), g); mesh(F['terre' + S.c].G.coupe, M1(or), g); S.p.Head.add(g); },
-  bombe(S, or) { mesh(F['bombe' + S.c].G.bombe, M1(or), S.p.Pelvis); },
-  sang(S, or) { for (const c of ['L', 'R']) { cache(S, 'Foot' + c); const m = mesh(F['sang' + S.c].G.sang, M1(or), S.p['Foot' + c], AJ.sang[S.c]); if (c === 'L') m.scale.x *= -1; } },
-  selle(S, or) { const p = F['selle' + S.c].x.dos, g = mesh(F['selle' + S.c].G.selle, M1(or), S.p.Torso); g.position.set(p[0], p[1], p[2] - .004); if (S.c === 'briko') g.scale.setScalar(.94); mesh(F['selle' + S.c].G.selleB, M1(or), S.p.Torso); if (S.ant) S.ant.visible = false; },
-  ver(S, or) { for (const [n, k] of [['Head', 'T'], ['Torso', 'B'], ['Pelvis', 'P']]) { if (n !== 'Head') cache(S, n); mesh(F['ver' + S.c].G['ver' + k], M1(or), S.p[n]); } },
+  lune(S, or) { POSE.tete(S, 'lune', or); mesh(F['lune' + S.ca].G.luneO, M1(or), S.p.Head, AJ.lune[S.ca]); },
+  cafard(S, or) { mesh(F['cafard' + S.ca].G.cafard, M1(or), S.p.Head); },
+  terre(S, or) { const g = new THREE.Group(); g.userData.acc = 1; const [s, p] = AJ.terre[S.ca]; g.scale.set(...s); g.position.set(...p); g.rotation.set(-.07, 0, .10); mesh(F['terre' + S.ca].G.globe, MT(or), g); mesh(F['terre' + S.ca].G.coupe, M1(or), g); S.p.Head.add(g); },
+  bombe(S, or) { mesh(F['bombe' + S.ca].G.bombe, M1(or), S.p.Pelvis); },
+  sang(S, or) { for (const c of ['L', 'R']) { cache(S, 'Foot' + c); const m = mesh(F['sang' + S.ca].G.sang, M1(or), S.p['Foot' + c], AJ.sang[S.ca]); if (c === 'L') m.scale.x *= -1; } },
+  selle(S, or) { const p = F['selle' + S.ca].x.dos, g = mesh(F['selle' + S.ca].G.selle, M1(or), S.p.Torso); g.position.set(p[0], p[1], p[2] - .004); if (S.ca === 'briko') g.scale.setScalar(.94); sangles(S, mesh(F['selle' + S.ca].G.selleB, M1(or), S.p.Torso)); if (S.ant) S.ant.visible = false; },
+  ver(S, or) { for (const [n, k] of [['Head', 'T'], ['Torso', 'B'], ['Pelvis', 'P']]) { if (n !== 'Head') cache(S, n); mesh(F['ver' + S.ca].G['ver' + k], M1(or), S.p[n]); } },
   abeille(S, or) {
-    const p = F['abeille' + S.c].x.dos, h = new THREE.Group(); h.userData.acc = 1; h.position.set(...p); S.p.Torso.add(h); mesh(F['abeille' + S.c].G.harnais, M1(or), h); mesh(F['abeille' + S.c].G.bretelles, M1(or), S.p.Torso); if (S.ant) S.ant.visible = false; const L = [];
-    for (const s of [1, -1]) for (const [n, y, z] of [['aileA', .040, 0], ['aileP', -.034, -.004]]) { const a = new THREE.Group(); a.position.set(s * .078, y, .054 + z); a.rotation.order = 'YZX'; const i = new THREE.Group(); i.scale.x = s; mesh(F['abeille' + S.c].G[n + '_n'], M1(or), i); const v = mesh(F['abeille' + S.c].G[n + '_m'], MV(or), i); v.castShadow = false; v.renderOrder = 2; a.add(i); h.add(a); L.push({ a, s, b: n === 'aileP' }); }
+    const p = F['abeille' + S.ca].x.dos, h = new THREE.Group(); h.userData.acc = 1; h.position.set(...p); S.p.Torso.add(h); mesh(F['abeille' + S.ca].G.harnais, M1(or), h); sangles(S, mesh(F['abeille' + S.ca].G.bretelles, M1(or), S.p.Torso)); if (S.ant) S.ant.visible = false; const L = [];
+    for (const s of [1, -1]) for (const [n, y, z] of [['aileA', .040, 0], ['aileP', -.034, -.004]]) { const a = new THREE.Group(); a.position.set(s * .078, y, .054 + z); a.rotation.order = 'YZX'; const i = new THREE.Group(); i.scale.x = s; mesh(F['abeille' + S.ca].G[n + '_n'], M1(or), i); const v = mesh(F['abeille' + S.ca].G[n + '_m'], MV(or), i); v.castShadow = false; v.renderOrder = 2; a.add(i); h.add(a); L.push({ a, s, b: n === 'aileP' }); }
     let e = 0, ph = 0, bat = 0, pro = 2; return dt => { const f = S.f; pro -= dt; if (pro < 0) { bat = .35; pro = 2.5 + Math.random() * 4; } bat -= dt; const vif = !f.grounded || f.dash > 0 ? 1 : bat > 0 ? .5 : f.sprint > .5 ? .35 : 0; e = lerp(e, vif, damp(12, dt)); ph += dt * lerp(2, 62, Math.min(e * 1.6, 1)); const w = Math.sin(ph); for (const { a, s, b } of L) { const o = lerp(.42 + .05 * Math.sin(ph * (e < .1 ? 1 : 0)), .30 + w * .62, e) + (b ? .06 : 0); a.rotation.set(0, -s * o, s * ((b ? -.34 : .50) + .10 * e * (b ? -1 : 1))); } };
   },
   araignee(S, or) {
-    const nm = S.c === 'soldat' ? 1 : 0; for (const n in S.p) { const o = S.p[n], b = n.startsWith('UpperArm') ? 2 : n.startsWith('ForeArm') ? 1 : n.startsWith('Shin') ? 1 : n === 'Torso' ? 3 : 0, L = []; o.traverse(q => { if (q.isMesh && !q.userData.acc && !q.name.startsWith('Team') && !q.parent?.name.startsWith('Team')) L.push(q); }); for (const q of L) { const v = (q.userData.m || q.material).normalMap, m = MC(or, b, nm && v || null); q.userData.m = m; q.material = m; } if (L[0]) { const h = mesh(duvet(S.c + n, L[0].geometry, b, n), M1(or), o); if (L[0] !== o) h.applyMatrix4(L[0].matrix); } }
-    mains(S.rig, or); mesh(F['araignee' + S.c].G.araignee, M1(or), S.p.Head, AJ.araignee[S.c]);
+    const nm = S.ca === 'soldat' ? 1 : 0; S.costume = 1; if (S.heros) for (const o of S.heros.O) o.visible = false; for (const n in S.p) { const o = S.p[n], b = n.startsWith('UpperArm') ? 2 : n.startsWith('ForeArm') ? 1 : n.startsWith('Shin') ? 1 : n === 'Torso' ? 3 : 0, L = []; o.traverse(q => { if (q.isMesh && !q.userData.acc && !q.name.startsWith('Team') && !q.parent?.name.startsWith('Team')) L.push(q); }); for (const q of L) { const v = (q.userData.m || q.material).normalMap, m = MC(or, b, nm && v || null); q.userData.m = m; q.material = m; } if (L[0]) { const h = mesh(duvet(S.c + n, L[0].geometry, b, n), M1(or), o); if (L[0] !== o) h.applyMatrix4(L[0].matrix); } }
+    mains(S.rig, or); mesh(F['araignee' + S.ca].G.araignee, M1(or), S.p.Head, AJ.araignee[S.ca]);
   },
-  pattes(S, or) { mesh(F['pattes' + S.c].G.patH, M1(or), S.p.Pelvis); return huit(S, or); }
+  pattes(S, or) { mesh(F['pattes' + S.ca].G.patH, M1(or), S.p.Pelvis); return huit(S, or); }
 };
 export const mains = (rig, or) => { for (const h of [rig.hl, rig.hr]) h.traverse(q => { if (!q.isMesh || !q.material.visible) return; const m = MC(or, 0, null); if (q.userData.m) q.userData.m = m; q.material = m; }); };
 export const manches = (L, or) => { for (const a of L) a.traverse(q => { if (q.isMesh) q.material = MC(or, 1, null); }); };
@@ -152,7 +156,7 @@ const DUV = new Map(); function duvet(k, geo, b, nom) {
 // huit pattes articulées : chaque pied reste planté au sol, puis fait un pas quand le corps s'est éloigné
 const LA = .50, LB = .46, LC = .36, ANG = [-62, -22, 22, 60];
 function huit(S, or) {
-  const G3 = ['patA', 'patB', 'patC'].map(n => { const m = new THREE.InstancedMesh(F['pattes' + S.c].G[n], M1(or), 8); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.acc = 1; S.g.add(m); return m; }), at = F['pattes' + S.c].x.hanches;
+  const G3 = ['patA', 'patB', 'patC'].map(n => { const m = new THREE.InstancedMesh(F['pattes' + S.ca].G[n], M1(or), 8); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.acc = 1; S.g.add(m); return m; }), at = F['pattes' + S.ca].x.hanches;
   const L = at.map((h, i) => ({ h: v3(h[0], h[1], h[2]), a: (i < 4 ? 1 : -1), t: ANG[i % 4] * Math.PI / 180, g: (i % 4 + (i < 4 ? 0 : 1)) % 2, p: null, q: v3(), d: v3(), k: 1 })), H = v3(), R = v3(), W = v3(), u = v3(), K = v3(), C = v3(), D = v3(), PO = v3(), q = new THREE.Quaternion(), un = v3(1, 1, 1), b = v3(), z = v3(), x = v3(); let air = 0;
   const seg = (m, i, a, c, pole) => { b.subVectors(a, c).normalize(); z.copy(pole).addScaledVector(b, -pole.dot(b)).normalize(); x.crossVectors(b, z); m4.makeBasis(x, b, z).setPosition(a); m.setMatrixAt(i, m4); };
   return dt => {
@@ -175,9 +179,10 @@ function huit(S, or) {
 const _o = v3(), _d = v3(0, -1, 0); const pied = (w, p, y) => { if (!w?.ray) return y; _o.set(p.x, y + .75, p.z); const h = w.ray(_o, _d, 1.7); return h ? h.p.y : y - .12; };
 // habille un personnage ; ce qui n'est pas encore chargé arrive juste après
 export function habille(S, x) {
-  if (!AJ.terre[S.c]) return; x = okAcc(x); S.anim = []; const met = id => { const a = POSE[id](S, x[id] === 2 ? 1 : 0); if (a) S.anim.push(a); };
+  // le vrai soldat des films a la carrure du soldat jouet : il porte les mêmes formes
+  const vrai = S.c === 'moderne'; S.ca = vrai ? 'soldat' : S.c; if (!AJ.terre[S.ca]) return; x = okAcc(x); S.anim = []; const met = id => { VRAI = vrai ? 1 : 0; let a; try { a = POSE[id](S, x[id] === 2 ? 1 : 0); } finally { VRAI = 0; } if (a) S.anim.push(a); };
   // le costume d'abord : il repeint le corps, le reste se pose dessus
-  const L = Object.keys(x).sort((a, b) => (b === 'araignee') - (a === 'araignee')), tard = L.filter(i => !F[i + S.c]); for (const i of L) if (F[i + S.c]) met(i);
-  if (tard.length) Promise.all(tard.map(i => pret(i, S.c, x[i]))).then(() => { if (S.dead || S.parti) return; tard.forEach(met); mobile(S.g); S.ghost(S.isGhost); S.pose?.(0); }).catch(() => {});
+  const L = Object.keys(x).sort((a, b) => (b === 'araignee') - (a === 'araignee')), tard = L.filter(i => !F[i + S.ca]); for (const i of L) if (F[i + S.ca]) met(i);
+  if (tard.length) Promise.all(tard.map(i => pret(i, S.ca, x[i]))).then(() => { if (S.dead || S.parti) return; tard.forEach(met); mobile(S.g); S.ghost(S.isGhost); S.pose?.(0); }).catch(() => {});
 }
 export function anime(S, dt) { T.value = performance.now() / 1000 % 3600; for (const a of S.anim) a(dt); }
