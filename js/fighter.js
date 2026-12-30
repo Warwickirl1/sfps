@@ -20,7 +20,7 @@ export class Fighter {
   get max() { return this.pv(); }
   nextMax() { return this.pv(0, (this.next || this.kit).c); }
   get W() { return WEAPONS[this.w]; }
-  get ammo() { return this.am[this.w]; }
+  get ammo() { return this.am?.[this.w] ?? 0; }
   set ammo(v) { this.am[this.w] = v; }
   // changement d'arme : la recharge en cours est perdue
   arm(i) { if (i === this.w || !WEAPONS[i]) return; const o = this.kind === 'remote' ? undefined : this.g.only?.(this); if (o !== undefined && o !== i) return; const lent = WEAPONS[i].lourd || WEAPONS[this.w]?.lourd; this.lw = this.w; this.w = i; this.sw = Math.max(lent ? R.SWAP_L : R.SWAP, this.sw); this.sw0 = this.sw; this.tard = !!lent; this.reload = -1; this.spray = 0; this.cd = Math.max(this.cd, 0); this.ads = Math.min(this.ads, .3); this.model?.rig.setW(i); if (!lent) this.view?.rig.setW(i); if (this.kind === 'local') { sfx.play('swap', -12, .05); this.g.armed?.(); } }
