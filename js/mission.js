@@ -114,7 +114,7 @@ export const MISSIONS = {
 };
 // mode infini : les vagues sont tirées au sort, les mêmes chez tous les joueurs (m.g), de plus en plus dures ; un chef toutes les cinq vagues
 const INFINI = (ar, ou) => ({ n: 'Mode infini', ar, inf: 1, d: `Des vagues sans fin ${ou}, un chef toutes les cinq vagues. Toutes les trois vagues, une créature dorée se cache parmi les autres : abats-la pour t\'améliorer.`, waves: [] });
-Object.assign(MISSIONS, { infini: INFINI('cuisine', 'sur la table de la cuisine'), infini_bain: INFINI('bain', 'autour du lavabo'), infini_jouets: INFINI('jouets', 'sur le tapis de jeu') });
+Object.assign(MISSIONS, { infini: INFINI('cuisine', 'sur la table de la cuisine'), infini_jouets: INFINI('jouets', 'sur le tapis de jeu') });
 export const cleInf = k => k === 'infini' ? 'inf' : 'inf_' + MISSIONS[k].ar;   // record de chaque carte, à part
 const RENFORTS = [['ouvriere', 0, 1, 'Les ouvrières'], ['nymphe', 1, 1.2, 'Les nymphes arrivent'], ['araigneau', 2, 1.2, 'Les petites araignées'], ['cracheuse', 3, 2, 'Les cracheuses d\'acide'], ['eclair', 5, .8, 'Les fourmis éclair'], ['guepe', 6, 1.6, 'Les guêpes'], ['soldat', 7, 3, 'Les fourmis soldats'], ['exploseuse', 8, 2, 'Les rouges explosent'], ['fantome', 10, 1.6, 'Surveille tes arrières'], ['nourrice', 11, 5, 'Les nourrices soignent les autres'], ['blinde', 12, 4, 'Les cafards blindés'], ['veuve', 13, 3.5, 'Les veuves'], ['frelonne', 15, 3.5, 'Les frelons']], CHEFS = ['reine', 'cafard', 'araignee', 'frelon', 'capitaine', 'cuirasse', 'veuvenoire', 'bourreau'];
 const vagues = new Map(); function genere(i, g) {
