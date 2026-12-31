@@ -84,6 +84,7 @@ function ciel(t) {
 }` })); m.frustumCulled = false; m.renderOrder = 60; m.onBeforeRender = (r, s) => { m.material.uniforms.k.value = s.backgroundIntensity; m.material.uniformsNeedUpdate = true; }; return m;
 }
 
+const _pic = new THREE.Vector3(), _bas = new THREE.Vector3(0, -1, 0);
 export class World {
   // vite : petites images d'abord (menu) ; affine() apporte ensuite les vraies
   async load(name, renderer, onp, L = {}, vite = false) {
@@ -135,7 +136,10 @@ export class World {
       for (let x = Math.ceil(Math.min(ax, ax + ux, ax + wx)); x <= Math.max(ax, ax + ux, ax + wx); x++) for (let z = Math.ceil(Math.min(az, az + uz, az + wz)); z <= Math.max(az, az + uz, az + wz); z++) { const px = x - ax, pz = z - az, v = (uz * px - ux * pz) / D, u = (pz * wx - px * wz) / D; if (u < -.001 || v < -.001 || u + v > 1.001) continue; const k = x + ',' + z, l = B.get(k), y = Y(a) + u * uy + v * wy; l ? l.push(y) : B.set(k, [y]); }
     }
   }
-  leve(p) { const l = this.bo?.get(Math.round(p.x * 2) + ',' + Math.round(p.z * 2)); let d = 0; if (l) for (const y of l) if (y - p.y > d && y - p.y < .2) d = y - p.y; return d; }
+  leve(p) {
+    if (this.name === 'jouets') { const h = this.ray(_pic.set(p.x, p.y + .32, p.z), _bas, .32); return h && h.d > .01 ? .32 - h.d : 0; }   // picots des briques : on marche droit, les pieds se posent dessus
+    const l = this.bo?.get(Math.round(p.x * 2) + ',' + Math.round(p.z * 2)); let d = 0; if (l) for (const y of l) if (y - p.y > d && y - p.y < .2) d = y - p.y; return d;
+  }
   // les surfaces solides affichées, sans le ciel, les feuilles ni les débris
   surfs() { const L = []; this.group.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o !== this.ciel && o.receiveShadow && !o.material.alphaTest && !o.material.transparent && !this.deb?.has(o)) L.push(o); }); return L; }
   vu(cam, q) { TEMPS.value = performance.now() / 1000 % 3600; for (const d of this.deb || []) d.userData.vu(cam, q); }

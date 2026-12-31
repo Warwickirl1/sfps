@@ -11,11 +11,16 @@ export class Fighter {
   mag(i = this.w, n = 0) { const W = WEAPONS[i], k = (this.bo.c || 0) + n; return k && !W.melee ? Math.ceil(W.mag * (100 + 10 * k) / 100 - 1e-6) : W.mag; }
   // deuxième saut à ressorts et dash : le niveau 1 donne la capacité, les suivants l'améliorent
   static DELAI = [0, 10, 7, 5, 3.5];
+  // durée du dash selon ses améliorations de distance : 8, 10, 12, 14 puis 16 unités
+  static elan(n) { return .2 + .055 * Math.min(n || 0, 4); }
   get bond() { return R.JUMP2 * Math.sqrt(1 + 2 * (this.bo.j || 0)); }   // 3, 5, 7, 9 fois la hauteur d'un saut normal, et ainsi de suite
   get pause() { return Fighter.DELAI[Math.min(this.bo.w || 0, 4)]; }
   // touche avancer : deux appuis très rapprochés lancent le dash
   tape() { const t = performance.now(), ok = t - (this.av0 || -1e9) < 280; this.av0 = ok ? -1e9 : t; if (ok) this.idash = true; }
-  get rv() { return 1 + .5 * (this.bo.r || 0); }
+  get rv() { return 1 / Fighter.recharge(this.bo.r || 0); }
+  // part du temps de rechargement qui reste : 40 % de moins au premier bonus, puis 20 % de moins sur ce qui reste
+  static recharge(n) { return n > 0 ? .6 * .8 ** (n - 1) : 1; }
+  get cad() { return 1 + .1 * (this.bo.t || 0); }   // cadence de tir
   get force() { return 1 + .15 * (this.deg || 0) + .1 * (this.bo.d || 0); }
   get max() { return this.pv(); }
   nextMax() { return this.pv(0, (this.next || this.kit).c); }
@@ -59,7 +64,7 @@ export class Fighter {
     if (this.iprone && !this.pp0) { const s = this.speed(); if (this.grounded && !fr && s > R.RUN * 1.08) { const k = Math.max(s, 9.6) / s; v.x *= k; v.z *= k; v.y = 3.3; this.grounded = false; this.dive = true; sfx.at('jump2', p, this.kind === 'local' ? -18 : -9, 5); this.view?.jump(); } this.slide = 0; this.pp0 = true; this.view?.slid(); }
     else if (!this.iprone && this.pp0 && w.push(p.clone(), 1.28, R.STEP + .1) < .03) this.pp0 = false;
     this.prone = toward(this.prone, this.pp0 ? 1 : 0, dt * (this.dive ? 4.5 : 3)); if (this.grounded) this.dive = false; const pr = smooth(0, 1, this.prone);
-    if (go) { this.dash = .2; this.dcd = this.pause; this.dd = fwd(this.yaw, 0); this.slide = 0; this.iprone = false; this.view?.slid(); }
+    if (go) { this.dash = Fighter.elan(this.bo.x); this.dcd = this.pause; this.dd = fwd(this.yaw, 0); this.slide = 0; this.iprone = false; this.view?.slid(); }
     // course : vers l'avant, sans viser ni tirer ; glissade : s'accroupir en courant
     const spr = this.isprint && this.iz < -.3 && !this.iads && !this.ifire && !this.icrouch && !fr && !this.pp0 && !nage; this.sprint = toward(this.sprint, spr && this.speed() > 3 ? 1 : 0, dt * 7);
     if ((press || this.icrouch && this.land0) && this.grounded && !nage && !fr && !this.pp0 && this.slcd <= 0 && this.speed() > R.RUN * .97) { const s = this.speed(), k = Math.min(Math.max(s + 3.6, R.SLIDE - 1.5), Math.max(R.SLIDE, s)) / s; v.x *= k; v.z *= k; this.slide = .95; this.slcd = 1.25; sfx.at('slide', p, this.kind === 'local' ? -14 : -5, 5); this.view?.slid(); } this.land0 = false;
@@ -120,7 +125,7 @@ export class Fighter {
     else if (this.sw > 0) ; else if (this.res && !this.res[this.w] && !W.melee) { if (!this.ammo && this.cd < -.12 && (this.ifire || this.kind === 'bot')) { this.arm(this.kit.g.find(i => WEAPONS[i].melee || this.am[i] + this.res[i] > 0) ?? 7); if (this.kind === 'local') sfx.play('dry', -8); } } else if (this.ireload && this.ammo < this.mag() && this.cd < .1 || this.ammo === 0 && this.cd < -.12) { this.reload = 0; this.spray = 0; }
     if (!(this.sw > 0 || this.cd >= .1) || this.ammo >= this.mag()) this.ireload = false;
     const pr = this.reload < 0 && this.sw <= 0 && this.sprint < .45 && !this.g.frozen; if (!pr) this.bq = 0; const sp0 = this.spin || 0; this.spin = W.spin ? toward(sp0, pr && (this.ifire || this.iads && this.ammo) ? 1 : 0, dt / (pr && this.ifire ? W.spin : .9)) : 0; if (W.spin && !sp0 && this.spin) this.kind === 'local' ? sfx.play('tourne', -12) : sfx.at('tourne', this.vis, -8, 5);
-    if ((this.ifire || this.bq > 0) && pr && !(W.spin && this.spin < 1)) { if (this.ammo > 0 || W.melee) { if (this.cd <= 0) { if (this.cd < -dt) this.cd = 0; if (W.burst) { this.bq = (this.bq > 0 ? this.bq : Math.min(W.burst, this.ammo)) - 1; this.cd += this.bq > 0 ? 60 / W.rpm : W.gap; } else this.cd += 60 / W.rpm; this.shoot(); } } else if (!this.held) sfx.at('dry', this.vis, -10); }
+    if ((this.ifire || this.bq > 0) && pr && !(W.spin && this.spin < 1)) { if (this.ammo > 0 || W.melee) { if (this.cd <= 0) { if (this.cd < -dt) this.cd = 0; if (W.burst) { this.bq = (this.bq > 0 ? this.bq : Math.min(W.burst, this.ammo)) - 1; this.cd += (this.bq > 0 ? 60 / W.rpm : W.gap) / this.cad; } else this.cd += 60 / W.rpm / this.cad; this.shoot(); } } else if (!this.held) sfx.at('dry', this.vis, -10); }
     this.held = this.ifire; const k = damp(38, dt); this.rx = lerp(this.rx, this.tx, k); this.ry = lerp(this.ry, this.ty, k);
     if (this.cd < -.03) { const q = Math.exp(-9 * dt); this.tx *= q; this.ty *= q; this.spray = Math.max(this.spray - dt * 22, 0); } this.bloom = Math.max(this.bloom - dt * 3.2, 0); this.cd = Math.max(this.cd, -1);
   }
