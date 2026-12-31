@@ -138,3 +138,8 @@ body.film #msg{visibility:hidden}
 @media(max-width:819px){#exploits{padding:16px 18px 24px}#expl li{grid-template-columns:72px 1fr;gap:14px}#expl img{width:72px}#expc{gap:2px 18px}#expc button{font-size:17px}}
 /* spectateur : qui l'on regarde, et le bouton qui passe de la vue de derrière à ses yeux */
 #spec{position:absolute;right:30px;bottom:26px;display:grid;justify-items:end;gap:8px;white-space:nowrap}#spec p{font-size:17px}#spec p b{font-weight:700}#specb{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:0 14px 0 18px;background:#0b0d0ccc;box-shadow:inset 0 0 0 1px var(--trait);text-shadow:none;transition:background .15s}#specb:hover{background:#2a2d28e6}#hud:has(#spec:not([hidden])) :is(#hp,#ammo,#arms),body.yeux #msg:not(.top){visibility:hidden}
+
+/* sigles des places du corps */
+.sg{display:block;flex:none;width:26px;height:26px;padding:3px;border-radius:var(--c);background:#0b0d0cb8;color:var(--ink)}.sg svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.sg.ici,.pris .sg{background:var(--acc);color:#14170f}.sg.gene{color:var(--or);box-shadow:inset 0 0 0 1.5px var(--or)}
+.sgs{position:absolute;top:6px;right:6px;display:grid;gap:3px}#axl{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:6px 20px}#axl span{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}#axl .pris{color:var(--ink)}#axr{font-size:14px;color:var(--dim)}
+.sgs{cursor:pointer}@media(max-width:819px){.sgs{gap:2px}.sgs .sg{width:23px;height:23px}}
