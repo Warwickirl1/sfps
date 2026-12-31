@@ -9,7 +9,9 @@ export const gltf = new GLTFLoader(), texl = new THREE.TextureLoader(), draco = 
 // Images fines (tools/legers.py) : le menu s'affiche avec de petites images, les vraies prennent leur place derrière lui, toujours avant une partie.
 // un téléchargement coupé est relancé : un seul fichier manquant ne doit pas bloquer l'écran de chargement
 export const encore = async (f, u) => { for (let i = 0; ; i++) try { return await f(i); } catch (e) { if (i > 3) throw e; tlog('RELANCE', u, e.message); await new Promise(r => setTimeout(r, 300 * 2 ** i)); } };
-export const fine = u => encore(async i => { const r = await fetch(u, i ? { cache: 'reload' } : {}); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }, u);
+// r.blob() échoue dans Chrome sur un fichier préchargé encore en route : on lit les octets
+const octets = async r => new Blob([await r.arrayBuffer()], { type: r.headers.get('content-type') || '' });
+export const fine = u => encore(async i => { const r = await fetch(u, i ? { cache: 'reload' } : {}); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return createImageBitmap(await octets(r), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }, u);
 export const image = u => encore(() => texl.loadAsync(u), u);
 export const poser = (L, b) => { for (const t of L) t.dispose(); for (const t of L) { t.image = b; t.needsUpdate = true; } };
 // cartes de reflets : image sans perte où la lumière suit une échelle logarithmique (tools/cielx.py), deux à cinq fois plus légère que le .hdr d'origine
