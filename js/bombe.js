@@ -64,6 +64,8 @@ export class Bombe {
     f.setKit(p.k); f.renes = true; G.fighters.set(p.id, f); if (k === 'local') { this.moi = q; G.my = f; f.view = G.view = new ViewModel(f); const V = f.view; V.scene.environment = this.pm.texture; V.scene.environmentIntensity = .8; V.sun.color.setHex(0xffe2c0); this.mains = new Mains(V, this.MT); } f.place(q.p, 0); f.protect = 0; if (f.model) { if (k === 'local') f.model.ghost(true); else { } desarme(f.model.rig); f.model.rig.hl.visible = f.model.rig.hr.visible = true; } this.P.set(p.id, q);
   }
   // ---------- réseau ----------
+  unite = ['m', 1]; sansArme = 'objet';
+  ici(f, o) { const p = this.P.get(f.id); return p && !p.mort && o.copy(p.p).setY(0); }
   envoie(m, vite) { m.t = 'co'; const n = this.G.net; this.G.isHost ? n.all(m, vite) : n.to(0, m, vite); }
   tous(m) { this.envoie(m); this.applique(m); }
   etatM() { return { k: 's', T: r2(this.T), t: r2(this.t), p: this.pen, D: this.postes.filter(p => p.fait).map(p => p.n), O: this.postes.filter(p => p.par >= 0).map(p => [p.n, p.par]) }; }
@@ -99,7 +101,7 @@ export class Bombe {
   arrete() { const M = this.moi; if (!M.qte) return; M.qte.remove(); M.qte = null; const po = M.po; M.po = null; this.es = null; if (po && !po.fait) { const m = { k: 'l', id: M.id, n: po.n }; this.envoie(m); this.applique(m); } }
   reussi(po) { const m = { k: 'r', id: this.moi.id, n: po.n }; this.envoie(m); this.applique(m); }
   debranche(po, p, muet) {
-    po.fait = true; po.par = -1; const s = po.sa, M = this.moi; if (!muet) { this.et.jet(46, po.vis, F.set(Math.sin(po.ry), .7, Math.cos(po.ry)), 9, .8, 1.1); sfx.at('bombe_porte', po.vis, -4, 14); } if (M.po === po) { this.dans(.3, () => { M.qte?.remove(); M.qte = null; M.po = null; }); M.f.hp = Math.min(M.f.hp + 40, M.f.max); }
+    po.fait = true; po.par = -1; if (p && !muet) this.G.tab?.objet(p.f); const s = po.sa, M = this.moi; if (!muet) { this.et.jet(46, po.vis, F.set(Math.sin(po.ry), .7, Math.cos(po.ry)), 9, .8, 1.1); sfx.at('bombe_porte', po.vis, -4, 14); } if (M.po === po) { this.dans(.3, () => { M.qte?.remove(); M.qte = null; M.po = null; }); M.f.hp = Math.min(M.f.hp + 40, M.f.max); }
     const reste = s.po.filter(q => !q.fait); if (s.n === 5) { { const F = s.po.filter(q => !q.o.maitre); this.coupes = Math.floor(4 * F.filter(q => q.fait).length / F.length + 1e-6); } s.vit = 1 + this.coupes * .55; if (po.o.maitre) { if (this.G.isHost) this.tous({ k: 'z', g: 1, s: r2(this.t) }); return; } if (!muet) { if (reste.length === 1) { this.dit('Tous les fils sont coupés', 'Le détonateur est au pied du cœur', 2.6); this.parle('a11'); } else this.dit('Fil coupé', `Encore ${reste.length - 1}`, 1.5); } return; }
     if (!reste.length) { s.libre = true; if (!muet) { sfx.at('bombe_porte', s.w(0, 3, -s.L), 0, 24); if (this.sa === s.n) this.dit('La porte s\'ouvre', '', 1.6); } } else if (!muet && this.sa === s.n) this.dit('Boîtier débranché', reste.length > 1 ? `Encore ${reste.length}` : 'Encore un', 1.5);
   }
