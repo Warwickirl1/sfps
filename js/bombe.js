@@ -64,7 +64,7 @@ export class Bombe {
     f.setKit(p.k); f.renes = true; G.fighters.set(p.id, f); if (k === 'local') { this.moi = q; G.my = f; f.view = G.view = new ViewModel(f); const V = f.view; V.scene.environment = this.pm.texture; V.scene.environmentIntensity = .8; V.sun.color.setHex(0xffe2c0); this.mains = new Mains(V, this.MT); } f.place(q.p, 0); f.protect = 0; if (f.model) { if (k === 'local') f.model.ghost(true); else { } desarme(f.model.rig); f.model.rig.hl.visible = f.model.rig.hr.visible = true; } this.P.set(p.id, q);
   }
   // ---------- réseau ----------
-  unite = ['m', 1]; sansArme = 'objet';
+  unite = .005; sansArme = 'objet';
   ici(f, o) { const p = this.P.get(f.id); return p && !p.mort && o.copy(p.p).setY(0); }
   envoie(m, vite) { m.t = 'co'; const n = this.G.net; this.G.isHost ? n.all(m, vite) : n.to(0, m, vite); }
   tous(m) { this.envoie(m); this.applique(m); }
