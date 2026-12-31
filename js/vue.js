@@ -2,7 +2,7 @@
 // Fabriqué par outils/menu/prise.py à partir de la vraie carte : à refaire quand l'aspect d'une carte change (puis augmenter V).
 import * as THREE from 'three';
 import { v3 } from './core.js'; import { encore, fine, V as VC } from './world.js';
-const V = '?v=1', prend = (u, o) => encore(async i => { const r = await fetch(u, i ? { cache: 'reload' } : o || {}); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return r; }, u);
+const V = '?v=2', prend = (u, o) => encore(async i => { const r = await fetch(u, i ? { cache: 'reload' } : o || {}); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return r; }, u);
 export class Vue {
   static async load(n) {
     const [im, b] = await Promise.all([fine(`assets/menu/${n}.webp${V}`), prend(`assets/menu/${n}.vue${V}`).then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())]);
