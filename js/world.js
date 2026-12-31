@@ -245,12 +245,18 @@ export class World {
   }
   // passage raté par un bot : on ne le repropose plus
   block(a, b) { const n = this.nav, t = this.cell(b); if (t < 0) return; const o = this.pos(t); for (let i = 0; i < n.E.length; i++) if (n.E[i].some(e => e[0] === t)) { const q = this.pos(i); if (Math.hypot(q.x - a.x, q.z - a.z) < 1.3 || Math.hypot(q.x - o.x, q.z - o.z) < .1) n.E[i] = n.E[i].filter(e => e[0] !== t); } this.blocked = (this.blocked || 0) + 1; }
+  // plus court chemin ; les tableaux de travail et le tas sont gardés d'un appel à l'autre (T : numéro de l'appel qui a écrit la case)
   path(a, b) {
-    const n = this.nav, s = this.cell(a), t = this.cell(b); if (s < 0 || t < 0) return []; const g = new Map([[s, 0]]), from = new Map(), tp = this.pos(t), h = [[0, s]], done = new Set();
-    const up = e => { h.push(e); let i = h.length - 1; while (i) { const p = i - 1 >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } };
-    const pop = () => { const r = h[0], l = h.pop(); if (h.length) { h[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= h.length) break; if (c + 1 < h.length && h[c + 1][0] < h[c][0]) c++; if (h[i][0] <= h[c][0]) break; [h[c], h[i]] = [h[i], h[c]]; i = c; } } return r; };
-    while (h.length) { const [, i] = pop(); if (i === t) break; if (done.has(i)) continue; done.add(i); const gi = g.get(i); for (const [j, c, jump] of n.E[i]) { const q = gi + c; if (q < (g.get(j) ?? 1e9)) { g.set(j, q); from.set(j, [i, jump]); const p = this.pos(j); up([q + Math.hypot(p.x - tp.x, p.z - tp.z), j]); } } }
-    if (!from.has(t)) return []; const out = []; let i = t; while (i !== s) { const f = from.get(i), p = this.pos(i); p.jump = f[1]; out.push(p); i = f[0]; } return out.reverse();
+    const n = this.nav, s = this.cell(a), t = this.cell(b); if (s < 0 || t < 0) return []; const N = n.K.length, W = n.w ||= { g: new Float64Array(N), T: new Uint32Array(N), D: new Uint32Array(N), f: new Int32Array(N), J: new Uint8Array(N), k: [], v: [], n: 0 }, { g, T, D, f, J, k: hk, v: hv } = W, m = ++W.n, C = n.C, K = n.K, nx = n.nx, tx = n.x0 + (K[t] % nx + .5) * C, tz = n.z0 + (Math.floor(K[t] / nx) + .5) * C; let L = 1, ok = false; g[s] = 0; T[s] = m; f[s] = -1; hk[0] = 0; hv[0] = s;
+    while (L) {
+      const i = hv[0]; if (--L) { const q = hk[L], w = hv[L]; let e = 0; for (;;) { let c = 2 * e + 1; if (c >= L) break; if (c + 1 < L && hk[c + 1] < hk[c]) c++; if (q <= hk[c]) break; hk[e] = hk[c]; hv[e] = hv[c]; e = c; } hk[e] = q; hv[e] = w; }
+      if (i === t) { ok = true; break; } if (D[i] === m) continue; D[i] = m; const gi = g[i], E = n.E[i];
+      for (let y = 0; y < E.length; y++) {
+        const o = E[y], j = o[0], q = gi + o[1]; if (q >= (T[j] === m ? g[j] : 1e9)) continue; g[j] = q; T[j] = m; f[j] = i; J[j] = o[2] ? 1 : 0;
+        const r = q + Math.hypot(n.x0 + (K[j] % nx + .5) * C - tx, n.z0 + (Math.floor(K[j] / nx) + .5) * C - tz); let e = L++; while (e) { const p = e - 1 >> 1; if (hk[p] <= r) break; hk[e] = hk[p]; hv[e] = hv[p]; e = p; } hk[e] = r; hv[e] = j;
+      }
+    }
+    if (!ok || s === t) return []; const out = []; for (let i = t; i !== s; i = f[i]) { const p = this.pos(i); p.jump = !!J[i]; out.push(p); } return out.reverse();
   }
 }
 const _r = new THREE.Ray(), _a = v3(), _b = v3(), _c = v3(), _n = v3(), _s = new THREE.Line3(), _bx = new THREE.Box3(), DOWN = v3(0, -1, 0);
