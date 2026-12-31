@@ -15,7 +15,7 @@ export class Proies {
   }
   // ---- hôte : quand, qui, de quel côté ----
   choisit(dt, V) {
-    const co = this.co; if (co.ep || co.etat !== 'jeu') { this.pas = Math.max(this.pas, 1.6); return; } if (this.v || !V.length || (this.pas -= dt) > 0 || co.A || co.B.att < .5) return;
+    const co = this.co; if (co.etat !== 'jeu') { this.pas = Math.max(this.pas, 1.6); return; } if (this.v || !V.length || (this.pas -= dt) > 0 || co.A || co.B.att < .5) return;
     const p = V[Math.floor(Math.random() * V.length)], e = p.s - co.B.s; if (e > 92 || e < 14 || p.s > F.FIN - 330 || p.s > F.CREUX[0] - 190 && p.s < F.CREUX[1] + 10 || p.s > F.RUISSEAU[0] - 170 && p.s < F.RUISSEAU[1] + 10) { this.pas = .6; return; }
     let n; do n = Math.floor(Math.random() * GENRES.length); while (n === this.der || GENRES[n].n === 'cafard' && !this.pret); this.der = n; const c = p.x > 40 ? -1 : p.x < -40 ? 1 : Math.random() < .5 ? -1 : 1, r = x => Math.round(x * 100) / 100;
     co.tous({ k: 'g', id: p.id, n, s: r(p.s), x: r(clamp(p.x + c * rnd(5, 7.5), 3 - F.demi(p.s), F.demi(p.s) - 3)) }); this.pas = rnd(4.6, 7.4) - 1.2 * clamp(p.s / F.FIN, 0, 1) + (GENRES[n].lent ? 1.5 : 0);
@@ -24,12 +24,12 @@ export class Proies {
   // la langue est prise ailleurs : la proie est lâchée ou avalée aussitôt
   lache() { const v = this.v; this.v = null; if (v) this.cache(); }
   cache() { for (const n in this.m) this.m[n].count = 0; }
-  // dessine un insecte n'importe où : sert aussi aux passages au ralenti
+  // dessine un insecte n'importe où
   montre(n, b, pos, q, dt, zoo, agite, w = 40) { const g = GENRES.find(g => g.n === n); if (g.z) { b.T = g.z; b.p.copy(pos); b.q.copy(q); b.v.set(0, 0, -w).applyQuaternion(q); b.st = agite ? 'stun' : 'marche'; zoo.draw(b, dt, this.co.px.world, false); } else { const o = this.m[n]; o.setMatrixAt(0, _m.compose(pos, q, _s.setScalar(g.k))); o.instanceMatrix.needsUpdate = true; o.count = 1; } }
   // renvoie la langue { a, k, tx, ty } quand elle est sortie
   tick(dt, zoo) {
     const co = this.co, v = this.v; this.cache(); this.peur = Math.max(this.peur - dt * .32, 0); if (co.etat !== 'jeu' && this.pret && this.chaud < 3) { this.chaud++; zoo.draw({ T: GENRES[1].z, p: F.point(co.moi.s + 30, 0, -60), q: new THREE.Quaternion(), v: v3(), id: 61, st: 'marche', stT: 0, ph: 0 }, dt, null, false); }
-    if (!v) return null; const p = v.p, g = v.g; if (co.etat !== 'jeu' || p.mort || p.arrive || co.ep) { this.lache(); return null; } v.t += dt; v.ph += dt; const nez = co.bete.nez, W = F.demi(v.s) - 2; let lg = null;
+    if (!v) return null; const p = v.p, g = v.g; if (co.etat !== 'jeu' || p.mort || p.arrive) { this.lache(); return null; } v.t += dt; v.ph += dt; const nez = co.bete.nez, W = F.demi(v.s) - 2; let lg = null;
     if (!v.etat) {   // il fuit : il nous double, ou bien on le rattrape
       let vs; if (g.lent) { vs = 5; if (v.s - p.s < 21) this.prend(v); else if (v.t > 9) { this.lache(); return null; } } else { const but = lerp(-15, 17, smooth(0, FUITE, v.t)); vs = clamp(p.vs + (p.s + but - v.s) * 5, 0, 115); if (v.t > FUITE) this.prend(v); if (v.t > FUITE - .5 && !v.sif) { v.sif = 1; sfx.at('b_hiss', nez, -2, 24, .08); sfx.at('b_chit', v.pos, 0, 10, .15); } }
       let tx = v.x0 = lerp(v.x0, p.x + Math.sign(v.x0 - p.x || 1) * clamp(Math.abs(v.x0 - p.x), 4.2, 9), damp(1.5, dt)); co.foret.obstacles(v.s + 10, o => { if (o.vide || o.t === 'basse' || o.t === 'racine' || o.plat) return; const u = o.s - v.s, r = o.r + 2.5; if (u > -r && u < r + 18 && Math.abs(tx - o.x) < r) tx = o.x + Math.sign(v.x - o.x || 1) * r; });
