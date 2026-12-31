@@ -1,9 +1,9 @@
 // Mission « Course à dos de fourmi » : la fourmi galope vers là où le joueur regarde, dans toute la forêt ; il saute, glisse, et le fourmilier le poursuit.
 // Chaque joueur calcule sa propre course ; l'hôte conduit le fourmilier et décide de ses attaques.
 import * as THREE from 'three';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { SOLEIL } from './soleil.js';
 import { R, COLORS, TEST, Q, v3, clamp, lerp, smooth, damp, rnd, wrap, rad, fwd, toward, store, tlog } from './core.js';
-import { encore } from './world.js'; import { armes, ViewModel } from './actors.js'; import { loadBugs, Zoo } from './bugs.js'; import { Fighter } from './fighter.js'; import { Fx } from './fx.js'; import { sfx } from './sfx.js'; import { held, touche } from './touches.js';
+import { ciels } from './world.js'; import { armes, ViewModel } from './actors.js'; import { loadBugs, Zoo } from './bugs.js'; import { Fighter } from './fighter.js'; import { Fx } from './fx.js'; import { sfx } from './sfx.js'; import { held, touche } from './touches.js';
 import * as F from './foret.js'; import { Fourmilier, chargeFourmilier, NEZ } from './fourmilier.js'; import { temps } from './missions.js'; import { Corde, Mains, attache, desarme } from './renes.js'; import { Panneaux, Vent } from './panneaux.js'; import { Vie } from './vie.js'; import { Ouverture, DUREE, prepare } from './ouverture.js'; import { Epique, PASSAGES, voie } from './epique.js'; import { Proies, FINI } from './proies.js';
 // vitesses de la fourmi : au galop, avec l'élan ; COUP : temps entre deux coups de langue d'une même salve
 const VJ = 40, VE = 58, VB = [35, 37.4, 40.2], CADENCE = [4.6, 3.4, 2.6], PREVIENT = [1.35, 1.12, .95], COUP = .36, DEGATS = [9, 18, 24], DEPART = 60, MONTE = 3.6, SELLE = 1.86, GLISSE = .62, INTRO = 5.2, ARRIVEE = F.FIN + 14;
@@ -22,7 +22,7 @@ export class Course {
     const moi = this; this.px = { scene: this.sc, frozen: true, mi: null, rd: null, dead: [], only() {}, armed() { G.ui.drawArms(); }, world: { eau: null, ray: (o, d, far) => moi.rayon(o, d, far) }, shot() {}, lance() {} };
   }
   async charge(pl) {
-    prepare(); const G = this.G, qual = this.qual = clamp(+Q.get('q') || store.get('qual', 1), 0, 2); const [hdr] = await Promise.all([HDR ||= encore(() => new HDRLoader().loadAsync('assets/garden_nook.hdr'), 'garden_nook').then(h => { h.mapping = THREE.EquirectangularReflectionMapping; return h; }), F.charge(), chargeFourmilier(), armes(), loadBugs(['fourmi'])]); if (this.mort) return;
+    prepare(); const G = this.G, qual = this.qual = clamp(+Q.get('q') || store.get('qual', 1), 0, 2); const [hdr] = await Promise.all([HDR ||= ciels('assets/garden_nook.webp', SOLEIL), F.charge(), chargeFourmilier(), armes(), loadBugs(['fourmi'])]); if (this.mort) return;
     this.hdr = hdr; this.jour = new F.Jour(this.sc, hdr, qual); this.foret = new F.Foret(this.sc, this.lvl); this.bete = new Fourmilier(this.sc, qual); this.zoo = new Zoo(this.sc); this.pan = new Panneaux(this.sc); this.air = new Vent(this.sc); this.vie = new Vie(this.sc, qual); this.pro = new Proies(this); this.fx = new Fx(this.sc); { const o = this.tronc = new THREE.InstancedMesh(F.formes.tronc1, F.matieres.ecorce, 1); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3).fill(.95), 3); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.count = 0; o.userData.n = 'arbre'; this.sc.add(o); } this.flash = new THREE.PointLight(0xffb060, 0, 12); this.sc.add(this.flash);
     this.old = { fx: G.fx, flash: G.flash, ex: G.r.toneMappingExposure, rj: G.rj }; G.fx = this.fx; G.flash = this.flash; G.r.toneMappingExposure = .95; for (const p of pl) this.ajoute(p);
     this.B = { s: DEPART - 88, x: 0, vx: 0, v: 0, tx: 0, ty: 14, lent: 0, att: 4, bite: 0, haut: 0 };
@@ -43,6 +43,8 @@ export class Course {
     const p = v3(); let a = 0; const M = Math.min(far, 240); for (let t = 1.5; t <= M; t += Math.max(1.5, t * .06)) { p.copy(o).addScaledVector(d, t); if (p.y > 40 && d.y > 0) return null; [s, x] = F.versSX(p, s); if (p.y < F.sol(s, x)) { let b = t; for (let i = 0; i < 6; i++) { const c = (a + b) / 2; p.copy(o).addScaledVector(d, c); const [u, w] = F.versSX(p, s); p.y < F.sol(u, w) ? b = c : a = c; } p.copy(o).addScaledVector(d, b); return { d: b, p, n: v3(0, 1, 0), surf: 'dirt' }; } a = t; } return null;
   }
   // ---------- réseau ----------
+  unite = ['m', cm(1) / 100]; sansArme = 'distance';
+  ici(f, o) { const p = this.P.get(f.id); return p && !p.mort && !p.arrive && o.set(p.s, 0, p.x); }
   envoie(m, vite) { m.t = 'co'; const n = this.G.net; this.G.isHost ? n.all(m, vite) : n.to(0, m, vite); }
   tous(m) { this.envoie(m); this.applique(m); }
   hello(id) { if (this.film) { this.G.net.to(id, { t: 'co', k: 'f', s: Math.max(DUREE - this.film.u, .1) }); this.G.passe(-1); return; } if (this.etat === 'jeu' || this.etat === 'intro') this.G.net.to(id, { t: 'co', k: 'c', s: Math.max(INTRO - this.ti, .1) }); }
