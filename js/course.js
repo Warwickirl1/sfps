@@ -43,6 +43,8 @@ export class Course {
     const p = v3(); let a = 0; const M = Math.min(far, 240); for (let t = 1.5; t <= M; t += Math.max(1.5, t * .06)) { p.copy(o).addScaledVector(d, t); if (p.y > 40 && d.y > 0) return null; [s, x] = F.versSX(p, s); if (p.y < F.sol(s, x)) { let b = t; for (let i = 0; i < 6; i++) { const c = (a + b) / 2; p.copy(o).addScaledVector(d, c); const [u, w] = F.versSX(p, s); p.y < F.sol(u, w) ? b = c : a = c; } p.copy(o).addScaledVector(d, b); return { d: b, p, n: v3(0, 1, 0), surf: 'dirt' }; } a = t; } return null;
   }
   // ---------- réseau ----------
+  unite = ['m', cm(1) / 100]; sansArme = 'distance';
+  ici(f, o) { const p = this.P.get(f.id); return p && !p.mort && !p.arrive && o.set(p.s, 0, p.x); }
   envoie(m, vite) { m.t = 'co'; const n = this.G.net; this.G.isHost ? n.all(m, vite) : n.to(0, m, vite); }
   tous(m) { this.envoie(m); this.applique(m); }
   hello(id) { if (this.film) { this.G.net.to(id, { t: 'co', k: 'f', s: Math.max(DUREE - this.film.u, .1) }); this.G.passe(-1); return; } if (this.etat === 'jeu' || this.etat === 'intro') this.G.net.to(id, { t: 'co', k: 'c', s: Math.max(INTRO - this.ti, .1) }); }

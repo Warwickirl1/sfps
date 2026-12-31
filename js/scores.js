@@ -1,0 +1,47 @@
+// Tableau des scores (touche Tab) : l'hôte compte tout, puis envoie les mêmes chiffres à chacun.
+import * as THREE from 'three';
+import { WEAPONS, COLORS, ARENAS, clamp } from './core.js'; import { held } from './touches.js'; import { MISSIONS } from './mission.js'; import { COURSES } from './missions.js';
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, nb = n => Math.round(n).toLocaleString('fr');
+const PAS = .5, P = new THREE.Vector3();
+// une élimination vaut 100 points, chaque point de dégât 1 ; viser juste peut doubler le total
+export const note = s => Math.round((s.k * 100 + s.d) * (1 + precision(s))), precision = s => s.t ? Math.min(s.h / s.t, 1) : 0;
+const zero = () => ({ k: 0, d: 0, m: 0, t: 0, h: 0, o: 0 }), CLES = Object.keys(zero());
+export class Scores {
+  constructor(G) { this.G = G; this.S = new Map(); this.L = new Map(); this.n = 0; this.v = 0; this.dt = 0; this.box = document.getElementById('tab'); }
+  // ---------- comptes, chez l'hôte ----------
+  de(f) { let s = this.S.get(f.id); if (!s) this.S.set(f.id, s = { ...zero(), a: new THREE.Vector3(), on: false }); return s; }
+  get compte() { const G = this.G; return G.isHost && (G.co ? G.co.etat === 'jeu' : G.phase === 'play'); }
+  // une cartouche de fusil à pompe compte pour une balle ; le cure-dent n'en tire pas
+  tir(f, w, touche) { if (!f || !this.compte || !WEAPONS[w] || WEAPONS[w].melee) return; const s = this.de(f); s.t++; if (touche) s.h++; }
+  touche(f, w) { if (f && this.compte && !WEAPONS[w]?.melee) this.de(f).h++; }
+  mal(f, a) { if (f && a > 0 && this.compte) this.de(f).d += a; }
+  tue(f) { if (f && this.compte) this.de(f).k++; }
+  objet(f) { if (f && this.compte) this.de(f).o++; }
+  // missions à part : tirs annoncés par un joueur (t : balles, g : pétard lancé, b : pétard qui éclate)
+  coup(f, m) { if (m.k === 't') this.tir(f, m.w, m.n); else if (m.k === 'g') this.tir(f, 13); else if (m.k === 'b' && m.n) this.touche(f, 13); }
+  marche(dt) {
+    const co = this.G.co; for (const f of this.G.fighters.values()) {
+      const s = this.de(f), ok = f.alive && (co ? co.ici(f, P) : P.copy(f.kind === 'remote' ? f.vis : f.p).setY(0)); if (!ok) { s.on = false; continue; }
+      if (!s.on) { s.on = true; s.a.copy(P); continue; } const l = s.a.distanceTo(P); if (l > Math.max(8, 160 * dt)) s.a.copy(P); /* retour en jeu ailleurs */ else if (l > .3) { s.m += l * (co?.unite?.[1] ?? 1); s.a.copy(P); }
+    }
+  }
+  tick(dt) {
+    const G = this.G; if (!G.isHost) return; if (this.compte) this.marche(dt); if ((this.n -= dt) > 0) return; this.n = PAS;
+    const L = [...G.fighters.values()].map(f => { const s = this.de(f); if (!G.co) s.k = f.kills; return [f.id, ...CLES.map(c => c === 'm' ? Math.round(s.m * 10) / 10 : Math.round(s[c]))]; }), j = JSON.stringify(L); this.dt += PAS; if (j === this.j && this.dt < 3) return; this.j = j; this.dt = 0; const m = { t: 'tb', L }; G.net.all(m); this.recoit(m);
+  }
+  // ---------- affichage, chez tout le monde ----------
+  recoit(m) { if (!Array.isArray(m.L) || m.L.length > 16) return; for (const q of m.L) if (Array.isArray(q) && q.length === CLES.length + 1 && q.every(Number.isFinite)) this.L.set(q[0], Object.fromEntries(CLES.map((c, i) => [c, Math.max(q[i + 1], 0)]))); this.v++; }
+  // libre : aucun menu ouvert et aucune scène en cours
+  vue(libre) {
+    const G = this.G, on = libre && held(G.keys, 'tab') && !G.intro && !G.epi && !G.co?.film && G.fighters.size > 0; if (this.box.hidden === on) { this.box.hidden = !on; this.vu = -1; } if (!on) return;
+    const c = this.v + ' ' + [...G.fighters.keys()]; if (this.vu !== c) { this.vu = c; this.dessine(); }
+  }
+  colonnes() { const u = this.G.co?.unite?.[0] || 'm', D = ['Distance', s => (s.m < 100 && u === 'm' ? (this.G.co?.unite ? s.m.toFixed(1).replace('.', ',') : nb(s.m)) : nb(s.m)) + ' ' + u, s => s.m], t = this.G.co?.sansArme; return t === 'objet' ? [['Boîtiers', s => nb(s.o), s => s.o], D] : t ? [D] : [['Kills', s => nb(s.k)], ['Dégâts', s => nb(s.d)], D, ['Balles tirées', s => nb(s.t)], ['Précision', s => s.t ? Math.round(precision(s) * 100) + ' %' : '–'], ['Score', s => nb(note(s)), note]]; }
+  dessine() {
+    const G = this.G, C = this.colonnes(), arme = !G.co?.sansArme, cle = arme ? note : C[0][2], F = [...G.fighters.values()].map(f => [f, this.L.get(f.id) || zero()]).sort((a, b) => cle(b[1]) - cle(a[1]) || b[1].k - a[1].k || b[1].d - a[1].d || a[0].id - b[0].id);
+    const T = el('table'), h = el('tr'), tete = el('thead'), corps = el('tbody'); h.append(el('th', 'r', ''), el('th', 'j', 'Joueur'), ...C.map(([n]) => el('th', '', n))); tete.append(h); F.forEach(([f, s], i) => { const r = el('tr', f === G.my ? 'moi' : ''), j = el('td', 'j'), p = el('i'); p.style.background = COLORS[f.slot]; j.append(p, el('span', '', f.name)); r.append(el('td', 'r', i + 1), j, ...C.map(c => el('td', '', c[1](s)))); corps.append(r); }); T.append(tete, corps);
+    const n = G.co ? COURSES[G.co.key]?.n : G.mi ? MISSIONS[G.mi.key].inf ? 'Mode infini' : MISSIONS[G.mi.key].n : G.rd ? 'Recherche et destruction' : G.gg ? 'Gun Game' : 'Duel', t = el('header'); t.append(el('h2', '', n || 'Mission')); if (!G.co) t.append(el('span', '', ARENAS[G.world.name] || ''));
+    this.box.replaceChildren(t, T, el('p', '', arme ? 'Score : 100 points par kill, plus les dégâts, puis un bonus égal à la précision (50 % de précision : +50 %).' : G.co.sansArme === 'objet' ? 'Pas d\'arme dans cette mission : le classement suit les boîtiers débranchés.' : 'Pas d\'arme dans cette mission : le classement suit la distance.'));
+  }
+  remove() { this.box.hidden = true; this.box.replaceChildren(); }
+}
