@@ -5,9 +5,9 @@ const DESC = v3(0, -1, 0), $ = i => document.getElementById(i), el = (t, c, x) =
 const TOUS = 3;   // une créature dorée toutes les trois vagues
 export const DUREE = 5;   // la vie supplémentaire dure cinq vagues
 const DELAI = 15, SOUFFLE = 3, ARMES = Object.keys(RAYON).length;   // secondes pour choisir en ligne, puis à l'abri après le choix
-const n2 = x => (Math.round(x * 100) / 100).toString().replace('.', ','), mn = s => { s = Math.ceil(s); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ' ' + String(s % 60).padStart(2, '0') : ''}`; };
-// ange gardien, niveau n : secondes d'attente et vie rendue
-const SEUIL = 20, ANGE = n => [300 * .9 ** (n - 1), Math.round(30 * 1.1 ** (n - 1))];
+const n2 = x => (Math.round(x * 100) / 100).toString().replace('.', ',');
+// ange gardien, niveau n : manches d'attente et vie rendue
+const SEUIL = 20, ANGES = 5, ANGE = n => [Math.max(6 - n, 1), Math.round(30 * 1.1 ** (n - 1))];
 // chaque arme portée, avec son temps de rechargement actuel puis le prochain
 const temps = f => f.kit.g.filter(i => WEAPONS[i] && !WEAPONS[i].melee).map(i => { const t = WEAPONS[i].rl, n = f.bo.r || 0; return `${WEAPONS[i].n} : ${n2(t * Fighter.recharge(n))} s, puis ${n2(t * Fighter.recharge(n + 1))} s`; }).join('\n');
 const n1 = x => (Math.round(x * 10) / 10).toString().replace('.', ','), arme = f => f.W.melee ? f.kit.g.find(i => !WEAPONS[i].melee) ?? 4 : f.w;
@@ -20,7 +20,7 @@ export const AM = {
   l: ['+2 % de vol de vie', (f, m, n = 1) => `${2 * ((f.bo.l || 0) + n)} % des dégâts que tu fais te rendent de la vie`, '<path d="M24 5c8 11 13 17 13 25a13 13 0 0 1-26 0c0-8 5-14 13-25z"/><path d="M24 23v14M17 30h14"/>'],
   s: ['+1 emplacement d\'arme', f => `Tu portes ${2 + (f.bo.s || 0)} armes, puis ${3 + (f.bo.s || 0)}. À remplir à la boutique.`, '<path d="M6 12h36v24H6zM24 18v12M18 24h12"/>'],
   t: ['+10 % de cadence de tir', (f, m, n = 1) => { const W = WEAPONS[arme(f)], c = f.bo.t || 0, q = x => Math.round(W.rpm * (1 + .1 * x)); return `${W.n} : ${q(c)} coups par minute, puis ${q(c + n)}`; }, '<path d="M8 40V22c0-5 2-9 5-12 3 3 5 7 5 12v18zM30 14h12M30 24h12M30 34h12M8 33h10"/>'],
-  g: ['Ange gardien', () => `Sous ${SEUIL} points de vie, il t'en rend ${ANGE(1)[1]}. Attente : ${mn(ANGE(1)[0])}`, '<ellipse cx="24" cy="7" rx="9" ry="3"/><path d="M24 15l14 5v8c0 8-6 13-14 16-8-3-14-8-14-16v-8zM24 23v12M18 29h12"/>'],
+  g: ['Ange gardien', () => `Sous ${SEUIL} points de vie, il t'en rend ${ANGE(1)[1]}. Il revient ${ANGE(1)[0]} manches plus tard.`, '<ellipse cx="24" cy="7" rx="9" ry="3"/><path d="M24 15l14 5v8c0 8-6 13-14 16-8-3-14-8-14-16v-8zM24 23v12M18 29h12"/>'],
   r: ['Rechargement 40 % plus court', f => temps(f), '<path d="M39 24a15 15 0 1 1-5-11M35 4v10H25"/>'],
   e: ['+1 vie', (f, m) => `Elle te relève sur place, jusqu'à la vague ${m.wv + DUREE + 1}`, '<path d="M18 6h12v12h12v12H30v12H18V30H6V18h12z"/>'],
   j: ['Super saut', f => `Des ressorts sous les pieds : ton deuxième saut monte ${haut(f, 1)} fois plus haut et te porte où tu vas`, '<path d="M14 6h20M14 42h20M15 10l18 5-18 6 18 6-18 6 18 5"/>'],
@@ -31,19 +31,19 @@ const haut = (f, n) => 1 + 2 * n, MAXI = 4, NIV = new Set('jwrgx');   // niveau 
 const PLUS = {
   v: 'Vitesse améliorée', d: 'Dégâts améliorés', h: 'Vie améliorée', c: 'Chargeur amélioré', t: 'Cadence améliorée', l: 'Vol de vie amélioré',
   r: ['Rechargement encore 20 % plus court', f => temps(f)],
-  g: ['Ange gardien amélioré', f => { const [a, b] = ANGE(f.bo.g), [c, d] = ANGE(f.bo.g + 1); return `Attente : ${mn(a)}, puis ${mn(c)}\nVie rendue : ${b}, puis ${d}`; }],
+  g: ['Ange gardien amélioré', f => { const [a, b] = ANGE(f.bo.g), [c, d] = ANGE(f.bo.g + 1); return `Attente : ${a} manches, puis ${c}\nVie rendue : ${b}, puis ${d}`; }],
   e: ['Vie supplémentaire prolongée', f => `Gardée jusqu'à la vague ${Math.min(...f.vies) + 1}, puis ${Math.min(...f.vies) + 1 + DUREE}`],
   j: ['Super saut amélioré', f => `${haut(f, f.bo.j)} fois plus haut qu'un saut normal, puis ${haut(f, f.bo.j + 1)} fois`],
   x: ['Dash plus long', f => `Distance : ${8 + 2 * (f.bo.x || 0)} pas, puis ${10 + 2 * (f.bo.x || 0)}`],
   w: ['Dash plus fréquent', f => `Délai : ${n1(Fighter.DELAI[f.bo.w])} s, puis ${n1(Fighter.DELAI[f.bo.w + 1])} s`]
 };
 const carte = k => { if (typeof k !== 'string') return null; if (Object.hasOwn(AM, k)) return AM[k]; const x = k[1]; if (k.length !== 2 || k[0] !== 'a' || !Object.hasOwn(PLUS, x)) return null; const p = PLUS[x], d = `<g transform="translate(0 9) scale(.8)">${AM[x === 'x' ? 'w' : x][2]}</g><path d="M41 3v12M35 9h12"/>`; return Array.isArray(p) ? [p[0], p[1], d] : [p, (f, m) => 'Compte double. ' + AM[x][1](f, m, 2), d]; };
-const COURT = { v: 'Vitesse', d: 'Dégâts', h: 'Vie', c: 'Chargeur', t: 'Cadence', l: 'Vol de vie' }, svg = k => { const d = el('i'); d.innerHTML = `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${carte(k)[2]}</svg>`; return d; };
+const COURT = { v: 'Vitesse', d: 'Dégâts', h: 'Vie', c: 'Chargeur', t: 'Cadence', l: 'Vol de vie' }, trace = k => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${carte(k)[2]}</svg>`, svg = k => { const d = el('i'); d.innerHTML = trace(k); return d; };
 const ECLAT = { c: [7, 4.1, .8, 1], s0: .13, s1: .02, life: 1.1, v0: .4, v1: 1.6, g: .8, sp: 2 }, GERBE = { c: [8, 4.6, .9, 1], s0: .30, s1: .04, life: 1.3, v0: 4, v1: 12, g: -7, sp: 1.6 };
 
 export class Dorees {
   constructor(m) {
-    this.m = m; this.g = m.g; this.att = new Map(); this.t = 0; this.ouvert = false; this.k = 0; this.qui = new Set(); $('mi').append(this.u = el('div', 'bon'), this.at = el('div', 'att')); this.at.hidden = true; sfx.charge(['doree', 'tinte_0', 'tinte_1', 'ressort', 'elan']);
+    this.m = m; this.g = m.g; this.att = new Map(); this.t = 0; this.ouvert = false; this.k = 0; this.qui = new Set(); $('mi').append(this.u = el('div', 'bon'), this.at = el('div', 'att')); this.at.hidden = true; $('hp').append(this.cs = el('span', 'caps')); sfx.charge(['doree', 'tinte_0', 'tinte_1', 'ressort', 'elan']);
     // lumière : halo, colonne visible de loin et tache d'or sur le sol, sans lampe de plus (une vraie lampe ralentirait tout le décor)
     const G = this.o = new THREE.Group(), A = o => ({ blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, ...o }), glow = tex('glow.png', true);
     this.hal = new THREE.Sprite(new THREE.SpriteMaterial(A({ map: glow, color: new THREE.Color(1.5, .82, .16) })));
@@ -68,7 +68,7 @@ export class Dorees {
   // tout le monde a choisi : on repart, à l'abri un instant, et le compteur des invités rattrape l'arrêt
   reprend() { if (this.gel || !this.tg) return; const n = performance.now(); if (!this.m.host && this.m.pt) this.m.pt += n - Math.max(this.tg, this.m.pt0 || 0); this.tg = 0; this.at.hidden = true; this.at.textContent = ''; for (const f of this.m.players()) if (f.kind !== 'bot') f.imu = f.imc = n + SOUFFLE * 1000; }
   hostTick(dt) {
-    if (!this.gel) { this.repos(dt); this.rend(dt); } if (!this.gel) for (const f of this.m.players()) if (f.bo.g && f.hp < SEUIL && !(f.gcd > 0)) this.ange(f);
+    if (!this.gel) this.rend(dt); if (!this.gel) for (const f of this.m.players()) if (f.bo.g && f.hp < SEUIL && !(f.gcd > 0)) this.ange(f);
     for (const [id, q] of [...this.att]) { const f = this.g.fighters.get(id); if (!f) this.att.delete(id); else if (this.g.lob?.code && (q.t -= dt) <= 0) this.prend(f, pick(q.c)); }
   }
   // en train de choisir : intouchable, même s'il vient d'être relevé
@@ -78,7 +78,7 @@ export class Dorees {
   tire(f) {
     const b = f.bo, bot = f.kind === 'bot', L = Object.keys(AM).filter(k => k === 's' ? 2 + (b.s || 0) < ARMES : !NIV.has(k) || !b[k] && !(bot && (k === 'j' || k === 'w'))), c = [];
     // une carte d'amélioration au plus ; le saut et le dash, qui ne reviennent pas autrement, ont trois fois plus de chances d'être choisis
-    const P = Object.keys(PLUS).flatMap(k => k === 'e' ? f.vies.length ? [k] : [] : k === 'w' || k === 'x' ? b.w && (b[k] || 0) < MAXI ? [k, k] : [] : NIV.has(k) ? b[k] ? [k, k, k] : [] : b[k] ? [k] : []); if (P.length) L.push('a');
+    const P = Object.keys(PLUS).flatMap(k => k === 'e' ? f.vies.length ? [k] : [] : k === 'w' || k === 'x' ? b.w && (b[k] || 0) < MAXI ? [k, k] : [] : NIV.has(k) ? b[k] && (k !== 'g' || b[k] < ANGES) ? [k, k, k] : [] : b[k] ? [k] : []); if (P.length) L.push('a');
     while (c.length < 3) { const k = L.splice(Math.floor(rnd(L.length)), 1)[0]; if (k !== 'a') { c.push(k); continue; } const Q = P.filter(x => !c.includes(x)); if (!Q.length) continue; const x = pick(Q), i = L.indexOf(x); if (i >= 0) L.splice(i, 1); c.push('a' + x); }
     return c;
   }
@@ -98,7 +98,6 @@ export class Dorees {
   // vol de vie : une part des dégâts vraiment faits, rendue par petites sommes
   vole(f, a) { if (f?.bo.l && a > 0) f.vl = (f.vl || 0) + a * .02 * f.bo.l; }
   rend(dt) { if ((this.vt = (this.vt || 0) - dt) > 0) return; this.vt = .5; for (const f of this.m.players(true)) { const n = Math.floor(f.vl || 0); if (n < 1) continue; if (!f.alive || f.hp >= f.max) { f.vl = 0; continue; } f.vl -= n; const a = Math.min(n, f.max - f.hp); this.m.send({ t: 'mh', id: f.id, hp: f.hp + a, a, v: 1 }); } }
-  repos(dt) { for (const f of this.g.fighters.values()) if (f.gcd > 0) f.gcd = Math.max(f.gcd - dt, 0); }
   // ange gardien : sous le seuil, même sur un coup mortel, il rend de la vie puis se repose
   ange(f, hp = f.hp) {
     const n = f.bo.g; if (!n || f.gcd > 0 || !f.alive || this.m.state === 'end') return false; const [cd, v] = ANGE(n), h = Math.min(Math.max(hp, 0) + v, f.max);
@@ -112,16 +111,15 @@ export class Dorees {
     const g = this.g, my = g.my, now = performance.now();
     if (m.t === 'mq') { if (this.m.state === 'end') return; this.tg ||= now; for (const [id, c] of m.l || []) { const f = g.fighters.get(id); if (!f || !Array.isArray(c)) continue; this.qui.add(id); if (g.lob?.code) f.imu = now + (+m.s || DELAI) * 1000; if (f === my) this.ouvre(c.filter(carte), +m.s || DELAI); } return; }
     if (carte(m.a)) this.qui.delete(m.id); const f = g.fighters.get(m.id); if (!f || !m.b || !Array.isArray(m.v)) return; const p0 = f.pv(), g0 = f.bo.g || 0; f.bo = {}; for (const k of [...Object.keys(AM), 'x']) if (Number.isInteger(m.b[k]) && m.b[k] > 0) f.bo[k] = Math.min(m.b[k], 999); f.vies = m.v.filter(Number.isInteger); if (f.alive) f.hp = Math.min(f.hp + Math.max(f.pv() - p0, 0), f.max);
-    if (Number.isFinite(m.gc)) f.gcd = m.gc; else if (g0 && f.bo.g > g0) f.gcd = (f.gcd || 0) * .9;
+    if (f.bo.g) f.gct = ANGE(f.bo.g)[0]; if (Number.isFinite(m.gc)) f.gcd = m.gc; else if (g0 && f.bo.g > g0) f.gcd = Math.max((f.gcd || 0) - (f.bo.g - g0), 0);
     if (m.a === 'ange' && m.hp > 0) { f.hp = m.hp; const p = f.vis.clone().add(v3(0, .9, 0)); if (f === my) { sfx.play('b_heal', -6); sfx.play('doree', -14); g.ui.msg('Ange gardien', `Il te rend ${ANGE(f.bo.g)[1]} points de vie`, true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 2000); } else { g.fx.b.emit(40, p, v3(0, .8, 0), GERBE); sfx.at('b_heal', f.vis, -2, 6); } g.fx.ring(p, 2.4, 3, true, .5); }
     if (carte(m.a) && f.kind !== 'bot') f.imu = f.imc = now + SOUFFLE * 1000;
     if (f === my) { if (m.a === 'x') { g.ui.msg('Vie utilisée', 'Ta vie supplémentaire t\'a relevé', true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 2400); sfx.play('win', -14); } else if (carte(m.a)) { if (this.ouvert) this.ferme(); sfx.play('b_heal', -8); if (m.a === 'j' || m.a === 'w') { f.dcd = 0; g.ui.msg(AM[m.a][0], m.a === 'j' ? `Saute, puis appuie encore sur ${touche('saut')} en l'air` : `Appuie deux fois très vite sur ${touche('av')}`, true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 3600); } } this.liste(); g.armed(); } this.reprend();
   }
-  // elle entre en scène, puis elle tombe
-  arrive(b) { const H = this.g.ui; H.msg('Créature dorée', 'Abats-la pour choisir une amélioration', true); setTimeout(() => this.g.phase === 'play' && !this.ouvert && H.msg(), 3400); sfx.play('doree', -6); this.m.hud(); }
+  // elle entre en scène sans annonce ni barre de vie, juste un tintement ; puis elle tombe
+  arrive() { sfx.play('doree', -6); }
   tombe(b) { const g = this.g, p = b.c; g.fx.b.emit(90, p, v3(0, .8, 0), GERBE); g.fx.ring(p, 4.5, 3, true, .5); g.flash.color.set(0xffb030); g.flash.position.copy(p).addScaledVector(UP, .6); g.flash.intensity = 80; sfx.at('doree', p, 2, 14); this.m.hud(); }
   tick(dt) {
-    if (!this.m.host) this.repos(dt);
     const b = this.bete(), o = this.o; this.k = lerp(this.k, b ? 1 : 0, damp(b ? 2.5 : 6, dt)); o.visible = this.k > .02; if (this.ouvert) this.temps(); this.res.tick(dt); this.pret(); if (!o.visible) return;
     if (b) { this.p = b.p; this.c = b.c; this.n = b.n; this.b = b; if ((this.et = (this.et || 0) - dt) <= 0) { this.et = .05; this.g.fx.b.emit(1, b.c.add(v3(rnd(-.9, .9), rnd(-.2, .5), rnd(-.9, .9))), UP, ECLAT); } if ((this.ti = (this.ti || 0) - dt) <= 0) { this.ti = rnd(1.1, 1.9); sfx.at('tinte', b.p, -7, 6, .06); } }
     const s = this.s = (this.s || 0) + dt, r = this.k * (this.b.k ?? 1), v = 1 + .06 * Math.sin(s * 2.1); this.hal.position.copy(this.c); this.hal.scale.setScalar(4.6 * v * r + .01); this.hal.material.opacity = .55 * r; { const h = this.b.T.fly && this.g.world.ray(this.p, DESC, 14); this.sol.position.copy(h ? h.p : this.p).addScaledVector(UP, .05); } this.sol.scale.setScalar(10 * v * r + .01); this.sol.material.opacity = Math.min(r, 1); this.col.position.copy(this.p); this.col.scale.set(1.5, 26, 1.5); this.col.material.uniforms.o.value = 1.1 * r * v;
@@ -135,11 +133,24 @@ export class Dorees {
   // ce qu'on a déjà gagné
   liste() {
     const f = this.g.my, b = f.bo, L = []; const un = (k, t) => { const d = el('span'); d.append(svg(k), t); L.push(d); };
-    for (const k in COURT) if (b[k]) un(k, `${COURT[k]} ${k === 'l' ? '' : '+'}${(k === 'l' ? 2 : 10) * b[k]} %`); if (b.r) un('r', `Recharge -${Math.round(100 * (1 - Fighter.recharge(b.r)))} %`); if (b.s) un('s', `${2 + b.s} armes`); if (b.j) un('j', b.j > 1 ? `Super saut, niveau ${b.j}` : 'Super saut'); this.gw = this.dw = null; if (b.g) { un('g', this.gw = document.createTextNode('')); this.pret(); } if (b.w) { un('w', this.dw = document.createTextNode('')); this.pret(); } for (const v of f.vies) un('e', `1 vie, jusqu'à la vague ${v + 1}`); this.u.replaceChildren(...L);
+    for (const k in COURT) if (b[k]) un(k, `${COURT[k]} ${k === 'l' ? '' : '+'}${(k === 'l' ? 2 : 10) * b[k]} %`); if (b.r) un('r', `Recharge -${Math.round(100 * (1 - Fighter.recharge(b.r)))} %`); if (b.s) un('s', `${2 + b.s} armes`); for (const v of f.vies) un('e', `1 vie, jusqu'à la vague ${v + 1}`); this.u.replaceChildren(...L); this.capacites();
   }
-  // délai du dash, en direct
-  pret() { const a = this.gw; if (a) { const s = this.g.my?.gcd || 0, x = s > 0 ? `Ange gardien dans ${mn(s)}` : 'Ange gardien prêt'; if (a.data !== x) { a.data = x; a.parentNode.style.opacity = s > 0 ? .55 : 1; } } const q = this.dw; if (!q) return; const n = Math.ceil(this.g.my?.dcd || 0), t = n ? `Dash dans ${n} s` : 'Dash prêt'; if (q.data === t) return; if (!n && q.data) sfx.play('tinte', -16); q.data = t; q.parentNode.style.opacity = n ? .55 : 1; }
-  remove() { this.res.remove(); if (this.ouvert) { this.ouvert = false; this.g.ui.screen(null); } if (this.ec) removeEventListener('keydown', this.ec, true); this.qui.clear(); this.at.remove(); this.o.removeFromParent(); for (const q of [this.sol, this.col]) { q.geometry.dispose(); q.material.dispose(); } this.hal.material.dispose(); this.u.remove(); }
+  // capacités à droite de la barre de vie : l'icône s'assombrit quand la capacité a servi, puis se redécouvre en tournant
+  capacites() {
+    const b = this.g.my.bo, N = { g: b.g || 0, w: b.w ? b.w + (b.x || 0) : 0, j: b.j || 0 }; this.cp = {};
+    this.cs.replaceChildren(...['g', 'w', 'j'].filter(k => N[k]).map(k => { const c = el('span', 'cap'), t = el('em'); c.innerHTML = trace(k); c.append(el('u'), t); if (N[k] > 1) c.append(el('small', '', N[k])); c.title = carte(k)[0]; this.cp[k] = { c, t, r: null, x: '' }; return c; })); this.pret();
+  }
+  pret() {
+    const f = this.g.my; if (!f || !this.cp) return;
+    for (const k in this.cp) {
+      const q = this.cp[k], n = k === 'g' ? f.gcd || 0 : k === 'w' ? f.dcd || 0 : 0, r = k === 'g' ? n / (f.gct || 1) : k === 'w' ? n / f.pause : f.alive && !f.dj && !f.grounded ? 1 : 0, x = n > 0 ? String(Math.ceil(n)) : '', v = clamp(r, 0, 1);
+      if (q.x !== x) q.t.textContent = q.x = x; if (q.r === v) continue; q.c.style.setProperty('--k', v.toFixed(3)); q.c.classList.toggle('non', v > 0);
+      if (q.r > 0 && !v) { q.c.classList.remove('pret'); void q.c.offsetWidth; q.c.classList.add('pret'); if (k !== 'j') sfx.play('tinte', k === 'g' ? -9 : -16); } q.r = v;
+    }
+  }
+  // une nouvelle manche commence : l'attente des anges gardiens baisse d'une manche
+  manche() { for (const f of this.g.fighters.values()) if (f.gcd > 0) f.gcd--; }
+  remove() { this.res.remove(); if (this.ouvert) { this.ouvert = false; this.g.ui.screen(null); } if (this.ec) removeEventListener('keydown', this.ec, true); this.qui.clear(); this.at.remove(); this.cs.remove(); this.o.removeFromParent(); for (const q of [this.sol, this.col]) { q.geometry.dispose(); q.material.dispose(); } this.hal.material.dispose(); this.u.remove(); }
 }
 
 // Ressorts sous les pieds de ceux qui ont le super saut : tassés au sol, détendus en l'air. Traînée et souffle du dash.
