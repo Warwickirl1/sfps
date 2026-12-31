@@ -5,6 +5,9 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
 const PAS = .5, P = new THREE.Vector3();
 // une élimination vaut 100 points, chaque point de dégât 1 ; viser juste peut doubler le total
 export const note = s => Math.round((s.k * 100 + s.d) * (1 + precision(s))), precision = s => s.t ? Math.min(s.h / s.t, 1) : 0;
+// distance réelle à la taille du personnage : 1 dans le jeu vaut 5 mm (1,80 m devenu 9 mm), sauf mission qui donne son échelle en mètres (unite)
+const dec = (x, n) => x.toLocaleString('fr', { maximumFractionDigits: n }), pres = x => dec(x, x < 1 ? 2 : x < 10 ? 1 : 0);
+export const longueur = m => m < .00995 ? pres(m * 1000) + ' mm' : m < .995 ? pres(m * 100) + ' cm' : m < 995 ? dec(m, m < 100 ? 1 : 0) + ' m' : pres(m / 1000) + ' km';
 const zero = () => ({ k: 0, d: 0, m: 0, t: 0, h: 0, o: 0 }), CLES = Object.keys(zero());
 export class Scores {
   constructor(G) { this.G = G; this.S = new Map(); this.L = new Map(); this.n = 0; this.v = 0; this.dt = 0; this.box = document.getElementById('tab'); }
@@ -22,7 +25,7 @@ export class Scores {
   marche(dt) {
     const co = this.G.co; for (const f of this.G.fighters.values()) {
       const s = this.de(f), ok = f.alive && (co ? co.ici(f, P) : P.copy(f.kind === 'remote' ? f.vis : f.p).setY(0)); if (!ok) { s.on = false; continue; }
-      if (!s.on) { s.on = true; s.a.copy(P); continue; } const l = s.a.distanceTo(P); if (l > Math.max(8, 160 * dt)) s.a.copy(P); /* retour en jeu ailleurs */ else if (l > .3) { s.m += l * (co?.unite?.[1] ?? 1); s.a.copy(P); }
+      if (!s.on) { s.on = true; s.a.copy(P); continue; } const l = s.a.distanceTo(P); if (l > Math.max(8, 160 * dt)) s.a.copy(P); /* retour en jeu ailleurs */ else if (l > .3) { s.m += l; s.a.copy(P); }
     }
   }
   tick(dt) {
@@ -36,7 +39,7 @@ export class Scores {
     const G = this.G, on = libre && held(G.keys, 'tab') && !G.intro && !G.epi && !G.co?.film && G.fighters.size > 0; if (this.box.hidden === on) { this.box.hidden = !on; this.vu = -1; } if (!on) return;
     const c = this.v + ' ' + [...G.fighters.keys()]; if (this.vu !== c) { this.vu = c; this.dessine(); }
   }
-  colonnes() { const u = this.G.co?.unite?.[0] || 'm', D = ['Distance', s => (s.m < 100 && u === 'm' ? (this.G.co?.unite ? s.m.toFixed(1).replace('.', ',') : nb(s.m)) : nb(s.m)) + ' ' + u, s => s.m], t = this.G.co?.sansArme; return t === 'objet' ? [['Boîtiers', s => nb(s.o), s => s.o], D] : t ? [D] : [['Kills', s => nb(s.k)], ['Dégâts', s => nb(s.d)], D, ['Balles tirées', s => nb(s.t)], ['Précision', s => s.t ? Math.round(precision(s) * 100) + ' %' : '–'], ['Score', s => nb(note(s)), note]]; }
+  colonnes() { const e = this.G.co?.unite ?? .005, D = ['Distance', s => longueur(s.m * e), s => s.m], t = this.G.co?.sansArme; return t === 'objet' ? [['Boîtiers', s => nb(s.o), s => s.o], D] : t ? [D] : [['Kills', s => nb(s.k)], ['Dégâts', s => nb(s.d)], D, ['Balles tirées', s => nb(s.t)], ['Précision', s => s.t ? Math.round(precision(s) * 100) + ' %' : '–'], ['Score', s => nb(note(s)), note]]; }
   dessine() {
     const G = this.G, C = this.colonnes(), arme = !G.co?.sansArme, cle = arme ? note : C[0][2], F = [...G.fighters.values()].map(f => [f, this.L.get(f.id) || zero()]).sort((a, b) => cle(b[1]) - cle(a[1]) || b[1].k - a[1].k || b[1].d - a[1].d || a[0].id - b[0].id);
     const T = el('table'), h = el('tr'), tete = el('thead'), corps = el('tbody'); h.append(el('th', 'r', ''), el('th', 'j', 'Joueur'), ...C.map(([n]) => el('th', '', n))); tete.append(h); F.forEach(([f, s], i) => { const r = el('tr', f === G.my ? 'moi' : ''), j = el('td', 'j'), p = el('i'); p.style.background = COLORS[f.slot]; j.append(p, el('span', '', f.name)); r.append(el('td', 'r', i + 1), j, ...C.map(c => el('td', '', c[1](s)))); corps.append(r); }); T.append(tete, corps);

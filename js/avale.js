@@ -74,7 +74,7 @@ export class Avale {
   respire(L) { for (const b of L) { this.fx.b.emit(26, b.p, v3(0, .3, 0), OXY); sfx.play('sang_bulle', -7, .08); this.bu.lache(b, rnd(1.5, 4)); this.ox = Math.min(this.ox + BUL / this.reserve(), 1); this.nbu = (this.nbu || 0) + 1; const e = this.e.ox; e.classList.remove('plus'); void e.offsetWidth; e.classList.add('plus'); } }
   meurs() { const m = { k: 'm', id: this.moi.id }; this.envoie(m); this.applique(m); }
   // ---------- réseau ----------
-  unite = ['m', 1];
+  unite = UM * 1e-6;
   ici(f, o) { const p = this.P.get(f.id); return p && !p.mort && !p.arrive && o.copy(p.c); }
   envoie(m, vite) { m.t = 'co'; const n = this.G.net; if (this.G.isHost && 'tgb'.includes(m.k)) this.G.tab?.coup(this.P.get(m.id)?.f, m); this.G.isHost ? n.all(m, vite) : n.to(0, m, vite); }
   tous(m) { this.envoie(m); this.applique(m); }

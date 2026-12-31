@@ -70,7 +70,7 @@ export class Geant {
   // un son placé dans le monde : l'oreille reste dans le repère du joueur
   son(n, p, db = 0, u = 12, vr = .06) { sfx.at(n, E.copy(p).applyQuaternion(QB.copy(this.moi.Q).invert()), db, u, vr); }
   // ---------- réseau ----------
-  unite = ['km', KM];
+  unite = KM * 1000;
   ici(f, o) { const p = this.P.get(f.id); return p && !p.mort && this.haut(p, o).multiplyScalar(RT); }
   envoie(m, vite) { m.t = 'co'; const n = this.G.net; if (this.G.isHost && 'tgb'.includes(m.k)) this.G.tab?.coup(this.P.get(m.id)?.f, m); this.G.isHost ? n.all(m, vite) : n.to(0, m, vite); }
   tous(m) { this.envoie(m); this.applique(m); }
