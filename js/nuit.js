@@ -15,7 +15,7 @@ export class Nuit {
   // k : 0 en plein jour, 1 dans le noir
   pose() {
     const { g, o } = this, k = this.k, s = g.scene, e = this.ec, q = (1 - k) ** 2; NOIR.value = lerp(.020, 1, q) + e * .30; s.backgroundIntensity = o.bg * (lerp(.006, 1, q) + e * .35); s.environmentIntensity = o.env * (lerp(.030, 1, q) + e * .25); g.sun.intensity = o.sun * (lerp(.012, 1, q) + e * .10); g.sun.color.copy(o.c).lerp(LUNE, k); s.fog.color.copy(o.fc).lerp(NUIT, Math.min(k * 1.6, 1)); if (e) s.fog.color.lerp(LUNE, e * .06); s.fog.density = lerp(o.fd, .017, k); this.image.vig = lerp(.42, .85, k);
-    const V = g.view?.scene; if (V) V.environmentIntensity = o.env * (lerp(.055, 1, q) + e * .3 + (this.lv > .1 ? .05 : 0) * k);
+    const V = g.bras()?.scene; if (V) V.environmentIntensity = o.env * (lerp(.055, 1, q) + e * .3 + (this.lv > .1 ? .05 : 0) * k);
   }
   info(t, d) { this.aide.textContent = t; this.aide.className = t ? 'on' : ''; clearTimeout(this.ti); if (d) this.ti = setTimeout(() => this.info(''), d * 1000); }
   touche() { this.on = !this.on; const g = this.g, l = +this.on; if (g.isHost) g.net.all({ t: 'lp', id: g.my?.id, l }); else g.net.to(0, { t: 'lp', l }); this.info(this.on ? '' : `Lampe éteinte. ${nomT('lampe')} pour la rallumer`); sfx.play('h_clic', -4, .08); }
@@ -24,11 +24,11 @@ export class Nuit {
   // appelée juste avant l'image : la lampe suit le regard
   lampes(cam, dt) {
     const g = this.g, me = g.my, d = v3(0, 0, -1).applyQuaternion(cam.quaternion), t = this.t; this.dir.lerp(d, damp(60, dt)).normalize(); this.cou -= dt;
-    const panne = this.cou > 0, vac = panne ? (Math.sin(t * 61) * Math.sin(t * 37 + 1) > .2 ? .9 : .45) : 1 - .10 * Math.max(0, Math.sin(t * 7.3) * Math.sin(t * 2.1) - .6); this.lv = this.k * (this.on || !me?.alive ? vac : 0);
+    const panne = this.cou > 0, vac = panne ? (Math.sin(t * 61) * Math.sin(t * 37 + 1) > .2 ? .9 : .45) : 1 - .10 * Math.max(0, Math.sin(t * 7.3) * Math.sin(t * 2.1) - .6); this.lv = this.k * ((me?.alive ? this.on : !g.spc.on || !g.spc.f.noire) ? vac : 0);
     const l = this.l[0], c = Math.sin(t * 5) * .004 * (me?.speed?.() || 0), r = v3(1, 0, 0).applyQuaternion(cam.quaternion); /* collée à un mur, la lampe revient vers les yeux ; de près, elle éblouit moins */ const mur = g.world.ray(cam.position, r.clone().negate(), .55); this.ec1 = lerp(this.ec1 ?? .3, mur ? Math.max(mur.d - .25, 0) : .30, damp(14, dt)); l.intensity = 150 * this.lv * lerp(.30, 1, smooth(1, 9, this.rd ?? 12)); l.position.copy(cam.position).addScaledVector(r, -this.ec1).add(v3(0, -.12, 0)).addScaledVector(d, .06); l.target.position.copy(cam.position).addScaledVector(this.dir, 12).addScaledVector(r, c * 12); l.target.updateMatrixWorld();
     // la surface éclairée renvoie un peu de lumière sur l'arme et les mains
-    const V = g.view?.scene; if (V) { const b = this.reb ||= new THREE.PointLight(0xffdfb0, 0, 5, 1.1); if (b.parent !== V) { V.add(b); b.position.set(-.42, .40, .12); } const h = g.world.ray(cam.position, this.dir, 12)?.d ?? 12; this.rd = lerp(this.rd ?? h, h, damp(7, dt)); b.intensity = this.lv * (.05 + .42 * smooth(9, 1, this.rd)); }
-    const A = [...g.fighters.values()].filter(f => f !== me && f.alive).sort((a, b) => a.vis.distanceToSquared(cam.position) - b.vis.distanceToSquared(cam.position));
+    const V = g.bras()?.scene; if (V) { const b = this.reb ||= new THREE.PointLight(0xffdfb0, 0, 5, 1.1); if (b.parent !== V) { V.add(b); b.position.set(-.42, .40, .12); } const h = g.world.ray(cam.position, this.dir, 12)?.d ?? 12; this.rd = lerp(this.rd ?? h, h, damp(7, dt)); b.intensity = this.lv * (.05 + .42 * smooth(9, 1, this.rd)); }
+    const A = [...g.fighters.values()].filter(f => f !== me && f.alive && f !== g.oeil()).sort((a, b) => a.vis.distanceToSquared(cam.position) - b.vis.distanceToSquared(cam.position));
     for (let i = 1; i <= AMIS; i++) { const f = A.filter(f => !f.noire)[i - 1], q = this.l[i]; if (q.qui !== f) { q.qui = f; q.va = 0; } q.va = Math.min((q.va || 0) + dt * 3, 1); q.intensity = f ? 60 * this.k * q.va : 0; if (!f) continue; const u = fwd(f.aimYaw(), f.aimPitch()), p = f.eyePos().addScaledVector(u, .35); q.position.copy(p); q.target.position.copy(p).add(u); q.target.updateMatrixWorld(); }
     this.s.forEach((p, i) => { const f = A[i]; p.visible = !!f && !f.noire && this.k > .3; if (!p.visible) return; const u = fwd(f.aimYaw(), f.aimPitch()); p.position.copy(f.eyePos()).addScaledVector(u, .34); const w = Math.max(0, u.dot(v3().subVectors(cam.position, p.position).normalize())); p.scale.setScalar(.10 + w ** 6 * 1.5); });
   }
