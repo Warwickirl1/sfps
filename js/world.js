@@ -2,7 +2,6 @@
 import { boucles, gouttes } from './boucles.js'; import { trous, terres, sommet } from './trous.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshBVH } from 'three-mesh-bvh';
 import { R, Q, v3, clamp, tlog, store } from './core.js'; import { morceaux, FIXE } from './ombres.js'; import { Eau } from './eau.js'; import { debris, feuille, formes, formesFines } from './sol.js';
@@ -13,7 +12,12 @@ export const encore = async (f, u) => { for (let i = 0; ; i++) try { return awai
 export const fine = u => encore(async i => { const r = await fetch(u, i ? { cache: 'reload' } : {}); if (!r.ok) throw new Error('Fichier introuvable : ' + u); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }, u);
 export const image = u => encore(() => texl.loadAsync(u), u);
 export const poser = (L, b) => { for (const t of L) t.dispose(); for (const t of L) { t.image = b; t.needsUpdate = true; } };
-const ciels = async (u, v) => { const h = await encore(() => new HDRLoader().loadAsync(u), u); if (!v) borne(h, 9); h.mapping = THREE.EquirectangularReflectionMapping; return h; };
+// cartes de reflets : image sans perte où la lumière suit une échelle logarithmique (tools/cielx.py), deux à cinq fois plus légère que le .hdr d'origine
+let DEMI; export const ciels = async (u, soleil) => {
+  const b = await fine(u), c = document.createElement('canvas'), w = c.width = b.width, h = c.height = b.height, x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close(); const p = x.getImageData(0, 0, w, h).data, o = new Uint16Array(w * h * 4), H = THREE.DataUtils.toHalfFloat; DEMI ||= Uint16Array.from({ length: 256 }, (_, i) => H((541 ** (i / 255) - 1) / 60));
+  for (let i = 0; i < p.length; i += 4) { o[i] = DEMI[p[i]]; o[i + 1] = DEMI[p[i + 1]]; o[i + 2] = DEMI[p[i + 2]]; o[i + 3] = 15360; } if (soleil) for (let i = 0; i < soleil.length; i += 4) for (let k = 0; k < 3; k++) o[soleil[i] * 4 + k] = H(soleil[i + 1 + k]);
+  const t = new THREE.DataTexture(o, w, h, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping); t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = t.magFilter = THREE.LinearFilter; t.flipY = true; t.needsUpdate = true; return t;
+};
 // armes, figurines et introduction : la petite image d'abord (petites() l'attend), la fine ensuite, deux à la fois et une seule posée par image affichée, dès que suite() l'autorise
 const PETITS = new Set([...['gun', 'arms', 'arms2', 'moderne', 'labo', 'helico'].flatMap(a => ['orm', 'albedo', 'normal'].map(b => `${a}_${b}.webp`)), 'soldat_normal.webp', 'soldat_masque.webp']), attente = [], file = []; let actif = 0, ouvert = false;
 export const petites = () => Promise.all(attente);
@@ -90,7 +94,7 @@ export class World {
   async load(name, renderer, onp, L = {}, vite = false) {
     const base = 'assets/arenas/' + name; this.name = name;
     const cfg = this.cfg = await encore(async () => (await fetch(base + '.json' + V)).json(), name); this.vite = vite; if (!vite) this.demande();
-    const [g, lm, hdr, fd] = await Promise.all([colis(base + '.bin', onp), cfg.secteurs ? null : image(base + '_light.webp'), ciels(`assets/${vite ? 'petit/' : ''}${cfg.hdri}.hdr`, vite), image('assets/ciel/' + cfg.hdri + '.webp'), L.semis ? formes(vite) : 0]);
+    const [g, lm, hdr, fd] = await Promise.all([colis(base + '.bin', onp), cfg.secteurs ? null : image(base + '_light.webp'), ciels(`assets/${vite ? 'petit/' : ''}${cfg.hdri}.webp`), image('assets/ciel/' + cfg.hdri + '.webp'), L.semis ? formes(vite) : 0]);
     if (!GRAIN.value) { const t = GRAIN.value = await image('assets/tex/grain.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; const q = ROCHE.value = await image('assets/tex/roche.webp'); q.flipY = false; q.anisotropy = 4; q.wrapS = q.wrapT = THREE.RepeatWrapping; const b = BOIS.value = await image('assets/tex/bois.webp'); b.flipY = false; b.anisotropy = 4; b.wrapS = b.wrapT = THREE.RepeatWrapping; }
     if (lm) lumiere(lm); this.rd = renderer; this.L = L;
     this.hdr = hdr; this.lm = lm;
@@ -122,7 +126,7 @@ export class World {
   affine() {
     return this.fin ||= (async () => {
       const D = this.demande(), T = new Map(); for (const m of this.mats) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap']) { const t = m[k]; if (t && D.has(t.name)) { if (!T.has(t.name)) T.set(t.name, new Set()); T.get(t.name).add(t); } }
-      await Promise.all([...D].map(async ([n, p]) => { const b = await p; if (this.mort || !T.has(n)) b.close(); else poser(T.get(n), b); }).concat(this.vite ? [this.L.semis ? formesFines() : 0, ciels(`assets/${this.cfg.hdri}.hdr`).then(h => { if (this.mort) return h.dispose(); const o = this.hdr; this.hdr = h; this.eclaire?.(); o.dispose(); })] : []));
+      await Promise.all([...D].map(async ([n, p]) => { const b = await p; if (this.mort || !T.has(n)) b.close(); else poser(T.get(n), b); }).concat(this.vite ? [this.L.semis ? formesFines() : 0, ciels(`assets/${this.cfg.hdri}.webp`).then(h => { if (this.mort) return h.dispose(); const o = this.hdr; this.hdr = h; this.eclaire?.(); o.dispose(); })] : []));
     })().catch(e => { this.fin = this.dem = null; throw e; });
   }
   dispose() { this.eau?.dispose(); this.group.traverse(o => o.geometry?.dispose()); for (const m of this.mats) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) m[k]?.dispose(); m.dispose(); } this.mort = true; for (const s of this.sect || []) { if (s.g) this.vide(s); for (const q of s.far) q.material.dispose(); } this.lm?.dispose(); this.hdr.dispose(); this.ciel.material.uniforms.t.value.dispose(); this.ciel.material.dispose(); this.C.g.dispose(); this.W.g.dispose(); }
@@ -250,8 +254,6 @@ export class World {
   }
 }
 const _r = new THREE.Ray(), _a = v3(), _b = v3(), _c = v3(), _n = v3(), _s = new THREE.Line3(), _bx = new THREE.Box3(), DOWN = v3(0, -1, 0);
-// le disque du soleil est retiré du ciel : la lampe l'éclaire déjà, et il faisait scintiller tous les reflets
-const borne = (t, k) => { const d = t.image.data, m = THREE.DataUtils.toHalfFloat(k); for (let i = 0; i < d.length; i++) if ((i & 3) < 3 && d[i] > m) d[i] = m; };
 const lumiere = t => { t.flipY = false; t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const _p2 = v3(), _p = v3(), UP = v3(0, 1, 0), FEET = [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3], [.21, .21], [-.21, .21], [.21, -.21], [-.21, -.21]], DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 // fichier allégé (tools/alleger.py puis tools/legers.py) : gzip et géométrie Draco, ou nombres sur 16 bits rangés en écarts
