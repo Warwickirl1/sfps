@@ -1,0 +1,112 @@
+// Mode Vol de joueur : deux équipes de cinq, un joueur éliminé passe dans l'équipe d'en face. L'hôte compte tout.
+import { R, COLORS, TEST, Q, v3, clamp, rnd, pick, tlog } from './core.js';
+import { sfx } from './sfx.js'; import { bi, points, rang, ecusson, carte, ajoute, gain } from './rangs.js';
+const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const arr = v => [v.x, v.y, v.z].map(x => Math.round(x * 100) / 100), ent = Number.isFinite;
+// manches, durée d'une manche, départ et pause entre deux manches (secondes)
+export const VT = { manches: 10, temps: 300, pret: 3, pause: 6, equipe: 5 };
+// points : départ, élimination, par élimination faite par la victime dans la manche, élimination d'un allié, mort, manche gagnée par l'équipe de départ
+export const PTS = { depart: 100, kill: 10, prime: 5, allie: 5, mort: -20, manche: 10 };
+if (TEST) { if (Q.has('manches')) VT.manches = +Q.get('manches'); if (Q.has('temps')) VT.temps = +Q.get('temps'); }
+const nomEq = t => t ? bi('Rouges', 'Reds') : bi('Bleus', 'Blues');
+export const textes = () => [bi('Vol de joueur', 'Player Steal'), bi('Deux équipes de cinq. Éliminé, tu passes dans l\'équipe d\'en face. Dix manches : chacune finit quand une équipe est vide, ou après 5 minutes.', 'Two teams of five. When you are eliminated, you join the other team. Ten rounds: each one ends when a team is empty, or after 5 minutes.')];
+export const VOLM = new Set(['vr', 'vg', 'vk', 'vw', 've', 'vs']);
+export class Vol {
+  constructor(g) {
+    Object.assign(this, { g, n: 0, sc: [0, 0], st: 'wait', t: VT.temps, ht: 0, noms: new Map(), lot: new Map(), lt: 0 }); const u = $('vj'); u.hidden = false; u.replaceChildren(el('div', 'top'), el('div', 'moi'), el('div', 'gains'), el('div', 'noms')); u.children[2].setAttribute('role', 'status'); $('score').hidden = $('clock').hidden = true;
+  }
+  get host() { return this.g.isHost; }
+  tous() { return [...this.g.fighters.values()]; }
+  eq(t) { return this.tous().filter(f => f.team === t); }
+  arrive(f, tm) { f.team = f.dep = tm; f.pt = PTS.depart; f.vk = 0; f.r0 = Math.max(this.n, 1); }
+  remove() { $('vj').hidden = true; $('vj').replaceChildren(); $('score').hidden = $('clock').hidden = false; }
+  // ---------- places d'apparition ----------
+  // début de manche : chaque équipe à un bout de la carte, côtés échangés à chaque manche
+  depart() {
+    const W = this.g.world, S = W.spawns.slice(0, 4), a = S[0], b = S.slice(1).sort((x, y) => y[0].distanceTo(a[0]) - x[0].distanceTo(a[0]))[0], P = this.sol(), M = new Map();
+    for (const t of [0, 1]) { const h = (t + this.n) % 2 ? b : a, N = P.filter(p => p.distanceTo(h[0]) < 9 && Math.abs(p.y - h[0].y) < 1.5), U = []; for (const f of this.tous().filter(f => f.dep === t)) { let p = h[0]; for (let i = 0; i < 60 && N.length; i++) { const q = pick(N); if (U.every(u => u.distanceTo(q) > 1.9)) { p = q; break; } } U.push(p); M.set(f.id, [p, h[1]]); } } return M;
+  }
+  sol() { const W = this.g.world; return this.P ||= W.goodL.map(i => W.pos(i)).filter(p => p.y < 6 && !(W.eau && p.y < 0) && W.inside(p.x, p.z, 1.5)); }
+  // retour en jeu : loin et hors de vue des adversaires, pas trop loin des nouveaux alliés
+  place(f) {
+    const W = this.g.world, P = this.sol(), O = this.tous().filter(o => o !== f && o.alive); let b = null, bs = -1e9;
+    for (let i = 0; i < 48; i++) { const p = pick(P), e = v3(p.x, p.y + 1.6, p.z); let d = 40, al = 60; for (const o of O) { const l = o.p.distanceTo(p); if (l < 2) d = -50; if (o.team === f.team) al = Math.min(al, l); else d = Math.min(d, l); } let s = d - al * .25; if (s <= bs) continue; if (O.some(o => o.team !== f.team && o.p.distanceTo(p) < 70 && W.see(e, o.eyePos()))) s -= 22; if (s > bs) { bs = s; b = p; } }
+    const p = b || W.spawns[0][0], c = O.filter(o => o.team !== f.team).sort((x, y) => x.p.distanceTo(p) - y.p.distanceTo(p))[0]?.p || v3(); return [p, Math.atan2(p.x - c.x, p.z - c.z)];
+  }
+  pose(f, [p, y]) { f.back = 0; this.g.send({ t: 'spawn', id: f.id, p: arr(p), y, hp: f.nextMax() }); }
+  installe() { const M = this.depart(); for (const f of this.tous()) this.pose(f, M.get(f.id)); }
+  // ---------- règles, chez l'hôte ----------
+  begin() { this.n = 1; this.st = 'freeze'; this.t = 0; this.g.send(this.manche(0)); }
+  manche(s) { return { t: 'vr', n: this.n, sc: this.sc, s, L: this.tous().map(f => [f.id, f.dep]) }; }
+  suivante() { this.n++; this.st = 'freeze'; this.t = VT.pret; this.g.send(this.manche(VT.pret)); this.installe(); }
+  donne(L, f, d) { f.pt += d; L.push([f.id, d, f.pt]); }
+  // appelé juste après une mort : points, puis changement d'équipe
+  tue(by, v) {
+    const L = []; if (by && by !== v) { this.donne(L, by, PTS.kill + PTS.prime * v.vk); for (const a of this.eq(by.team)) if (a !== by && a !== v) this.donne(L, a, PTS.allie); }
+    this.donne(L, v, PTS.mort); this.g.send({ t: 'vk', id: v.id, by: by && by !== v ? by.id : -1, tm: 1 - v.team, L });
+  }
+  fin(w, y) {
+    const L = []; this.st = 'post'; this.t = VT.pause; if (w >= 0) { this.sc[w]++; for (const f of this.tous()) if (f.dep === w) this.donne(L, f, PTS.manche); } for (const f of this.tous()) f.back = 0; this.g.send({ t: 'vw', w, y, sc: this.sc, L }); tlog('MANCHE', this.n, 'gagnant', w, y, 'reste', Math.round(this.t), this.sc);
+  }
+  // fin des dix manches : équipe de départ qui a gagné le plus de manches, sinon le plus de points
+  bilanFinal() {
+    const F = this.tous().sort((a, b) => b.pt - a.pt || b.kills - a.kills || a.id - b.id), s = t => F.filter(f => f.dep === t).reduce((n, f) => n + f.pt, 0), d = this.sc[0] - this.sc[1] || s(0) - s(1), w = d > 0 ? 0 : d < 0 ? 1 : -1, c = F.filter(f => f.id < 100).length > 1;
+    this.st = 'fin'; this.g.send({ t: 've', w, sc: this.sc, c: +c, L: F.map((f, i) => [f.id, f.pt, w < 0 ? 0 : gain(f.dep === w, i, F.length), +(f.r0 <= VT.manches / 2)]) });
+  }
+  hostTick(dt) {
+    if (this.g.phase !== 'play') return; this.t -= dt;
+    if (this.st === 'freeze' && this.t <= 0) this.g.send({ t: 'vg', s: VT.temps });
+    else if (this.st === 'post' && this.t <= 0) this.n >= VT.manches ? this.bilanFinal() : this.suivante();
+    else if (this.st === 'live') { const a = this.eq(0).length, b = this.eq(1).length; if (!a || !b) this.fin(a ? 0 : 1, 'v'); else if (this.t <= 0) this.fin(a > b ? 0 : b > a ? 1 : -1, 't'); }
+  }
+  // un joueur arrive en cours de partie : tout l'état d'un coup
+  hello(id) { this.g.net.to(id, { t: 'vs', n: this.n, sc: this.sc, st: this.st, s: this.t, L: this.tous().map(f => [f.id, f.team, f.dep, f.pt]) }); }
+  // positions de tout le monde en un seul paquet par image, au lieu d'un paquet par joueur et par destinataire
+  etat(id, s) { this.lot.set(id, s); }
+  envoie(now) { if (!this.lot.size || now - this.lt < 15) return; this.lt = now; this.g.net.all({ t: 'ss', L: [...this.lot] }, true); this.lot.clear(); }
+  // ---------- événements, chez tout le monde ----------
+  compte(L) { for (const q of Array.isArray(L) ? L : []) { const f = this.g.fighters.get(q[0]); if (f && ent(q[1]) && ent(q[2])) f.pt = q[2]; } }
+  apply(m) {
+    const g = this.g, H = g.ui, my = g.my, F = i => g.fighters.get(i);
+    if (m.t === 'vr') {
+      this.n = m.n | 0; this.sc = m.sc; this.st = 'freeze'; this.t = m.s; for (const [i, t] of m.L) { const f = F(i); if (f) { f.team = f.dep = t ? 1 : 0; f.vk = 0; } } if (m.s > 0) { for (const d of g.dead) d.remove(); g.dead = []; g.rj?.stop(); g.frozen = true; H.msg(bi(`Manche ${this.n} sur ${VT.manches}`, `Round ${this.n} of ${VT.manches}`), my ? bi(`Tu commences chez les ${nomEq(my.team)}.`, `You start with the ${nomEq(my.team)}.`) : '', true); }
+    }
+    else if (m.t === 'vg') { this.st = 'live'; this.t = m.s; g.frozen = false; sfx.play('go', -12); if (this.n === 1) { H.msg(bi('Vol de joueur', 'Player Steal'), my ? bi(`Tu commences chez les ${nomEq(my.team)}.`, `You start with the ${nomEq(my.team)}.`) : '', true); this.efface(2200); } else H.msg(); }
+    else if (m.t === 'vk') {
+      const v = F(m.id), by = F(m.by); if (!v) return; if (by) by.vk++; v.team = m.tm ? 1 : 0; this.compte(m.L); this.ht = 0;
+      if (my) for (const [i, d] of m.L) if (i === my.id) this.gagne(d, v === my ? bi('Éliminé', 'Eliminated') : by === my ? bi(`${v.name} change d'équipe`, `${v.name} switches teams`) : bi('Élimination d\'un allié', 'Ally elimination'), by === my);
+      if (v === my) $('msg').children[1].textContent = bi(`Tu passes chez les ${nomEq(v.team)}`, `You join the ${nomEq(v.team)}`);
+    }
+    else if (m.t === 'vw') {
+      this.sc = m.sc; this.st = 'post'; this.t = VT.pause; this.compte(m.L); g.frozen = true; const w = m.w, moi = my && w === my.dep, pq = m.y === 'v' ? bi(`Il n'y a plus personne chez les ${nomEq(1 - w)}.`, `Nobody is left in the ${nomEq(1 - w)}.`) : w < 0 ? bi('Temps écoulé, autant de joueurs des deux côtés.', 'Time is up, both teams have the same number of players.') : bi(`Temps écoulé, les ${nomEq(w)} sont plus nombreux.`, `Time is up, the ${nomEq(w)} have more players.`);
+      H.msg(w < 0 ? bi('Manche nulle', 'Round drawn') : bi(`Manche ${this.n} aux ${nomEq(w)}`, `Round ${this.n} to the ${nomEq(w)}`), pq + (moi ? ' ' + bi('C\'est ton équipe de départ : +10 points.', 'That is your starting team: +10 points.') : ''), true); if (moi) this.gagne(PTS.manche, bi('Ton équipe de départ gagne', 'Your starting team wins')); sfx.play(w < 0 ? 'go' : moi ? 'win' : 'lose', -14);
+    }
+    else if (m.t === 'vs') { this.n = m.n | 0; this.sc = m.sc; this.st = m.st; this.t = m.s; for (const [i, t, d, p] of m.L) { const f = F(i); if (f) { f.team = t; f.dep = d; f.pt = p; if (!f.alive) f.slot = t; } } g.frozen = this.st !== 'live' && g.phase === 'play'; }
+    else if (m.t === 've') {
+      if (this.R) return; const w = m.w, moi = my && m.L.find(q => q[0] === my.id), ok = moi && my.dep === w; this.sc = m.sc; this.st = 'fin'; for (const q of m.L) { const f = F(q[0]); if (f) f.pt = q[1]; } const compte = !!(m.c && moi && moi[3]) && (!TEST || Q.has('grade')); const [de, a] = compte ? ajoute(moi[2]) : [points(), points()]; this.R = { L: m.L.map(q => [F(q[0]), q[1]]).filter(q => q[0]), compte, de, a, seul: !m.c, tard: moi && !moi[3] };
+      g.phase = 'end'; g.rj?.stop(); g.frozen = true; const [a1, b1] = this.R.titre = [w < 0 ? bi('Égalité', 'Draw') : ok ? bi('Victoire', 'Victory') : bi('Défaite', 'Defeat'), w < 0 ? '' : this.sc[0] === this.sc[1] ? bi(`Autant de manches gagnées, mais les ${nomEq(w)} ont plus de points.`, `Same number of rounds won, but the ${nomEq(w)} have more points.`) : bi(`Les ${nomEq(w)} gagnent ${this.sc[w]} manche${this.sc[w] > 1 ? 's' : ''} à ${this.sc[1 - w]}.`, `The ${nomEq(w)} win ${this.sc[w]} round${this.sc[w] > 1 ? 's' : ''} to ${this.sc[1 - w]}.`)]; H.msg(a1, b1, true); H.fin(); sfx.play(ok ? 'win' : 'lose', -10); if (compte) g.grade?.(); tlog('FIN VOL', w, this.sc, m.L);
+    }
+  }
+  efface(ms) { const n = this.n; setTimeout(() => this.g.vol === this && this.st === 'live' && this.n === n && this.g.my?.alive && this.g.ui.msg(), ms); }
+  // le joueur vient de revenir : rappel de son équipe
+  ne(f) { if (f !== this.g.my || this.st !== 'live') return; this.g.ui.msg(bi(`Tu joues avec les ${nomEq(f.team)}`, `You play for the ${nomEq(f.team)}`), '', true); this.efface(1600); }
+  gagne(d, t, fort) { const u = $('vj').children[2], e = el('p', d < 0 ? 'moins' : fort ? 'fort' : ''); e.append(el('b', '', (d < 0 ? '−' : '+') + Math.abs(d)), el('span', '', t)); u.append(e); while (u.children.length > 4) u.firstChild.remove(); setTimeout(() => e.remove(), 2600); }
+  // ---------- affichage ----------
+  tick(dt) {
+    const g = this.g, my = g.my; if (this.host) this.hostTick(dt); else this.t -= dt; if (!$('vj').children.length) return; const [top, moi, , noms] = $('vj').children;
+    if ((this.ht -= dt) <= 0) {
+      this.ht = .2; const s = Math.max(0, Math.ceil(this.st === 'live' ? this.t : VT.temps)), k = el('em', this.st === 'live' && s <= 30 ? 'z' : ''); k.append(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, el('small', '', bi(`Manche ${Math.max(this.n, 1)} sur ${VT.manches}`, `Round ${Math.max(this.n, 1)} of ${VT.manches}`)));
+      const cote = t => { const d = el('div', 'e' + t + (my?.team === t ? ' ici' : '')), p = el('div', 'pl'), n = this.eq(t).length; d.style.setProperty('--c', COLORS[t]); for (let i = 0; i < n; i++) p.append(el('i')); p.setAttribute('role', 'img'); p.setAttribute('aria-label', bi(`${n} joueurs`, `${n} players`)); const a = [el('b', '', this.sc[t]), el('span', '', nomEq(t)), p]; d.append(...(t ? a.reverse() : a)); return d; }; top.replaceChildren(cote(0), k, cote(1));
+      if (my) { const pl = this.tous().filter(f => f.pt > my.pt).length + 1; moi.replaceChildren(el('b', '', my.pt), el('span', '', bi('points', 'points')), el('small', '', bi(pl === 1 ? '1er' : pl + 'e', `#${pl}`) + bi(' sur ', ' of ') + g.fighters.size)); }
+    }
+    // pseudo au-dessus des alliés, pour ne jamais confondre après un changement d'équipe
+    const vu = new Set(), on = my && g.phase === 'play' && this.st !== 'post' && !g.rj?.on && !g.scoped(); if (on) for (const f of this.tous()) {
+      if (f === my || !f.alive || f.team !== my.team) continue; const v = f.vis.clone().add(v3(0, f.eye + .55, 0)).project(g.cam); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) continue; vu.add(f.id); let e = this.noms.get(f.id); if (!e) { this.noms.set(f.id, e = el('span', '', f.name)); noms.append(e); } if (e.eq !== f.team) { e.eq = f.team; e.style.setProperty('--c', COLORS[f.team]); } e.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px) translate(-50%,-100%)`; }
+    for (const [i, e] of this.noms) if (!vu.has(i)) { e.remove(); this.noms.delete(i); }
+  }
+  // écran de fin : grade, puis classement de la partie
+  bilan() {
+    const R_ = this.R, d = el('div', 'volfin'), o = el('ol'); if (!R_) return d; d.append(el('h2', '', R_.titre[0]), el('p', '', R_.titre[1]), R_.compte ? carte(R_.a, R_.de) : carte(R_.a)); if (!R_.compte) d.append(el('p', '', R_.seul ? bi('Entraînement : ton grade bouge seulement si un autre vrai joueur est là jusqu\'au bout.', 'Practice: your rank only changes if another real player stays until the end.') : R_.tard ? bi('Tu es arrivé après la moitié de la partie : ton grade ne bouge pas.', 'You joined after the halfway point: your rank does not change.') : ''));
+    for (const [f, p] of R_.L) { const l = el('li', f === this.g.my ? 'moi' : ''), i = el('i'); i.style.background = COLORS[f.dep]; l.append(i, el('span', '', f.name), el('b', '', p)); o.append(l); } d.append(o); return d;
+  }
+}
