@@ -1,6 +1,6 @@
 // Sang des insectes : gouttes qui giclent, retombent et s'écrasent en taches. Chaque tache dépend de la bête (couleur, taille), de l'arme et de la direction du coup.
 import * as THREE from 'three';
-import { v3, rnd, clamp, R } from './core.js';
+import { v3, rnd, clamp, R } from './core.js'; import { Relief } from './relief.js';
 const Z = v3(0, 0, 1), HID = new THREE.Matrix4().makeScale(0, 0, 0), ND = 240, NP = 190, NG = 150, NT = NP + NG, CO = 4, LI = 5, N = 256, K = 9, K2 = K * K;
 // dessins de la planche (numéro de la première case, nombre de variantes)
 const F = { eclat: [0, 4], goutte: [4, 2], jet: [6, 4], gerbe: [10, 2], lame: [12, 2], etoile: [14, 2], mare: [16, 2], coule: [18, 2] };
@@ -50,7 +50,7 @@ export class Sang {
     this.g = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ roughness: .08, envMapIntensity: 1.4 }), ND); this.d = Array.from({ length: ND }, () => ({ on: false })); this.i = 0;
     const m = new THREE.MeshStandardMaterial({ roughness: .1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, envMapIntensity: 1.2 }), U = this.u = { sgT: { value: 0 }, sgP: { value: planche() }, sgR: { value: null } };
     // relief sous chaque grande tache : hauteur, pente (2), 0 là où il n'y a pas de support
-    this.re = new Float32Array(K2 * NG * 4); const rt = this.rt = U.sgR.value = new THREE.DataTexture(this.re, K2, NG, THREE.RGBAFormat, THREE.FloatType); rt.needsUpdate = true;
+    this.vue = new Relief(); this.att = []; this.vif = false; this.re = new Float32Array(K2 * NG * 4); const rt = this.rt = U.sgR.value = new THREE.DataTexture(this.re, K2, NG, THREE.RGBAFormat, THREE.FloatType); rt.needsUpdate = true;
     // profondeur : la tache est comparée au décor comme si elle était 3 % plus près de l'œil, soit 0,05 u au-dessus du sol pour un joueur debout, quel que soit l'angle
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
@@ -78,22 +78,25 @@ float sgR(float v){return clamp(v*1.5-.35,0.,1.);}
     const t = this.t = new THREE.InstancedMesh(geo, m, NT); t.renderOrder = 1; t.receiveShadow = true; this.ip = this.ig = 0; this.file = []; C.set(0xffffff);
     for (const o of [this.g, t]) { o.frustumCulled = false; for (let i = 0; i < o.instanceMatrix.count; i++) { o.setMatrixAt(i, HID); o.setColorAt(i, C); } scene.add(o); }
   }
-  clear() { this.file.length = 0; this.d.forEach((q, i) => { q.on = false; this.g.setMatrixAt(i, HID); }); this.g.instanceMatrix.needsUpdate = true; for (let i = 0; i < NT; i++) this.t.setMatrixAt(i, HID); this.t.instanceMatrix.needsUpdate = true; }
+  clear() { this.file.length = this.att.length = 0; this.vif = false; this.d.forEach((q, i) => { q.on = false; this.g.setMatrixAt(i, HID); }); this.g.instanceMatrix.needsUpdate = true; for (let i = 0; i < NT; i++) this.t.setMatrixAt(i, HID); this.t.instanceMatrix.needsUpdate = true; }
   // n gouttes de taille s, lancées autour de la direction d
   gicle(p, d, n, s, v = 5, ouvert = .8, e = JAUNE) { for (let i = 0; i < n; i++) { const k = this.i, q = this.d[k]; this.i = (k + 1) % ND; const u = v3(rnd(-1, 1), rnd(-.4, 1.2), rnd(-1, 1)).multiplyScalar(ouvert).add(d).normalize().multiplyScalar(v * rnd(.35, 1.25)); Object.assign(q, { on: true, p: p.clone(), v: u, s: s * rnd(.45, 1.25) * (i % 5 ? 1 : 1.5), t: 0, e }); this.g.setColorAt(k, e.c); } this.g.instanceColor.needsUpdate = true; }
   // tache de la famille f, longue de l et large de w, orientée selon d. W : ne déborde pas du support
   pose(f, p, n, d, l, w, e, o = {}) {
-    const x = d.clone().addScaledVector(n, -d.dot(n)); if (x.lengthSq() < 1e-4) x.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).addScaledVector(n, -x.dot(n)); x.addScaledVector(n, -x.dot(n)).normalize(); const y = n.clone().cross(x), c = p.clone(), bord = f === 'jet' || f === 'gerbe' || f === 'coule'; if (bord) c.addScaledVector(x, l * .32);
+    n = n.clone(); const x = d.clone().addScaledVector(n, -d.dot(n)); if (x.lengthSq() < 1e-4) x.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).addScaledVector(n, -x.dot(n)); x.addScaledVector(n, -x.dot(n)).normalize(); const y = n.clone().cross(x), c = p.clone(), bord = f === 'jet' || f === 'gerbe' || f === 'coule'; if (bord) c.addScaledVector(x, l * .32);
     const gr = !o.gt, i = gr ? NP + this.ig : this.ip; if (gr) this.ig = (this.ig + 1) % NG; else this.ip = (this.ip + 1) % NP; const T = this.u.sgT.value, v = F[f];
     // la plus ancienne s'efface doucement avant d'être remplacée
     this.B.array[(gr ? NP + (this.ig + 5) % NG : (this.ip + 8) % NP) * 4] = Math.min(this.B.array[(gr ? NP + (this.ig + 5) % NG : (this.ip + 8) % NP) * 4], T);
-    this.A.setXYZW(i, v[0] + Math.floor(rnd(v[1] - .001)), rnd(), T, o.dur || .22); this.B.setXYZW(i, 1e9, bord ? 1 : 0, e.or, o.brule || 0); if (gr) this.epouse(i - NP, c, x, y, n, l, w, o.W);
-    const m = new THREE.Matrix4().makeBasis(x.multiplyScalar(l), y.multiplyScalar(w), n).setPosition(c.addScaledVector(n, .005 + rnd(.007))); this.t.setMatrixAt(i, m); this.t.setColorAt(i, C.copy(e.c).multiplyScalar(rnd(.88, 1.1))); this.sale = true; return true;
+    this.A.setXYZW(i, v[0] + Math.floor(rnd(v[1] - .001)), rnd(), T, o.dur || .22); this.B.setXYZW(i, 1e9, bord ? 1 : 0, e.or, o.brule || 0); const ep = .005 + rnd(.007), m = new THREE.Matrix4(), q = { i, T: Math.fround(T), f: () => {
+      const b = c.clone(), S = o.W ? this.vue.pres(o.W, c, gr ? Math.hypot(l, w) / 2 + clamp(Math.max(l, w) * .35, .25, .9) : .36) : [], k = o.W && this.vue.manque; let h = null; if (q.v && k) return true; q.v = true; if (gr) this.epouse(i - NP, c, x, y, n, l, w, o.W, S); else if (S.length) h = this.vue.haut(S, c, n);
+      this.t.setMatrixAt(i, m.makeBasis(x.clone().multiplyScalar(l), y.clone().multiplyScalar(w), n).setPosition(b.addScaledVector(n, ep + (h || 0)))); this.sale = true; return k; } };
+    // décor pas encore rangé à cet endroit : la tache est posée tout de suite, puis ajustée dès qu'il l'est
+    if (q.f()) this.att.push(q); this.t.setColorAt(i, C.copy(e.c).multiplyScalar(rnd(.88, 1.1))); return true;
   }
-  // la grande tache suit la surface : des rayons mesurent la hauteur du support sous sa grille
-  epouse(li, c, x, y, n, l, w, W) {
+  // la grande tache suit la surface : des rayons trouvent le support sous sa grille, puis js/relief.js donne la hauteur réellement visible à cet endroit
+  epouse(li, c, x, y, n, l, w, W, S) {
     const E = this.re, o0 = li * K2 * 4, g = Math.max(l, w) > 1.8 ? 1 : 2, H = clamp(Math.max(l, w) * .35, .25, .9), a = v3(), d = n.clone().negate(), h = new Float32Array(K2), ok = new Uint8Array(K2);
-    for (let j = 0; j < K; j += g) for (let i = 0; i < K; i += g) { a.copy(c).addScaledVector(x, (i / (K - 1) - .5) * l).addScaledVector(y, (.5 - j / (K - 1)) * w).addScaledVector(n, H); const q = W?.ray(a, d, H * 2), k = j * K + i; if (q && !q.back && q.surf !== 'eau' && q.n.dot(n) > .5) { ok[k] = 1; h[k] = H - q.d; } }
+    for (let j = 0; j < K; j += g) for (let i = 0; i < K; i += g) { a.copy(c).addScaledVector(x, (i / (K - 1) - .5) * l).addScaledVector(y, (.5 - j / (K - 1)) * w).addScaledVector(n, H); const q = W?.ray(a, d, H * 2), k = j * K + i; if (q && !q.back && q.surf !== 'eau' && q.n.dot(n) > .5) { ok[k] = 1; h[k] = H - q.d; const v = this.vue.haut(S, a.addScaledVector(n, h[k] - H), n); if (v !== null) h[k] += v; } }
     // points sans support : hauteur des voisins, pour ne pas tordre le bord
     for (let p = 0; p < K; p++) { let reste = false; for (let j = 0; j < K; j += g) for (let i = 0; i < K; i += g) { const k = j * K + i; if (ok[k]) continue; let t = 0, m = 0; for (const [u, v] of [[g, 0], [-g, 0], [0, g], [0, -g]]) if (i + u >= 0 && i + u < K && j + v >= 0 && j + v < K && ok[k + u + v * K] && ok[k + u + v * K] <= p + 1) { t += h[k + u + v * K]; m++; } if (m) { h[k] = t / m; ok[k] = p + 2; } else reste = true; } if (!reste) break; }
     if (g === 2) { for (let j = 0; j < K; j += 2) for (let i = 1; i < K; i += 2) { const k = j * K + i; h[k] = (h[k - 1] + h[k + 1]) / 2; ok[k] = Math.max(ok[k - 1], ok[k + 1]); } for (let j = 1; j < K; j += 2) for (let i = 0; i < K; i++) { const k = j * K + i; h[k] = (h[k - K] + h[k + K]) / 2; ok[k] = Math.max(ok[k - K], ok[k + K]); } }
@@ -122,9 +125,10 @@ float sgR(float v){return clamp(v*1.5-.35,0.,1.);}
   }
   // la bête ne bouge plus : une mare s'étale lentement sous elle
   mare(b, p, n, w) { p = p.clone(); n = n.clone(); const s = clamp(b.T.rad / .32, .85, 4.6) * rnd(.85, 1.15) + .2; this.pose('mare', p, n, b.d || v3(1, 0, 0), s, s * rnd(.75, 1), teinte(b), { W: w, dur: rnd(2.5, 4) }); }
-  tick(dt, W) {
+  tick(dt, W, o) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), u = v3(); let any = false; this.u.sgT.value += dt;
-    if (this.file.length) { let n = 2; this.file = this.file.filter(o => (o.t -= dt) > 0 || n-- <= 0 || (o.g(), false)); }
+    if (this.vif && o) this.vue.tick(W, o); if (this.att.length && !this.vue.u.length) { let n = 1; this.att = this.att.filter(q => n-- <= 0 || this.A.getZ(q.i) === q.T && q.f()); }
+    if (this.file.length) { let n = 1; this.file = this.file.filter(o => (o.t -= dt) > 0 || n-- <= 0 || (o.g(), false)); }
     this.d.forEach((o, i) => {
       if (!o.on) return; any = true; o.t += dt; o.v.y -= R.GRAVITY * .8 * dt; const l = o.v.length(), s = l * dt; u.copy(o.v).divideScalar(l || 1); const h = W.ray(o.p, u, s + .02);
       if (h || o.t > 3) { o.on = false; this.g.setMatrixAt(i, HID); if (h && h.surf !== 'eau' && o.s > .016) this.tombe(h, u, o.s * rnd(5, 9), o.e, W); return; }
