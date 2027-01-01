@@ -1,7 +1,7 @@
 // Mode infini : toutes les trois vagues, une des créatures, prise au hasard, est dorée. Quand elle tombe, chaque joueur garde une amélioration parmi trois tirées au sort. L'hôte décide, les autres affichent.
 import { _t, VIRG } from './lang.js';
 import * as THREE from 'three';
-import { WEAPONS, v3, rnd, pick, clamp, damp, lerp, UP, tlog } from './core.js'; import { RAYON } from './boutique.js'; import { touche } from './touches.js'; import { MOBILE } from './ombres.js'; import { Fighter } from './fighter.js'; import { TYPES } from './mission.js'; import { tex } from './world.js'; import { sfx } from './sfx.js';
+import { WEAPONS, v3, rnd, pick, clamp, damp, lerp, UP, tlog } from './core.js'; import { RAYON, reserve } from './boutique.js'; import { touche } from './touches.js'; import { MOBILE } from './ombres.js'; import { Fighter } from './fighter.js'; import { TYPES } from './mission.js'; import { tex } from './world.js'; import { sfx } from './sfx.js';
 const DESC = v3(0, -1, 0), $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const TOUS = 3;   // une créature dorée toutes les trois vagues
 export const DUREE = 5;   // la vie supplémentaire dure cinq vagues
@@ -18,6 +18,7 @@ export const AM = {
   d: [_t('+10 % de dégâts'), (f, m, n = 1) => _t`En tout : +${10 * ((f.bo.d || 0) + n)} % des dégâts de base`, '<path d="M17 40V20c0-7 3-12 7-15 4 3 7 8 7 15v20zM17 32h14M17 21h14"/>'],
   h: [_t('+10 % de vie'), (f, m, n = 1) => _t`${f.pv()} points de vie, puis ${f.pv(n)}`, '<path d="M24 40C10 30 6 23 6 17a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z"/>'],
   c: [_t('+10 % de munitions par chargeur'), (f, m, n = 1) => { const i = arme(f); return _t`${WEAPONS[i].n} : ${f.mag(i)} balle${f.mag(i) > 1 ? 's' : ''}, puis ${f.mag(i, n)}`; }, '<path d="M15 6h16l3 34H18zM17 14h14M17 22h15M18 30h15"/>'],
+  b: [_t('+50 % de balles en réserve'), (f, m, n = 1) => { const i = arme(f); return _t`${WEAPONS[i].n} : ${reserve(f, i)} balles en réserve au maximum, puis ${reserve(f, i, n)}`; }, '<path d="M6 20h36v20H6zM6 27h36M13 20v-7c0-3 1-5 3-7 2 2 3 4 3 7v7M21 20v-7c0-3 1-5 3-7 2 2 3 4 3 7v7M29 20v-7c0-3 1-5 3-7 2 2 3 4 3 7v7"/>'],
   l: [_t('+2 % de vol de vie'), (f, m, n = 1) => _t`${2 * ((f.bo.l || 0) + n)} % des dégâts que tu fais te rendent de la vie`, '<path d="M24 5c8 11 13 17 13 25a13 13 0 0 1-26 0c0-8 5-14 13-25z"/><path d="M24 23v14M17 30h14"/>'],
   s: [_t('+1 emplacement d\'arme'), f => _t`Tu portes ${2 + (f.bo.s || 0)} armes, puis ${3 + (f.bo.s || 0)}. À remplir à la boutique.`, '<path d="M6 12h36v24H6zM24 18v12M18 24h12"/>'],
   t: [_t('+10 % de cadence de tir'), (f, m, n = 1) => { const W = WEAPONS[arme(f)], c = f.bo.t || 0, q = x => Math.round(W.rpm * (1 + .1 * x)); return _t`${W.n} : ${q(c)} coups par minute, puis ${q(c + n)}`; }, '<path d="M8 40V22c0-5 2-9 5-12 3 3 5 7 5 12v18zM30 14h12M30 24h12M30 34h12M8 33h10"/>'],
@@ -27,11 +28,12 @@ export const AM = {
   j: [_t('Super saut'), f => _t`Des ressorts sous les pieds : ton deuxième saut monte ${haut(f, 1)} fois plus haut et te porte où tu vas`, '<path d="M14 6h20M14 42h20M15 10l18 5-18 6 18 6-18 6 18 5"/>'],
   w: ['Dash', f => _t`Appuie deux fois très vite sur ${touche('av')} pour foncer. Délai : ${n1(Fighter.DELAI[1])} s`, '<path d="M22 10l14 14-14 14M10 10l14 14-14 14"/><path d="M4 17h7M2 24h12M4 31h7" opacity=".45"/>']
 };
-const haut = (f, n) => 1 + 2 * n, MAXI = 4, NIV = new Set('jwrgx');   // niveau maximal du dash, en attente (w) comme en distance (x) ; ceux-là se prennent une fois, puis montent d'un niveau à la fois
+const haut = (f, n) => 1 + 2 * n, MAXI = 4, NIV = new Set('jwrgxb');   // niveau maximal du dash, en attente (w) comme en distance (x) ; ceux-là se prennent une fois, puis montent d'un niveau à la fois
 // améliorer ce qu'on a déjà, carte « a » + lettre : un pourcentage compte double, le saut et le dash montent d'un niveau, la vie en réserve dure plus longtemps
 const PLUS = {
   v: _t('Vitesse améliorée'), d: _t('Dégâts améliorés'), h: _t('Vie améliorée'), c: _t('Chargeur amélioré'), t: _t('Cadence améliorée'), l: _t('Vol de vie amélioré'),
   r: [_t('Rechargement encore 20 % plus court'), f => temps(f)],
+  b: [_t('Encore +50 % de balles en réserve'), f => AM.b[1](f)],
   g: [_t('Ange gardien amélioré'), f => { const [a, b] = ANGE(f.bo.g), [c, d] = ANGE(f.bo.g + 1); return _t`Attente : ${a} manches, puis ${c}\nVie rendue : ${b}, puis ${d}`; }],
   e: [_t('Vie supplémentaire prolongée'), f => _t`Gardée jusqu'à la vague ${Math.min(...f.vies) + 1}, puis ${Math.min(...f.vies) + 1 + DUREE}`],
   j: [_t('Super saut amélioré'), f => _t`${haut(f, f.bo.j)} fois plus haut qu'un saut normal, puis ${haut(f, f.bo.j + 1)} fois`],
@@ -111,7 +113,8 @@ export class Dorees {
   apply(m) {
     const g = this.g, my = g.my, now = performance.now();
     if (m.t === 'mq') { if (this.m.state === 'end') return; this.tg ||= now; for (const [id, c] of m.l || []) { const f = g.fighters.get(id); if (!f || !Array.isArray(c)) continue; this.qui.add(id); if (g.lob?.code) f.imu = now + (+m.s || DELAI) * 1000; if (f === my) this.ouvre(c.filter(carte), +m.s || DELAI); } return; }
-    if (carte(m.a)) this.qui.delete(m.id); const f = g.fighters.get(m.id); if (!f || !m.b || !Array.isArray(m.v)) return; const p0 = f.pv(), g0 = f.bo.g || 0; f.bo = {}; for (const k of [...Object.keys(AM), 'x']) if (Number.isInteger(m.b[k]) && m.b[k] > 0) f.bo[k] = Math.min(m.b[k], 999); f.vies = m.v.filter(Number.isInteger); if (f.alive) f.hp = Math.min(f.hp + Math.max(f.pv() - p0, 0), f.max);
+    if (carte(m.a)) this.qui.delete(m.id); const f = g.fighters.get(m.id); if (!f || !m.b || !Array.isArray(m.v)) return; const p0 = f.pv(), g0 = f.bo.g || 0, r0 = f.res && f.g3.filter(i => RAYON[i]).map(i => [i, reserve(f, i)]); f.bo = {}; for (const k of [...Object.keys(AM), 'x']) if (Number.isInteger(m.b[k]) && m.b[k] > 0) f.bo[k] = Math.min(m.b[k], 999); f.vies = m.v.filter(Number.isInteger); if (f.alive) f.hp = Math.min(f.hp + Math.max(f.pv() - p0, 0), f.max);
+    if (r0 && carte(m.a)) for (const [i, r] of r0) f.res[i] += Math.max(reserve(f, i) - r, 0); // la place gagnée arrive pleine
     if (f.bo.g) f.gct = ANGE(f.bo.g)[0]; if (Number.isFinite(m.gc)) f.gcd = m.gc; else if (g0 && f.bo.g > g0) f.gcd = Math.max((f.gcd || 0) - (f.bo.g - g0), 0);
     if (m.a === 'ange' && m.hp > 0) { f.hp = m.hp; const p = f.vis.clone().add(v3(0, .9, 0)); if (f === my) { sfx.play('b_heal', -6); sfx.play('doree', -14); g.ui.msg(_t('Ange gardien'), _t`Il te rend ${ANGE(f.bo.g)[1]} points de vie`, true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 2000); } else { g.fx.b.emit(40, p, v3(0, .8, 0), GERBE); sfx.at('b_heal', f.vis, -2, 6); } g.fx.ring(p, 2.4, 3, true, .5); }
     if (carte(m.a) && f.kind !== 'bot') f.imu = f.imc = now + SOUFFLE * 1000;
@@ -134,7 +137,7 @@ export class Dorees {
   // ce qu'on a déjà gagné
   liste() {
     const f = this.g.my, b = f.bo, L = []; const un = (k, t) => { const d = el('span'); d.append(svg(k), t); L.push(d); };
-    for (const k in COURT) if (b[k]) un(k, `${COURT[k]} ${k === 'l' ? '' : '+'}${(k === 'l' ? 2 : 10) * b[k]} %`); if (b.r) un('r', _t`Recharge -${Math.round(100 * (1 - Fighter.recharge(b.r)))} %`); if (b.s) un('s', _t`${2 + b.s} armes`); for (const v of f.vies) un('e', _t`1 vie, jusqu'à la vague ${v + 1}`); this.u.replaceChildren(...L); this.capacites();
+    for (const k in COURT) if (b[k]) un(k, `${COURT[k]} ${k === 'l' ? '' : '+'}${(k === 'l' ? 2 : 10) * b[k]} %`); if (b.r) un('r', _t`Recharge -${Math.round(100 * (1 - Fighter.recharge(b.r)))} %`); if (b.b) un('b', _t`Réserve +${50 * b.b} %`); if (b.s) un('s', _t`${2 + b.s} armes`); for (const v of f.vies) un('e', _t`1 vie, jusqu'à la vague ${v + 1}`); this.u.replaceChildren(...L); this.capacites();
   }
   // capacités à droite de la barre de vie : l'icône s'assombrit quand la capacité a servi, puis se redécouvre en tournant
   capacites() {
