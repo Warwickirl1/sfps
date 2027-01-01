@@ -51,7 +51,6 @@ export class Fighter {
   tick(dt) {
     this.protect = Math.max(this.protect - dt, 0); if (!this.alive) return;
     if (this.kind === 'remote') { this.slidefx(dt); this.cd = Math.max(this.cd - dt, 0); if (this.reload >= 0 && (this.reload += dt * this.rv) > this.W.rl) this.reload = -1; this.steps(dt); return; }
-    if (this.iuse && this.g.rd?.can(this)) { this.ix = this.iz = 0; this.ifire = false; this.sw = Math.max(this.sw, .12); }
     this.pp.copy(this.p); this.move(dt); this.weapon(dt); this.steps(dt); this.sendT -= dt;
     if (this.sendT <= 0) { this.sendT = Math.max(this.sendT + 1 / 50, 0); const f = (this.crouch > .5 ? 1 : 0) | (this.iads && this.reload < 0 ? 2 : 0) | (this.grounded ? 4 : 0) | (this.reload >= 0 ? 8 : 0) | (this.iwalk ? 16 : 0) | (this.slide > 0 ? 32 : 0) | (this.sprint > .5 ? 64 : 0) | (this.pp0 ? 128 : 0) | (this.glide ? 256 : 0) | (this.mant ? 512 : 0) | (this.iuse ? 1024 : 0) | (this.dash > 0 ? 2048 : 0), r = x => Math.round(x * 1000) / 1000; this.g.sendState(this.id, [Math.round(performance.now()), r(this.p.x), r(this.p.y), r(this.p.z), r(this.v.x), r(this.v.y), r(this.v.z), r(this.aimYaw()), r(this.aimPitch()), f, this.w]); }
     if (this.p.y < this.g.world.cfg.kill) this.g.fell(this);
@@ -162,7 +161,7 @@ export class Bot {
     if (this.t) this.seen += dt; else this.lost += dt; if (this.t?.alive && this.seen > P[this.l][0]) this.fight(dt); else this.travel(dt);
     f.isprint = false; if (this.sprintOk) { f.isprint = true; if (this.l > 0 && f.speed() > 8 && f.slcd <= 0 && Math.random() < dt * .7) this.sl = .7; } this.sprintOk = false; if ((this.sl = (this.sl || 0) - dt) > 0) f.icrouch = true; if (f.ammo < f.mag() * .3 && this.lost > 1.2 && f.reload < 0) f.ireload = true; this.stuck = Math.hypot(f.ix, f.iz) > .5 && f.speed() < .5 ? this.stuck + dt : 0; if (this.stuck > .4) { if (f.grounded || f.v.y < 1) f.jump = true; if (this.stuck > .9) { this.stuck = 0; this.path = []; } }
   }
-  // tâche prioritaire : réanimer un allié, poser ou désamorcer
+  // tâche prioritaire : réanimer un allié
   job(dt) {
     const j = this.g.job?.(this.f); if (!j) return false; const f = this.f, d = Math.hypot(j.p.x - f.p.x, j.p.z - f.p.z); if (this.t?.alive && this.seen > P[this.l][0] && d > 1.2 && !(this.g.mi && (this.t.T?.boss || this.t.p.distanceTo(f.p) > 5))) return false;
     if (d < 1.1 && Math.abs(j.p.y - f.p.y) < 1.2) { f.ix = f.iz = 0; f.isprint = f.jump = false; f.iuse = j.use; f.icrouch = !!j.use; if (this.t?.alive && !j.use) { this.fight(dt); f.ix = f.iz = 0; f.jump = false; } else f.ifire = false; return true; }
