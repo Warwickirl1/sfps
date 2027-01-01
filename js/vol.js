@@ -103,8 +103,8 @@ g.phase = 'end'; g.rj?.stop(); g.frozen = true; const [a1, b1] = this.R.titre = 
       if (my) { const pl = this.tous().filter(f => f.pt > my.pt).length + 1; moi.replaceChildren(el('b', '', my.pt), el('span', '', bi('points', 'points')), el('small', '', bi(pl === 1 ? '1er' : pl + 'e', `#${pl}`) + bi(' sur ', ' of ') + g.fighters.size)); }
     }
     // pseudo au-dessus des alliés, pour ne jamais confondre après un changement d'équipe
-    const vu = new Set(), on = my && g.phase === 'play' && this.st !== 'post' && !g.rj?.on && !g.scoped(); if (on) for (const f of this.tous()) {
-      if (f === my || !f.alive || f.team !== my.team) continue; const v = f.vis.clone().add(v3(0, f.eye + .55, 0)).project(g.cam); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) continue; vu.add(f.id); let e = this.noms.get(f.id); if (!e) { this.noms.set(f.id, e = el('span', '', f.name)); noms.append(e); } if (e.eq !== f.team) { e.eq = f.team; e.style.setProperty('--c', COLORS[f.team]); } e.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px) translate(-50%,-100%)`; }
+    const vu = new Set(), lu = g.scoped(), on = my && g.phase === 'play' && this.st !== 'post' && !g.rj?.on; if (on) for (const f of this.tous()) {
+      if (f === my || !f.alive || f.team !== my.team) continue; const v = f.vis.clone().add(v3(0, f.eye + .55, 0)).project(g.cam); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05 || lu && Math.hypot(v.x * innerWidth / innerHeight, v.y) > .74) continue; vu.add(f.id); let e = this.noms.get(f.id); if (!e) { this.noms.set(f.id, e = el('span', '', f.name)); noms.append(e); } if (e.eq !== f.team) { e.eq = f.team; e.style.setProperty('--c', COLORS[f.team]); } e.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px) translate(-50%,-100%)`; }
     for (const [i, e] of this.noms) if (!vu.has(i)) { e.remove(); this.noms.delete(i); }
   }
   // écran de fin : grade, puis classement de la partie
