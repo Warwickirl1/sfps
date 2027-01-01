@@ -182,7 +182,7 @@ export class Geant {
   // ---------- ma marche : à pas de géant, partout sur la planète ----------
   marche(q, dt) {
     const f = q.f, au = q.auto; const w = E.set(f.ix, 0, f.iz); if (au) w.copy(au.w); else { if (w.lengthSq() > 1) w.normalize(); w.applyAxisAngle(Y, f.yaw); } const el = au ? au.el : f.isprint, file = el && w.lengthSq() > .1 && (au || f.iz < -.3) && !f.ifire && !f.iads && !(f.reload >= 0 && !el); f.sprint = toward(f.sprint, file && q.sol ? 1 : file ? f.sprint : 0, dt * 5);
-    const V = lerp(COURSE, SPRINT, f.sprint) * (this.po?.allure() || 1) * lerp(1, f.W.mv * f.C.mv, .6) * lerp(1, .55, f.ads); w.multiplyScalar(V); const k = damp(q.sol ? 7 : 1.8, dt); q.v.x = lerp(q.v.x, w.x, k); q.v.z = lerp(q.v.z, w.z, k);
+    const V = lerp(COURSE, SPRINT, f.sprint) * (this.po?.allure() || 1) * lerp(1, f.mv * f.C.mv, .6) * lerp(1, .55, f.ads); w.multiplyScalar(V); const k = damp(q.sol ? 7 : 1.8, dt); q.v.x = lerp(q.v.x, w.x, k); q.v.z = lerp(q.v.z, w.z, k);
     if (f.jump) { if (q.sol) { q.vh = SAUT; q.sol = false; q.dj = true; f.view?.jump(); sfx.play('jump2', -15); this.nuage(q, 7); } else if (q.dj) { q.dj = false; q.vh = SAUT2; f.view?.jump(); sfx.play('jump2', -14); } } f.jump = false;
     // en l'air, garder la touche de saut ralentit la chute
     if (!q.sol) { q.vh -= PES * dt; if (f.ihold && q.vh < -2.2) q.vh = lerp(q.vh, -2.2, damp(9, dt)); q.h += q.vh * dt; if (q.h <= 0) { if (q.vh < -5) { sfx.play('geant_pas', -8, .08); f.view?.land(-q.vh * .5); this.nuage(q, 12); } q.h = q.vh = 0; q.sol = true; } }
