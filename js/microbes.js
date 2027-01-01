@@ -15,6 +15,7 @@ export const ESP = {
   mere: { n: _t('Souche mère'), hp: 8600, or: 500, v: 9, r: 6.2, l: 7.5, d: 30, cd: 2.4, boss: 1, sang: [.25, .9, 1.5] }
 };
 export const NOMS = Object.keys(ESP); const MAXI = { petit: 110, coque: 60, bacille: 44, spiro: 40, toxique: 26, nid: 9, mere: 1 };
+const FREIN = 3.4;   // freinage d'une bactérie projetée, par seconde
 // ---------- formes ----------
 const hasard = s => () => (s = s * 16807 % 2147483647) / 2147483647, bru = (x, y, z) => Math.sin(x * 2.1 + 1.3 * Math.sin(z * 1.7)) * Math.sin(y * 2.3 + z * 1.1) + .5 * Math.sin(x * 5.1 + z * 3.7) * Math.sin(y * 4.7 - x * 2.9);
 const teinte = (g, f) => { const p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = f(p.getX(i), p.getY(i), p.getZ(i)); c.set(q, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g; };
@@ -67,6 +68,12 @@ export class Microbes {
   jeton(t, b, c = 1) { if (b.va) return true; if ((t.jet ??= 0) < c) return false; t.jet -= c; b.va = 3.5; return true; }
   // un tir qui porte repousse la bactérie, la sonne un instant et peut couper l'attaque qu'elle prépare
   recule(b, de, a) { const m = { petit: .6, spiro: .8, coque: 1.5, bacille: 1.3, toxique: 1.2 }[b.ty] || 1; b.v.addScaledVector(D.subVectors(b.p, de).normalize(), Math.min(a * .3, 15) / m); b.et = Math.min(b.et + .1 + a * .004, .45); if ((b.sub += a) > b.max * .4) { b.sub = 0; if (b.st === 1) { b.st = 0; b.w = 0; b.va = 0; b.cd = Math.max(b.cd, 1); } } }
+  // onde de choc : tout ce que le joueur pourrait voir à moins de R est projeté à quelques mètres et sonné ; les colonies tiennent, la souche mère recule un peu
+  onde(c, R, hote) {
+    for (const b of this.L.values()) { if (!b.alive || b.Z.fixe) continue; const d = v3().subVectors(b.p, c), l = d.length() || 1; if (l - b.T.rad > R || !voit(c, b.p)) continue; d.divideScalar(l); b.fl = 1; this.J.on.choc(b.vis, d); if (!hote) continue;
+      if (b.Z.boss) { if (this.J.faits === 3) b.v.addScaledVector(d, 16); continue; }
+      b.v.copy(d).multiplyScalar(FREIN * lerp(15, 8, clamp(l / R, 0, 1))); b.rp = rnd(.9, 1.2); b.ax = v3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); b.st = b.w = b.va = b.sub = b.et = b.ap = 0; b.cd = Math.max(b.cd, rnd(1.4, 2.4)); }
+  }
   // tir : boule ou gélule
   touche(b, o, d, max) { const Z = b.Z, r = b.ty === 'nid' ? Z.r * .95 : b.ty === 'mere' ? Z.r * 1.05 : Z.r * 1.1 + .22; let best = 1e9; const n = Z.l ? Math.max(3, Math.round(Z.l * 2 / (Z.r * .7))) : 1; for (let i = 0; i < n; i++) { const k = n > 1 ? (i / (n - 1) * 2 - 1) * Z.l : 0, x = b.vis.x + b.d.x * k - o.x, y = b.vis.y + b.d.y * k - o.y, z = b.vis.z + b.d.z * k - o.z, t = x * d.x + y * d.y + z * d.z; if (t < 0) continue; const e = x * x + y * y + z * z - t * t; if (e < r * r) best = Math.min(best, t - Math.sqrt(r * r - e)); } return best < max ? { d: Math.max(best, 0), part: 'torso' } : null; }
   // ---------- décisions de l'hôte ----------
@@ -74,6 +81,7 @@ export class Microbes {
     const J = this.J, G = J.niv; for (const f of V) { f.jet = Math.min((f.jet ?? 0) + dt * G.att * lerp(.4, 1, clamp(J.t / 25, 0, 1)), 4); (f.reg ||= fwd(f.f.yaw, f.f.pitch)).copy(fwd(f.f.yaw, f.f.pitch)); } for (const b of this.L.values()) {
       if (!b.alive) continue; const Z = b.Z; b.t += dt; b.cd -= dt; b.nee += dt; if ((b.think = (b.think || 0) - dt) <= 0) { b.think = Z.boss ? .2 : rnd(.25, .5); b.vo = !!b.tg && voit(b.p, b.tg.c); if (b.va) { b.va -= .37; if (b.va <= 0) b.va = 0; } let t = b.foy >= 0 && b.eveil && !Z.boss && b.tg && V.includes(b.tg) ? b.tg : null, m = t ? 0 : b.eveil ? 1e4 : Z.boss ? 200 : 62; for (const f of V) { const d = f.p.distanceTo(b.p); if (d < m && (Z.boss || d < 14 || voit(b.p, f.c))) { m = d; t = f; } } if (t) { b.tg = t; b.vu = 0; } else if ((b.vu = (b.vu || 0) + .25) > 3) b.tg = null; if (b.tg && (b.tg.mort || !V.includes(b.tg))) b.tg = null; }
       if (Z.fixe) { this.nid(b, dt, V); continue; } if (Z.boss) { this.mere(b, dt, V); this.bouge(b, dt); continue; }
+      if (b.rp > 0) { b.rp -= dt; b.v.multiplyScalar(Math.exp(-FREIN * dt)); b.p.addScaledVector(b.v, dt); garde(b.p, b.Z.r + .4, b.v); b.d.applyAxisAngle(b.ax, b.v.length() * .3 * dt); continue; }
       const t = b.tg, w = E.set(0, 0, 0); let ac = 2.6; if (!t) { if ((b.bt -= dt) <= 0) { b.bt = rnd(2, 5); b.but.copy(b.home).add(v3(rnd(-14, 14), rnd(-10, 10), rnd(-14, 14))); } w.subVectors(b.but, b.p); const l = w.length(); w.multiplyScalar(l > 2 ? Z.v * .35 / l : 0); b.st = 0; b.w = 0; }
       else {
         D.subVectors(t.c, b.p); const l = D.length() || 1; D.divideScalar(l); const lat = v3(-D.z, .25 * Math.sin(b.ph * 20 + b.t), D.x), F = t.reg, face = -D.dot(F), libre = b.va || b.cd < 0 && l < 27 && face > -.3 && this.jeton(t, b, face > .45 ? 1 : 2.5); b.ap += dt; b.et = Math.max(b.et - dt, 0);

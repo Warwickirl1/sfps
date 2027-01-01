@@ -5,7 +5,7 @@ import { store, TEST } from './core.js';
 export const ACTIONS = [
   ['av', _t('Avancer'), 'KeyW', 'ArrowUp'], ['re', _t('Reculer'), 'KeyS', 'ArrowDown'], ['ga', _t('Aller à gauche'), 'KeyA', 'ArrowLeft'], ['dr', _t('Aller à droite'), 'KeyD', 'ArrowRight'],
   ['saut', _t('Sauter'), 'Space'], ['course', _t('Courir'), 'ShiftLeft', 'ShiftRight'], ['acc', _t('S\'accroupir, glisser'), 'KeyC', 'ControlLeft'], ['all', _t('S\'allonger, plonger'), 'KeyX'],
-  ['tir', _t('Tirer'), 'm0'], ['vise', _t('Viser'), 'm2'], ['rech', _t('Recharger'), 'KeyR'], ['a1', _t('Arme 1'), 'Digit1'], ['a2', _t('Arme 2'), 'Digit2'], ['prec', _t('Arme précédente'), 'KeyQ'], ['use', _t('Ouvrir un boîtier, appeler un globule blanc'), 'KeyE'], ['lampe', _t('Lampe torche (mission d\'horreur)'), 'KeyF'], ['shop', _t('Boutique'), 'KeyB'], ['a3', _t('Troisième arme (mode histoire)'), 'Digit3'], ['tab', _t('Tableau des scores (maintenir)'), 'Tab'], ['spec', _t('Spectateur : changer de vue'), 'KeyV']
+  ['tir', _t('Tirer'), 'm0'], ['vise', _t('Viser'), 'm2'], ['rech', _t('Recharger'), 'KeyR'], ['a1', _t('Arme 1'), 'Digit1'], ['a2', _t('Arme 2'), 'Digit2'], ['prec', _t('Arme précédente'), 'KeyQ'], ['use', _t('Ouvrir un boîtier, appeler un globule blanc'), 'KeyE'], ['lampe', _t('Lampe torche, onde de choc (dans le sang)'), 'KeyF'], ['shop', _t('Boutique'), 'KeyB'], ['a3', _t('Troisième arme (mode histoire)'), 'Digit3'], ['tab', _t('Tableau des scores (maintenir)'), 'Tab'], ['spec', _t('Spectateur : changer de vue'), 'KeyV']
 ];
 const def = () => Object.fromEntries(ACTIONS.map(a => [a[0], a[2]])), saved = TEST ? {} : store.get('touches', {}), seen = store.get('touchesNoms', {});
 let map = def(); for (const k in map) if (typeof saved?.[k] === 'string') map[k] = saved[k];
