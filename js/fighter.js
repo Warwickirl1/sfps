@@ -1,5 +1,5 @@
 // Un combattant (joueur local, bot ou joueur distant) et l'intelligence des bots.
-import { R, WEAPONS, v3, lerp, clamp, smooth, toward, wrap, rnd, damp, rad, fwd, pick, UP } from './core.js';
+import { R, WEAPONS, ALLURE, v3, lerp, clamp, smooth, toward, wrap, rnd, damp, rad, fwd, pick, UP } from './core.js';
 import { TEST } from './core.js'; import { CLASSES } from './classes.js';
 import { Soldier } from './actors.js'; import { okKit } from './skins.js'; import { sfx } from './sfx.js';
 const w0 = f => f.g.world?.eau && f.vis.y < -.3;   // dans l'eau : js/eau.js fait les bruits
@@ -25,6 +25,8 @@ export class Fighter {
   get max() { return this.pv(); }
   nextMax() { return this.pv(0, (this.next || this.kit).c); }
   get W() { return WEAPONS[this.w]; }
+  // vitesse selon l'arme en main et le poids de l'autre (la moyenne des autres s'il y en a plusieurs) ; en Gun Game il n'y a qu'une arme
+  get mv() { let s = 0, n = 0; if (this.g.only?.(this) === undefined) for (const i of this.kit.g) if (i !== this.w && WEAPONS[i]) { s += WEAPONS[i].pds; n++; } return this.W.mv * (ALLURE - (n ? s / n / 100 : 0)); }
   get ammo() { return this.am?.[this.w] ?? 0; }
   set ammo(v) { this.am[this.w] = v; }
   // changement d'arme : la recharge en cours est perdue
@@ -70,7 +72,7 @@ export class Fighter {
     if (nage) this.slide = 0; if (this.slide > 0) { this.slide -= dt; if (!this.icrouch && this.slide < .75 || this.speed() < 4.2 || fr) this.slide = 0; }
     let wc = this.icrouch || this.slide > 0 || this.prone > .35; if (!wc && this.crouch > .01 && w.push(p.clone(), HS, R.STEP + .1) > .03) wc = true;
     this.crouch = toward(this.crouch, wc ? 1 : 0, dt * (this.slide > 0 ? 10 : 6.5)); this.eye = lerp(R.EYE, this.el = lerp(this.el || R.EYE_C, this.slide > 0 ? R.EYE_S : R.EYE_C, damp(12, dt)), smooth(0, 1, this.crouch)); this.eye = lerp(this.eye, R.EYE_P, pr) * S; const H = lerp(lerp(HS, Math.min(1.28, 1.35 * S), this.crouch), R.H_P, pr);
-    let mx = (this.iwalk ? R.WALK : spr ? R.SPRINT : R.RUN) * this.W.mv * C.mv * (1 + .1 * (this.bo.v || 0)); if (nage) mx *= .68; mx *= lerp(1, R.ADS_K, this.ads); if (this.slowT > 0) { this.slowT -= dt; mx *= .45; } mx = lerp(mx, Math.min(mx, R.CROUCH), this.crouch); mx = lerp(mx, Math.min(mx, R.PRONE), pr);
+    let mx = (this.iwalk ? R.WALK : spr ? R.SPRINT : R.RUN) * this.mv * C.mv * (1 + .1 * (this.bo.v || 0)); if (nage) mx *= .68; mx *= lerp(1, R.ADS_K, this.ads); if (this.slowT > 0) { this.slowT -= dt; mx *= .45; } mx = lerp(mx, Math.min(mx, R.CROUCH), this.crouch); mx = lerp(mx, Math.min(mx, R.PRONE), pr);
     const wi = v3(this.ix, 0, this.iz); if (fr) wi.set(0, 0, 0); if (wi.lengthSq() > 1) wi.normalize(); wi.applyAxisAngle(UP, this.yaw);
     if (this.grounded) {
       const s = Math.hypot(v.x, v.z); if (s > 0) { const k = Math.max(s - Math.max(s, R.STOP) * (this.slide > 0 ? .75 : this.pp0 && s > 2.4 ? 2.6 : R.FRICTION) * dt, 0) / s; v.x *= k; v.z *= k; } if (this.slide > 0) this.accel(wi, 2.5, 5, 2.5, dt); else this.accel(wi, mx, R.ACCEL, Math.max(mx, 2.7), dt); v.y = 0; this.dj = true; this.sj = 0;

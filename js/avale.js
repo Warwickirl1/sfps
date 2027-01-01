@@ -160,7 +160,7 @@ export class Avale {
   nage(q, dt) {
     const f = q.f, au = q.auto; let ix = f.ix, iz = f.iz, iy = (f.ihold ? 1 : 0) - (f.icrouch ? 1 : 0), el = f.isprint; const dir = E.set(0, 0, 0); if (au) { dir.copy(au.d); el = au.el; } else { D.copy(fwd(f.yaw, f.pitch)); dir.addScaledVector(D, -iz).addScaledVector(D.set(Math.cos(f.yaw), 0, -Math.sin(f.yaw)), ix); dir.y += iy; } if (dir.lengthSq() > 1) dir.normalize(); f.jump = false;
     const tir = f.ifire || f.iads || f.reload >= 0 && !el, av = au ? dir.lengthSq() > .2 : iz < -.3 || iy > 0; const file = el && av && !f.ifire && !f.iads; f.sprint = toward(f.sprint, file ? 1 : 0, dt * 6); if (file && !q.file) { sfx.play('sang_nage', -13, .1); this.fx.b.emit(8, q.c, D.copy(dir).negate(), BULLE); } q.file = file;
-    const v = lerp(NAGE, FILE, f.sprint) * lerp(1, f.W.mv * f.C.mv, .6) * lerp(1, .62, f.ads); dir.multiplyScalar(v).addScaledVector(V.courant(q.c, D), dir.lengthSq() > .1 ? .28 : .5);
+    const v = lerp(NAGE, FILE, f.sprint) * lerp(1, f.mv * f.C.mv, .6) * lerp(1, .62, f.ads); dir.multiplyScalar(v).addScaledVector(V.courant(q.c, D), dir.lengthSq() > .1 ? .28 : .5);
     // l'aiguille aspire ce qui s'en approche
     if (this.pique > .9) { D.subVectors(EN, q.c); const l = D.length(); if (l < 30 && l > .1) dir.addScaledVector(D, 15 * (1 - l / 30) / l); }
     q.v.lerp(dir, damp(dir.lengthSq() > q.v.lengthSq() ? 4.4 : 3.1, dt)); q.c.addScaledVector(q.v, dt); if (V.garde(q.c, 1.25, q.v)) q.tm = this.t;
