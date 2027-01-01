@@ -27,7 +27,7 @@ export class Vitrine {
     for (const k of R3.intersectObjects(W.surfs(), false)) if (k.point.y > y && k.point.y < y + .35) y = k.point.y; return y;
   }
   // qui est là : moi tout seul à l'accueil, tout le monde au salon
-  gens(page) { const g = this.g, L = g.lob; if (page === 'lobby' && L) { const i = L.pl.findIndex(p => p.id === g.me), a = [...L.pl], m = i > 0 ? a.splice(i, 1) : []; return [...m, ...a].slice(0, 8).map(p => ({ s: g.enVol ? p.tm | 0 : Math.max(p.s | 0, 0), k: p.id === g.me ? myKit() : p.k || myKit(), id: p.id })); } return [{ s: 0, k: myKit(), id: 0 }]; }
+  gens(page) { const g = this.g, L = g.lob; if (page === 'lobby' && L) { const i = L.pl.findIndex(p => p.id === g.me), a = [...L.pl], m = i > 0 ? a.splice(i, 1) : []; return [...m, ...a].slice(0, 8).map(p => ({ s: Math.max(p.s | 0, 0) % 8, k: p.id === g.me ? myKit() : p.k || myKit(), id: p.id })); } return [{ s: 0, k: myKit(), id: 0 }]; }
   vide() { for (const o of this.F) o.m.remove(); this.F = []; this.sig = null; }
   tick(dt, page) {
     const g = this.g, W = g.world, C = this.coin(W), G = this.gens(page), sig = W.name + JSON.stringify(G); this.t += dt;

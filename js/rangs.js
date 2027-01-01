@@ -19,8 +19,8 @@ export function rang(p, S = seuils) {
 export const nomRang = r => bi(r.fr, r.en) + (r.n ? ' ' + r.n : '');
 export const points = () => Math.max(store.get('rang', { p: 0 }).p | 0, 0);
 export function ajoute(d) { const s = store.get('rang', { p: 0, n: 0, v: 0 }), a = points(), b = Math.max(a + clamp(d | 0, -30, 30), 0); store.set('rang', { p: b, n: (s.n | 0) + 1, v: (s.v | 0) + (d > 0) }); return [a, b]; }
-// gain ou perte : de 30 à 10 quand on gagne, de -10 à -30 quand on perd, selon la place (0 = premier) parmi n joueurs
-export const gain = (gagne, place, n) => Math.round((gagne ? 30 : -10) - 20 * (n > 1 ? place / (n - 1) : 0));
+// élo de fin de partie selon la place (0 = premier) parmi n joueurs : +30, +24, +18, +12, +6, puis -6, -12, -18, -24, -30
+export const gain = (place, n) => { const r = n > 1 ? Math.round(place * 9 / (n - 1)) : 0; return 30 - 6 * (r < 5 ? r : r + 1); };
 // écussons dessinés au trait
 const D = {
   geant: '<circle cx="24" cy="13" r="4"/><path d="M24 17v10M15 20l9-1 9 1M24 27l-5 9M24 27l5 9"/><path d="M12 39q12-7 24 0"/>',
