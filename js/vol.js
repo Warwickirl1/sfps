@@ -22,10 +22,20 @@ export class Vol {
   arrive(f, tm) { f.team = f.dep = tm; f.pt = PTS.depart; f.vk = 0; f.part = this.st === 'live'; f.r0 = Math.max(this.n, 1); }
   remove() { $('vj').hidden = true; $('vj').replaceChildren(); $('score').hidden = $('clock').hidden = false; }
   // ---------- places d'apparition ----------
-  // début de manche : chaque équipe à un bout de la carte, côtés échangés à chaque manche
+  // une vingtaine de zones de départ bien réparties, loin du centre, avec cinq places espacées chacune ; et pour chacune celles d'en face
+  zones() {
+    if (this.Z) return this.Z; const W = this.g.world, P = this.sol(), X = P.map(p => p.x), Y = P.map(p => p.z), m = L => [L.reduce((a, b) => Math.min(a, b)), L.reduce((a, b) => Math.max(a, b))], [x0, x1] = m(X), [z0, z1] = m(Y), N = p => [(p.x - (x0 + x1) / 2) * 2 / (x1 - x0), (p.z - (z0 + z1) / 2) * 2 / (z1 - z0)];
+    const C = P.filter((_, i) => i % 5 === 0).map(p => ({ p, n: N(p), d: 1e9 })).filter(c => Math.hypot(...c.n) > .55), Z = [];
+    const ajoute = c => { const U = []; for (const q of P.filter(q => q.distanceTo(c.p) < 9 && Math.abs(q.y - c.p.y) < 1.5).sort((a, b) => a.distanceToSquared(c.p) - b.distanceToSquared(c.p))) if (U.every(u => u.distanceTo(q) > 2)) { U.push(q); if (U.length > 11) break; } if (U.length < 5) { c.d = -1; return; } c.U = U; Z.push(c); for (const o of C) o.d = Math.min(o.d, o.p.distanceTo(c.p)); };
+    C.sort((a, b) => Math.hypot(...b.n) - Math.hypot(...a.n)); while (Z.length < 20) { let b = null; for (const c of C) if (c.d > 3 && (!b || c.d > b.d)) b = c; if (!b) break; ajoute(b); }
+    const face = (a, b) => -(a.n[0] * b.n[0] + a.n[1] * b.n[1]) / (Math.hypot(...a.n) * Math.hypot(...b.n)), h = p => v3(p.x, p.y + 1.6, p.z), vus = (a, b) => [0, 1, 2].filter(i => W.see(h(a.U[i]), h(b.U[i]))).length;
+    // en face : de l'autre côté du centre, à 40 degrés près ; de préférence sans se voir dès le départ
+    for (const a of Z) { const L = Z.filter(b => face(a, b) > .77), c = L.filter(b => !vus(a, b)); a.F = c.length ? c : L.length ? L : [Z.filter(b => b !== a).sort((b, c) => face(a, c) - face(a, b))[0]]; } return this.Z = Z;
+  }
+  // début de manche : deux zones opposées tirées au hasard, jamais deux fois de suite la même
   depart() {
-    const W = this.g.world, S = W.spawns.slice(0, 4), a = S[0], b = S.slice(1).sort((x, y) => y[0].distanceTo(a[0]) - x[0].distanceTo(a[0]))[0], P = this.sol(), M = new Map();
-    for (const t of [0, 1]) { const h = (t + this.n) % 2 ? b : a, N = P.filter(p => p.distanceTo(h[0]) < 9 && Math.abs(p.y - h[0].y) < 1.5), U = []; for (const f of this.tous().filter(f => f.dep === t)) { let p = h[0]; for (let i = 0; i < 60 && N.length; i++) { const q = pick(N); if (U.every(u => u.distanceTo(q) > 1.9)) { p = q; break; } } U.push(p); M.set(f.id, [p, h[1]]); } } return M;
+    const Z = this.zones(), a = pick(Z.filter(z => !this.der?.includes(z))), b = pick(a.F), M = new Map(); this.der = [a, b];
+    for (const [t, z, o] of [[0, a, b], [1, b, a]]) { const U = melange([...z.U]), y = Math.atan2(z.p.x - o.p.x, z.p.z - o.p.z); this.tous().filter(f => f.dep === t).forEach((f, i) => M.set(f.id, [U[i % U.length], y])); } return M;
   }
   sol() { const W = this.g.world; return this.P ||= W.goodL.map(i => W.pos(i)).filter(p => p.y < 6 && !(W.eau && p.y < 0) && W.inside(p.x, p.z, 1.5)); }
   // retour en jeu : loin et hors de vue des adversaires, pas trop loin des nouveaux alliés
@@ -109,7 +119,7 @@ g.phase = 'end'; g.rj?.stop(); g.frozen = true; const [a1, b1] = this.R.titre = 
   }
   // écran de fin : grade, puis classement de la partie
   bilan() {
-    const R_ = this.R, d = el('div', 'volfin'), o = el('ol'); if (!R_) return d; d.append(el('h2', '', R_.titre[0]), el('p', '', R_.titre[1]), R_.compte ? carte(R_.a, R_.de) : carte(R_.a)); if (!R_.compte) d.append(el('p', '', R_.seul ? bi('Entraînement : ton grade bouge seulement si un autre vrai joueur est là jusqu\'au bout.', 'Practice: your rank only changes if another real player stays until the end.') : R_.tard ? bi('Tu es arrivé après la moitié de la partie : ton grade ne bouge pas.', 'You joined after the halfway point: your rank does not change.') : ''));
-    for (const [f, p] of R_.L) { const l = el('li', f === this.g.my ? 'moi' : ''); l.append(el('span', '', f.name), el('b', '', p)); o.append(l); } d.append(o); return d;
+    const R_ = this.R, d = el('div', 'volfin'); if (!R_) return d; d.append(el('h2', '', R_.titre[0]), el('p', '', R_.titre[1]), R_.compte ? carte(R_.a, R_.de) : carte(R_.a)); if (!R_.compte) d.append(el('p', '', R_.seul ? bi('Entraînement : ton grade bouge seulement si un autre vrai joueur est là jusqu\'au bout.', 'Practice: your rank only changes if another real player stays until the end.') : R_.tard ? bi('Tu es arrivé après la moitié de la partie : ton grade ne bouge pas.', 'You joined after the halfway point: your rank does not change.') : ''));
+    const T = this.g.tab; if (T) d.append(T.table(T.colonnes(true), R_.L.map(([f, p]) => T.ligne(f, p)))); return d;
   }
 }
