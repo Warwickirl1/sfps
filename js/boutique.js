@@ -83,20 +83,6 @@ export class Boutique {
   extra(f, carte) { return [carte('mun', 0, _t('Munitions'), _t('Remplit toutes tes armes'), this.plein(f), this.manque(f) < .02 ? _t('Plein') : ''), carte('soin', 0, _t('Soin'), _t('Toute ta vie'), SOIN, !f.alive || f.hp >= f.max ? _t('Pas besoin') : ''), carte('deg', 0, _t('Balles renforcées'), _t`Dégâts +15 %, niveau ${f.deg} sur ${DEG.length}`, DEG[f.deg] ?? 0, f.deg >= DEG.length ? _t('Au maximum') : '')]; }
   remove() { if (this.ouvert) { this.ouvert = false; this.g.ui.screen(null); } for (const id of [...this.b.keys()]) this.ote(id); this.hal.dispose(); this.or.remove(); }
 }
-// Recherche et destruction : on achète au début de chaque manche. Une arme gardée jusqu'au bout reste au joueur, une arme perdue est perdue.
-export const SOLDE = { depart: 500, tue: 150, pose: 150, gagne: 600, perd: 400, max: 5000 };
-export class Armurerie extends Boutique {
-  constructor(m) { super(m, $('rd')); }
-  kit(f, base) { if (!f.g3) { f.g3 = [...DEPART]; f.or = SOLDE.depart; f.deg = 0; } return this.porte(f, base); }
-  secours() {}
-  tarif(i) { return RAYON[i][2]; }
-  paye(f, n) { return f.or = Math.min((f.or || 0) + n, SOLDE.max); }
-  verse(L) { const l = []; for (const [f, n] of L) if (f.g3) l.push([f.id, this.paye(f, n)]); if (l.length) this.m.send({ t: 'mo', l }); }
-  permis() { return this.m.st === 'freeze'; }
-  prix(f, a) { return RAYON[a] ? super.prix(f, a) : Infinity; }
-  manque() { return 0; }
-  extra() { return []; }
-}
 // Mission « Dans le sang » : ouverte à tout moment, munitions sans limite, bouteille d'oxygène à agrandir.
 export const BOUTEILLE = [350, 800];
 export class Officine extends Boutique {
