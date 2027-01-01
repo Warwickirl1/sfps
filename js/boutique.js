@@ -10,6 +10,8 @@ export const RAYON = {
   4: [90, 15, 0, _t('L\'arme de départ')], 5: [42, 7, 250, _t('Six coups qui comptent')], 1: [216, 32, 350, _t('Très rapide, de près')], 9: [28, 5, 300, _t('Énorme à bout portant')], 2: [36, 6, 400, _t('La valeur sûre de près')], 0: [180, 26, 700, _t('Bon partout')], 10: [48, 7, 700, _t('Précis et puissant')],
   11: [22, 4, 750, _t('Un carreau suffit')], 8: [162, 24, 850, _t('Trois balles d\'un coup')], 3: [25, 4, 900, _t('Pour toucher de loin')], 6: [300, 50, 1300, _t('Longue rafale')], 12: [600, 95, 1800, _t('Arrose tout devant toi')], 13: [18, 3, 2000, _t('Fait tout sauter')]
 };
+// réserve maximale d'un joueur : +50 % par niveau de l'amélioration « b » du mode infini (js/doree.js)
+export const reserve = (f, i, n = 0) => Math.ceil(RAYON[i][0] * (1 + .5 * ((f.bo?.b || 0) + n)));
 const SOIN = 100, DEG = [500, 800, 1200, 1700, 2300], VIE = 45, PORTEE = 1.7;
 export const prime = T => T.boss ? 200 + Math.round(T.hp * .04 / 10) * 10 : Math.max(10, Math.round((8 + T.hp * .13) / 5) * 5);
 let geo = null, vig = null; const boite = () => geo ||= fuse([bx(.46, .26, .30, 0, .13, 0, '#5d6a34', .02), bx(.48, .05, .32, 0, .255, 0, '#4a5529', .012), bx(.475, .075, .315, 0, .13, 0, '#ffc21a', .008), ...[-.14, -.07, 0, .07, .14].flatMap(x => [cy(.026, .026, .15, x, .33, 0, '#d9a23a', 'y', 12), cy(.008, .024, .06, x, .435, 0, '#b86a35', 'y', 12)])]);
@@ -48,7 +50,7 @@ export class Boutique {
   blesse(b, hp) { if (!b.T.boss) return; const k = Math.floor(hp / b.max * 9); if (k < (b.mu ?? 8)) { b.mu = k; this.lache(b, 2.2 + b.T.rad); } }
   lache(b, r) { const W = this.g.world, a = rnd(6.28), p = b.p.clone().add(v3(Math.cos(a) * r, 1, Math.sin(a) * r)); let h = W.ray(p, v3(0, -1, 0), 16); if (!h || h.n.y < .5 || !W.inside(h.p.x, h.p.z, .5)) { const c = W.cell(b.p, true); h = { p: c < 0 ? this.m.place()[0] : W.pos(c) }; } this.m.send({ t: 'mu', id: this.nid++, p: [h.p.x, h.p.y, h.p.z].map(x => Math.round(x * 100) / 100) }); }
   hostTick() { for (const [id, q] of this.b) { if (q.t > VIE) { this.m.send({ t: 'mg', id, by: -1 }); continue; } if (q.t < .35) continue; for (const f of this.m.players()) if (Math.hypot(f.p.x - q.p.x, f.p.z - q.p.z) < PORTEE && Math.abs(f.p.y - q.p.y) < 1.9 && (f.id < 100 || this.manque(f) > .15)) { this.m.send({ t: 'mg', id, by: f.id }); break; } } }
-  manque(f) { return Math.max(0, ...f.g3.filter(i => RAYON[i]).map(i => 1 - f.res[i] / RAYON[i][0])); }
+  manque(f) { return Math.max(0, ...f.g3.filter(i => RAYON[i]).map(i => 1 - f.res[i] / reserve(f, i))); }
   // les bots dépensent leur argent et vont chercher des munitions
   bots() { for (const f of this.m.players()) { if (f.id < 100 && !this.g.bots.has(f.id)) continue; const w = i => RAYON[i]?.[2] || 0, k = Object.keys(RAYON).map(Number).filter(i => i !== 13 && i !== 3 && !f.g3.includes(i) && w(i) <= f.or).sort((a, b) => w(b) - w(a))[0]; if (k !== undefined && f.g3.length <= this.places(f)) this.achat(f, k); else if (k !== undefined && w(k) > Math.min(...f.g3.filter(i => i !== 7).map(w)) + 150) { f.w = f.g3.filter(i => i !== 7).sort((a, b) => w(a) - w(b))[0]; this.achat(f, k); } if (this.manque(f) > .4) this.achat(f, 'mun'); } }
   job(f) { if (this.manque(f) < .7) return null; let b = null, d = 22; for (const q of this.b.values()) { const l = q.p.distanceTo(f.p); if (l < d) { d = l; b = q; } } return b ? { p: b.p } : null; }
@@ -59,11 +61,11 @@ export class Boutique {
     if (m.t === 'mo') { for (const [i, o] of m.l || []) { const x = g.fighters.get(i); if (x) x.or = o; } this.gain(+m.n || 0); }
     else if (m.t === 'mb') {
       if (!f || !Array.isArray(m.g) || !m.g.every(i => WEAPONS[i])) return; f.g3 = m.g; f.or = +m.or || 0; f.deg = +m.d || 0; f.kit = this.kit(f, f.kit); f.view?.rig.setKit(f.kit); f.model?.rig.setKit(f.kit); if (f === g.my && f.model) f.model.ghost(true);
-      const a = m.a; if (RAYON[a]) { f.am[a] = f.mag(a); if (f.res) f.res[a] = RAYON[a][0]; if (f.w === a || !f.g3.includes(f.lw)) f.lw = 7; if (f.kind !== 'remote') { if (f.w === a) f.w = -1; f.arm(a); } } else if (a === 'mun') for (const i of f.g3) if (RAYON[i]) { f.res[i] = RAYON[i][0]; f.am[i] = f.mag(i); }
+      const a = m.a; if (RAYON[a]) { f.am[a] = f.mag(a); if (f.res) f.res[a] = reserve(f, a); if (f.w === a || !f.g3.includes(f.lw)) f.lw = 7; if (f.kind !== 'remote') { if (f.w === a) f.w = -1; f.arm(a); } } else if (a === 'mun') for (const i of f.g3) if (RAYON[i]) { f.res[i] = reserve(f, i); f.am[i] = f.mag(i); }
       if (f === g.my) { if (a !== undefined) sfx.play(RAYON[a] ? 'rack' : 'mag_in', -6); g.armed(); this.dessine(); }
     }
     else if (m.t === 'mu') { const p = Array.isArray(m.p) && m.p.length === 3 && m.p.every(Number.isFinite) ? v3(...m.p) : null; if (!p || this.b.has(m.id)) return; const o = new THREE.Mesh(boite(), PLAST), s = new THREE.Sprite(this.hal); o.castShadow = o.receiveShadow = true; s.scale.setScalar(1.7); s.position.y = .25; o.add(s); mobile(o); o.position.copy(p); g.scene.add(o); this.b.set(m.id, { p, o, t: 0 }); if (this.b.size > 40) this.ote(this.b.keys().next().value); }
-    else if (m.t === 'mg') { const q = this.b.get(m.id), x = g.fighters.get(m.by); if (!q) return; this.ote(m.id); if (!x) return; if (x.kind !== 'remote' && x.res) for (const i of x.g3) if (RAYON[i]) x.res[i] = Math.min(RAYON[i][0], x.res[i] + RAYON[i][1]); if (x === g.my) { sfx.play('mag_in', -6, .05); const a = $('ammo'); a.classList.remove('plus'); void a.offsetWidth; a.classList.add('plus'); } else sfx.at('mag_in', q.p, -8, 4); }
+    else if (m.t === 'mg') { const q = this.b.get(m.id), x = g.fighters.get(m.by); if (!q) return; this.ote(m.id); if (!x) return; if (x.kind !== 'remote' && x.res) for (const i of x.g3) if (RAYON[i]) x.res[i] = Math.min(reserve(x, i), x.res[i] + RAYON[i][1]); if (x === g.my) { sfx.play('mag_in', -6, .05); const a = $('ammo'); a.classList.remove('plus'); void a.offsetWidth; a.classList.add('plus'); } else sfx.at('mag_in', q.p, -8, 4); }
   }
   ote(id) { this.b.get(id)?.o.removeFromParent(); this.b.delete(id); }
   gain(n) { if (!n) return; const i = this.or.lastChild; i.textContent = `+${n} ${this.sous}`; i.classList.remove('on'); void i.offsetWidth; i.classList.add('on'); }
