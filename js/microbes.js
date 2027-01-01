@@ -1,17 +1,18 @@
 // Les bactéries : formes, nage, attaques. L'hôte décide, les autres joueurs affichent.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { v3, clamp, lerp, smooth, rnd, damp, fwd } from './core.js';
 import { T, FOYERS, RF, VEINE, RV, garde, dist, pente, courant, voit, rayon, vers } from './veines.js'; import { sfx } from './sfx.js';
 // hp : résistance, v : vitesse, r : rayon, l : demi-longueur, d : dégâts
 export const ESP = {
-  petit: { n: 'Coccobacille', hp: 17, v: 15, r: 1.15, l: .45, d: 5, cd: 1.1, or: 6, sang: [.9, 1.5, .25] },
-  coque: { n: 'Staphylocoque', hp: 34, or: 10, v: 8.5, r: 1.55, l: 0, d: 9, cd: 1.3, sang: [1.6, .95, .12] },
-  bacille: { n: 'Bacille', hp: 58, or: 15, v: 11, r: 1.05, l: 1.7, d: 15, cd: 2.6, sang: [.12, 1.1, .85] },
-  spiro: { n: 'Spirochète', hp: 38, or: 12, v: 17, r: .95, l: 2.4, d: 8, cd: 1.5, sang: [.85, .35, 1.6] },
-  toxique: { n: 'Clostridie', hp: 64, or: 18, v: 8, r: 1.35, l: .9, d: 11, cd: 3.1, sang: [.55, 1.35, .10] },
-  nid: { n: 'Colonie', hp: 720, or: 120, v: 0, r: 4.6, l: 0, d: 0, cd: 5, fixe: 1, sang: [.9, .95, .25] },
-  mere: { n: 'Souche mère', hp: 8600, or: 500, v: 9, r: 6.2, l: 7.5, d: 30, cd: 2.4, boss: 1, sang: [.25, .9, 1.5] }
+  petit: { n: _t('Coccobacille'), hp: 17, v: 15, r: 1.15, l: .45, d: 5, cd: 1.1, or: 6, sang: [.9, 1.5, .25] },
+  coque: { n: _t('Staphylocoque'), hp: 34, or: 10, v: 8.5, r: 1.55, l: 0, d: 9, cd: 1.3, sang: [1.6, .95, .12] },
+  bacille: { n: _t('Bacille'), hp: 58, or: 15, v: 11, r: 1.05, l: 1.7, d: 15, cd: 2.6, sang: [.12, 1.1, .85] },
+  spiro: { n: _t('Spirochète'), hp: 38, or: 12, v: 17, r: .95, l: 2.4, d: 8, cd: 1.5, sang: [.85, .35, 1.6] },
+  toxique: { n: _t('Clostridie'), hp: 64, or: 18, v: 8, r: 1.35, l: .9, d: 11, cd: 3.1, sang: [.55, 1.35, .10] },
+  nid: { n: _t('Colonie'), hp: 720, or: 120, v: 0, r: 4.6, l: 0, d: 0, cd: 5, fixe: 1, sang: [.9, .95, .25] },
+  mere: { n: _t('Souche mère'), hp: 8600, or: 500, v: 9, r: 6.2, l: 7.5, d: 30, cd: 2.4, boss: 1, sang: [.25, .9, 1.5] }
 };
 export const NOMS = Object.keys(ESP); const MAXI = { petit: 110, coque: 60, bacille: 44, spiro: 40, toxique: 26, nid: 9, mere: 1 };
 // ---------- formes ----------
@@ -101,7 +102,7 @@ export class Microbes {
     // elle ne quitte pas la grande veine ; sans personne, elle y tourne lentement
     D.subVectors(b.p, VEINE); { const l = D.length(), m = RV - 17; if (l > m) { b.p.addScaledVector(D, (m - l) / l); D.divideScalar(l); const q = b.v.dot(D); if (q > 0) b.v.addScaledVector(D, -q); } }
     const t = V.includes(b.tg) ? b.tg : V.sort((x, y) => x.p.distanceTo(b.p) - y.p.distanceTo(b.p))[0]; if (!t) { w.set(-D.z, 0, D.x).normalize().multiplyScalar(4); b.v.lerp(w, damp(1, dt)); b.st = 0; b.w = 0; return; } b.tg = t; D.subVectors(t.c, b.p); const l = D.length() || 1; D.divideScalar(l); const k = b.hp / b.max, ph = k > .66 ? 0 : k > .33 ? 1 : 2;
-    if (ph > (b.pha || 0)) { b.pha = ph; b.st = 5; b.t = 0; b.n = 0; J.annonce('Elle se divise'); }
+    if (ph > (b.pha || 0)) { b.pha = ph; b.st = 5; b.t = 0; b.n = 0; J.annonce(_t('Elle se divise')); }
     if (b.st === 5) { b.v.multiplyScalar(1 - 2 * dt); b.w = .5 + .5 * Math.sin(b.t * 9); if (b.t > .8 + b.n * .22 && b.n < 8 + ph * 3 + 2 * J.niv.i) { b.n++; const ty = ['petit', 'bacille', 'spiro', 'coque', 'toxique'][b.n % (ph > 1 ? 5 : 4)]; if (this.plein(ty)) return; const d = v3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), q = this.ne(ty, b.p.clone().addScaledVector(d, 9), { d, foy: 3, eveil: true, hp: Math.round(ESP[ty].hp * J.niv.hp) }); q.v.copy(d).multiplyScalar(16); } if (b.t > 4) { b.st = 0; b.cd = 1; b.w = 0; } return; }
     if (b.st === 1) { b.v.multiplyScalar(1 - 2.6 * dt); b.w = Math.min(b.w + dt / 1.05, 1); if (b.t > 1.05) { b.st = 2; b.t = 0; b.w = 0; b.v.copy(D).multiplyScalar(38 + 5 * ph); b.fait = new Set(); } return; }
     if (b.st === 2) { for (const f of V) if (!b.fait.has(f.id)) { for (const s of [-1, 0, 1]) { const q = b.p.clone().addScaledVector(b.d, s * b.Z.l); if (q.distanceTo(f.c) < b.Z.r + 1.6) { b.fait.add(f.id); J.blesse(f, b.Z.d, b); break; } } } if (b.t > .95) b.v.multiplyScalar(1 - 3 * dt); if (b.t > 1.5) { b.st = 0; b.cd = b.Z.cd * (1 - .16 * ph); } return; }

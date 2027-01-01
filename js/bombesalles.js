@@ -1,9 +1,10 @@
 // L'intérieur de la bombe, seconde partie : les six pièces, de la coque au cœur. Chaque pièce donne son décor, ses murs, ses dangers et ses boîtiers à débrancher.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { v3, lerp, clamp, smooth } from './core.js'; import { faisceau } from './decor.js';
 import { alea, pos, Lot, bloc, cyl, tour, boule, tore, tuyau, helice, roue, profil, peau, arceau, cloison, COMP, GAINES, COUL, dechire, electrode, etiquette, seme } from './bombeformes.js';
 const { ALU, OR, NOIR, CU } = COUL, LAITON = [1.75, 1.22, .52], MUR = 1.4, ROUGE = [9, .5, .2], VERT = [.3, 6, 1.4], AMBRE = [7, 2.8, .3], ETEINT = [.03, .03, .035];
-export const NOMS = ['La coque', 'Les câbles', 'L\'horlogerie', 'La descente', 'Les bobines', 'Le cœur'];
+export const NOMS = [_t('La coque'), _t('Les câbles'), _t('L\'horlogerie'), _t('La descente'), _t('Les bobines'), _t('Le cœur')];
 // contour de la fissure, vu de dessus (x, z)
 export const FISSURE = [[-1.1, 0], [-.6, 1.3], [-1.0, 2.6], [-.2, 4.2], [.3, 2.9], [.9, 1.6], [.55, .5], [.2, -.5]].map(([x, y]) => [x, -y]);
 export const LANE = 3, PENTE = .23, LGLISSE = 330;

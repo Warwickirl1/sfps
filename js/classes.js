@@ -1,12 +1,13 @@
 // Les personnages : trois figurines. Toutes les formes sont fabriquées ici, à partir de blocs simples.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { abs } from './plastique.js'; import { R, COLORS, v3, rnd, lerp, clamp } from './core.js';
 // hp : vie, mv : vitesse, s : taille, jp : saut
 export const CLASSES = {
-  soldat: { n: 'Soldat vert', d: 'Le classique, moulé d\'un bloc. Maintiens la touche de saut en l\'air : son parachute s\'ouvre et il plane.', hp: 120, mv: 1, s: 1, jp: 1, glide: true },
-  briko: { n: 'Briko', d: 'Tout petit, très rapide, mais fragile. Il tombe en morceaux quand il est éliminé.', hp: 70, mv: 1.24, s: .78, jp: 1.03, eclats: true },
-  kosmo: { n: 'Kosmo', d: 'Grande figurine en plastique épais. Plus lente, plus facile à toucher, mais elle encaisse.', hp: 185, mv: .9, s: 1.17, jp: 1 }
+  soldat: { n: _t('Soldat vert'), d: _t('Le classique, moulé d\'un bloc. Maintiens la touche de saut en l\'air : son parachute s\'ouvre et il plane.'), hp: 120, mv: 1, s: 1, jp: 1, glide: true },
+  briko: { n: 'Briko', d: _t('Tout petit, très rapide, mais fragile. Il tombe en morceaux quand il est éliminé.'), hp: 70, mv: 1.24, s: .78, jp: 1.03, eclats: true },
+  kosmo: { n: 'Kosmo', d: _t('Grande figurine en plastique épais. Plus lente, plus facile à toucher, mais elle encaisse.'), hp: 185, mv: .9, s: 1.17, jp: 1 }
 };
 export const FIGS = Object.keys(CLASSES), okClass = c => Object.hasOwn(CLASSES, c) ? c : 'soldat';
 

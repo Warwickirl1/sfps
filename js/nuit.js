@@ -1,4 +1,5 @@
 // La mission d'horreur : le jardin dans le noir complet, une lampe torche, des bruits dans le dos, des sursauts et de la musique par moments.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { v3, lerp, clamp, smooth, rnd, pick, damp, fwd } from './core.js'; import { sfx } from './sfx.js'; import { NOIR, tex } from './world.js'; import { touche as nomT } from './touches.js';
 const NUIT = new THREE.Color(.0016, .0024, .0042), LUNE = new THREE.Color(.40, .55, 1), PORTEE = 60, AMIS = 2;
@@ -18,7 +19,7 @@ export class Nuit {
     const V = g.bras()?.scene; if (V) V.environmentIntensity = o.env * (lerp(.055, 1, q) + e * .3 + (this.lv > .1 ? .05 : 0) * k);
   }
   info(t, d) { this.aide.textContent = t; this.aide.className = t ? 'on' : ''; clearTimeout(this.ti); if (d) this.ti = setTimeout(() => this.info(''), d * 1000); }
-  touche() { this.on = !this.on; const g = this.g, l = +this.on; if (g.isHost) g.net.all({ t: 'lp', id: g.my?.id, l }); else g.net.to(0, { t: 'lp', l }); this.info(this.on ? '' : `Lampe éteinte. ${nomT('lampe')} pour la rallumer`); sfx.play('h_clic', -4, .08); }
+  touche() { this.on = !this.on; const g = this.g, l = +this.on; if (g.isHost) g.net.all({ t: 'lp', id: g.my?.id, l }); else g.net.to(0, { t: 'lp', l }); this.info(this.on ? '' : _t`Lampe éteinte. ${nomT('lampe')} pour la rallumer`); sfx.play('h_clic', -4, .08); }
   // la lampe tremble un court instant, sans jamais s'éteindre toute seule
   panne(s) { this.cou = Math.max(this.cou, Math.min(s, .45)); sfx.play('h_panne', -8, .1); }
   // appelée juste avant l'image : la lampe suit le regard
@@ -47,7 +48,7 @@ export class Nuit {
   vague(i, n, boss) { this.peur = .35 + .65 * i / Math.max(n - 1, 1); if (boss) { this.musique('h_traque', -9, true); this.panne(.9); setTimeout(() => sfx.play('h_choc', 1), 850); } else if (this.mus?.n === 'h_traque') { this.mus.fin(2); this.mus = null; } }
   repos() { if (this.mus?.n === 'h_traque') { this.mus.fin(3); this.mus = null; } if (rnd() < .6) this.musique('h_boite', -13); }
   tick(dt) {
-    const g = this.g, me = g.my; this.t += dt; const nuit = g.phase === 'play' && !g.intro || this.k > .5 && g.phase !== 'end'; if (nuit && !this.deb) { this.deb = true; sfx.play('h_panne', -3); setTimeout(() => sfx.play('h_choc', 0), 700); this.fond = sfx.nappe('h_nappe', -13, 4, true); this.info(`${nomT('lampe')} : lampe torche`, 6); }
+    const g = this.g, me = g.my; this.t += dt; const nuit = g.phase === 'play' && !g.intro || this.k > .5 && g.phase !== 'end'; if (nuit && !this.deb) { this.deb = true; sfx.play('h_panne', -3); setTimeout(() => sfx.play('h_choc', 0), 700); this.fond = sfx.nappe('h_nappe', -13, 4, true); this.info(_t`${nomT('lampe')} : lampe torche`, 6); }
     const T = nuit ? this.to : g.phase === 'end' ? this.to : 0, d = T - this.k; if (Math.abs(d) > .001 || this.ec > 0) { this.k += clamp(d, -dt * .25, dt * .75); this.ec = Math.max(this.ec - dt * 2.2, 0); } this.pose();
     if (this.fant) { const f = this.fant; f.fin -= dt; f.stT += dt; f.p.addScaledVector(f.d, -dt * 5); if (f.fin <= 0) this.fant = null; }
     if (!me || g.phase !== 'play' || this.k < .5) return;

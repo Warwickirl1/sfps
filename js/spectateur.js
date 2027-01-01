@@ -1,4 +1,5 @@
 // Spectateur : éliminé, on suit un coéquipier de derrière, ou on voit ce qu'il voit. Un bouton passe de l'un à l'autre.
+import { _t } from './lang.js';
 import { v3, lerp, damp, wrap, store } from './core.js';
 import { ViewModel } from './actors.js'; import { touche } from './touches.js';
 const $ = i => document.getElementById(i);
@@ -25,5 +26,5 @@ export class Spectateur {
   quitte() { this.sort(); this.view?.sun.shadow.map?.dispose(); this.view = this.f = null; $('spec').hidden = true; }
   retient(f, e, w) { if (this.rejoue || !this.on || f !== this.f) return false; this.T.push({ f, e, w, d: f.kind === 'remote' ? .10 : .04 }); return true; }
   joue(q) { if (!q.f.alive) return; this.rejoue = true; try { this.g.showShot(q.f, q.e, q.w); } finally { this.rejoue = false; } }
-  bandeau() { const f = this.f; $('spec').hidden = !f; if (!f) return; $('spec').querySelector('b').textContent = f.name; $('specb').firstChild.textContent = this.yeux ? 'Voir de derrière' : 'Voir par ses yeux'; $('specb').lastChild.textContent = `${touche('spec')} ou clic`; }
+  bandeau() { const f = this.f; $('spec').hidden = !f; if (!f) return; $('spec').querySelector('b').textContent = f.name; $('specb').firstChild.textContent = this.yeux ? _t('Voir de derrière') : _t('Voir par ses yeux'); $('specb').lastChild.textContent = _t`${touche('spec')} ou clic`; }
 }

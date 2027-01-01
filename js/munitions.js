@@ -1,4 +1,5 @@
 // Regain de munitions à chaque bactérie tuée : « +3 munitions ! » près du viseur, balles qui volent vers le compteur, son qui monte.
+import { _t } from './lang.js';
 import { v3, clamp, rnd } from './core.js'; import { sfx } from './sfx.js';
 export const SONS_MUN = ['a', 'b', 'c', 'd', 'e', 'f'].map(k => 'sang_mun' + k), CSS_MUN = `#sa .mu{position:absolute;inset:0;overflow:hidden}#sa .mu b{position:absolute;left:calc(50% + 76px);top:57%;font-size:clamp(38px,5.4vh,64px);line-height:1;font-weight:850;font-style:italic;letter-spacing:-.01em;white-space:nowrap;color:#ffd21f;-webkit-text-stroke:7px #2a0d02;paint-order:stroke fill;text-shadow:0 4px 0 #2a0d02,0 0 22px #ff9d00;transform-origin:0 50%;opacity:0;will-change:transform,opacity}#sa .mu b.x{color:#fff3a0;text-shadow:0 4px 0 #2a0d02,0 0 30px #ff7a00}#sa .mu b.p{color:#8ff0ff;text-shadow:0 4px 0 #04222e,0 0 28px #1fb6ff;-webkit-text-stroke-color:#04222e}#sa .mu i{position:absolute;left:-4px;top:-10px;width:9px;height:21px;border-radius:5px 5px 1px 1px;background:linear-gradient(#e2703a 0 34%,#fff0a8 35% 48%,#f2b81c 49% 88%,#a86a08 89%);box-shadow:0 0 9px #ffb400;opacity:0;will-change:transform}#hud.sorti .mu{display:none}`;
 const GARDE = .85, SUITE = 2.2, D = v3();
@@ -10,7 +11,7 @@ export class Munitions {
   // n balles gagnées en tuant ce qui se trouvait en p
   gagne(n, p, cam, plein) {
     if (n < 1) return; let q = this.T[this.k]; if (!q.on || q.t > SUITE || q.der > GARDE || q.plein || plein) { if (q.on) { q.der = Math.max(q.der, GARDE); q = this.T[this.k ^= 1]; } Object.assign(q, { n: 0, on: true, t: 0, plein: !!plein }); }
-    q.n += n; q.der = 0; q.pop = 1; q.e.textContent = plein ? 'Chargeur plein !' : `+${q.n} munition${q.n > 1 ? 's' : ''} !`; q.e.className = plein ? 'p' : q.n >= 12 ? 'x' : '';
+    q.n += n; q.der = 0; q.pop = 1; q.e.textContent = plein ? _t('Chargeur plein !') : _t`+${q.n} munition${q.n > 1 ? 's' : ''} !`; q.e.className = plein ? 'p' : q.n >= 12 ? 'x' : '';
     this.serie = this.sd < 1 ? Math.min(this.serie + 1, 5) : 0; this.sd = 0; sfx.play(SONS_MUN[plein ? 5 : this.serie], plein ? -6 : -10, .015);
     if (this.doux) return; const r = document.getElementById('ammo').firstChild.getBoundingClientRect(); this.but = [r.left + r.width / 2, r.top + r.height / 2]; D.copy(p).project(cam); const devant = D.z < 1, x = devant ? clamp((D.x + 1) / 2, .05, .95) * innerWidth : innerWidth / 2, y = devant ? clamp((1 - D.y) / 2, .05, .95) * innerHeight : innerHeight / 2;
     let c = Math.min(n, plein ? 12 : 5); for (const b of this.B) if (c && b.t < 0) { c--; b.t = 0; b.at = c * .035; b.d = rnd(.36, .5); b.x = x; b.y = y; b.cx = x + rnd(-150, 150); b.cy = y - rnd(60, 210); b.r = rnd(-3, 3); }

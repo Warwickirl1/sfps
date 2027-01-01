@@ -1,5 +1,6 @@
 // Cinématique « Dans le sang » : la réduction ne s'arrête plus, le soldat tombe dans un verre d'eau, on le boit, et il arrive dans le sang.
 // Temps des plans, répliques et bande-son : js/cinesangdata.js, écrit par outils/sang/son.py.
+import { _t, VIRG } from './lang.js';
 import * as THREE from 'three';
 import { v3, clamp, lerp, smooth, damp, rnd, R } from './core.js'; import { petites, suite } from './world.js'; import { sfx } from './sfx.js'; import { Soldier } from './actors.js'; import { Fx } from './fx.js'; import { loadEntree, salle, Cabine, dessine, K, PAD, PAS, CAP, T } from './entree.js'; import { Lumiere, solide } from './labo.js'; import * as V from './veines.js'; import { SANG } from './cinesangdata.js';
 const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }, NOMS = Object.keys(SANG.plans), P = SANG.plans, X = SANG.rep, mix = (a, b, k) => a.map((x, i) => lerp(x, b[i], k)), Y = v3(0, 1, 0);
@@ -84,7 +85,7 @@ export class Decor {
 export class Avalement {
   constructor(co, reste = DUREE) {
     this.co = co; this.d = co.decor ||= new Decor(co); this.t0 = performance.now() - (DUREE - reste) * 1000; this.u = 0; this.dehors = true; this.loin = 1600; this.bs = sfx.piste(SANG.son); this.muet = sfx.muet; sfx.muet = true;
-    const I = $('intro'); I.textContent = ''; this.noir = el('u', 'noir'); this.noir.style.opacity = 1; this.ti = el('h1', 'ti', 'Dans le sang'); this.st = el('q', 'st'); this.da = el('q', 'da'); this.da.append(el('b', '', 'Section 9'), el('span', '', 'Salle de réduction')); I.append(this.da, el('u', 'bande'), this.noir, this.ti, this.st); I.classList.add('cine', 'parle'); $('hud').classList.add('ent'); this.y = 2.8; this.vy = 0; this.big = K; this.fuseau = 0; const M = co.moi; M.f.yaw = M.f.pitch = 0;
+    const I = $('intro'); I.textContent = ''; this.noir = el('u', 'noir'); this.noir.style.opacity = 1; this.ti = el('h1', 'ti', _t('Dans le sang')); this.st = el('q', 'st'); this.da = el('q', 'da'); this.da.append(el('b', '', 'Section 9'), el('span', '', _t('Salle de réduction'))); I.append(this.da, el('u', 'bande'), this.noir, this.ti, this.st); I.classList.add('cine', 'parle'); $('hud').classList.add('ent'); this.y = 2.8; this.vy = 0; this.big = K; this.fuseau = 0; const M = co.moi; M.f.yaw = M.f.pitch = 0;
   }
   tick(dt) {
     const u = this.u = Math.min((performance.now() - this.t0) / 1000, DUREE), i = Math.max(NOMS.findLastIndex(n => u >= P[n]), 0), pl = NOMS[i], a = P[pl], b = NOMS[i + 1] ? P[NOMS[i + 1]] : DUREE; this.w = u - a; this.k = clamp(this.w / (b - a), 0, 1); this.neuf = this.nom !== pl; this.nom = pl; this.bs?.cale(u); const labo = u < P.bouche, d = this.d; this.dehors = u < P.sang; d.lum(labo); this.dt = dt; if (!this.dehors && !this.ici) { this.ici = true; this.co.G.r.toneMappingExposure = .9; const m = this.co.moi.f.model; m?.ghost(false); this.co.va.glo.seme(this.co.moi.c); }
@@ -93,9 +94,9 @@ export class Avalement {
   }
   // la fin : les foyers, puis le retour au soldat
   get c3() { return SANG.dit.at(-1).t + .1; } get c4() { return this.c3 + 3.3; }
-  texte(u) { const q = SANG.dit.find(q => u >= q.t - .05 && u < q.t + q.d + .35); if (q !== this.qd) { this.qd = q; if (q) { this.st.textContent = ''; this.st.append(el('b', q.q, { aubry: 'Aubry', vasseur: 'Vasseur' }[q.q]), q.x); } } this.st.style.opacity = q ? 1 : 0; }
+  texte(u) { const q = SANG.dit.find(q => u >= q.t - .05 && u < q.t + q.d + .35); if (q !== this.qd) { this.qd = q; if (q) { this.st.textContent = ''; this.st.append(el('b', q.q, { aubry: 'Aubry', vasseur: 'Vasseur' }[q.q]), _t(q.x)); } } this.st.style.opacity = q ? 1 : 0; }
   salle(u, dt) {
-    const D = this.d, t = Math.min(T.rai - 2.4 + u, T.fin), fou = smooth(X.defaut, X.defaut + 2.2, u), mort = u >= X.noir, al = u > X.defaut - .1 && { etat: 'Défaut', taille: u < P.petit ? Math.max(9 - (u - X.defaut) * 2.1, 1.2).toFixed(1).replace('.', ',') + ' mm' : '0,00' + Math.max(9 - Math.floor((u - P.petit) * 1.6), 4) + ' mm', champ: (3.1 + fou * 6.2 + .5 * Math.sin(u * 31)).toFixed(2).replace('.', ',') + ' T', k: Math.max(.34 - (u - X.defaut) * .09, .05) };
+    const D = this.d, t = Math.min(T.rai - 2.4 + u, T.fin), fou = smooth(X.defaut, X.defaut + 2.2, u), mort = u >= X.noir, al = u > X.defaut - .1 && { etat: _t('Défaut'), taille: u < P.petit ? Math.max(9 - (u - X.defaut) * 2.1, 1.2).toFixed(1).replace('.', VIRG) + ' mm' : '0,00' + Math.max(9 - Math.floor((u - P.petit) * 1.6), 4) + ' mm', champ: (3.1 + fou * 6.2 + .5 * Math.sin(u * 31)).toFixed(2).replace('.', VIRG) + ' T', k: Math.max(.34 - (u - X.defaut) * .09, .05) };
     // l'anneau part en va-et-vient, de plus en plus vite
     if (u < X.defaut) this.ph = 0; else this.ph += dt * lerp(3, 17, fou); const y = u < X.defaut ? null : lerp(.44, 1.78 + 1.07 * Math.sin(this.ph - 1.2), smooth(X.defaut, X.defaut + .5, u)), fl = rnd() < .16 * fou ? rnd(.15, .6) : 1; for (const q of D.L) { const c = q.c; c.tick(t, al || undefined); if (y !== null) { const on = mort ? 0 : lerp(.6, 1.5, fou) * rnd(.6, 1.1); c.a.position.y = c.n.position.y = y; c.a.rotation.set(fou * .05 * Math.sin(this.ph * 1.7), 0, fou * .05 * Math.cos(this.ph * 1.3)); c.n.material.opacity = on * .34; c.f.material.uniforms.k.value = on * .22; c.n.visible = c.f.visible = !mort; } this.y = c.a.position.y; }
     // la taille : normale jusqu'au défaut, puis plus rien ne l'arrête

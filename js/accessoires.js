@@ -1,20 +1,21 @@
 // Accessoires à débloquer : un par mission et par mission de Survie. Couleur normale en Normal ou Difficile, en or au niveau maximum.
 // Formes sculptées par tools/accessoires.py, un fichier par accessoire, chargé seulement s'il est porté.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { paquet } from './paquet.js'; import { store, v3, lerp, clamp, smooth, damp, toward, Q, TEST } from './core.js'; import { mobile } from './ombres.js'; import { encore, texl } from './world.js'; import { coupe } from './plastique.js';
 // z : places occupées sur le corps ; deux accessoires qui se gênent ne se portent pas ensemble
 export const ACC = {
-  selle: { n: 'Selle de fourmi', de: 'cou', k: 'fourmilier', m: 'Course à dos de fourmi', z: ['dos'] },
-  sang: { n: 'Chaussures bactéries', de: 'cou', k: 'sang', m: 'Dans le sang', z: ['pieds'] },
-  terre: { n: 'Chapeau demi-Terre', de: 'cou', k: 'geant', m: 'Le géant', z: ['tete'] },
-  bombe: { n: 'Ceinture d\'explosifs', de: 'cou', k: 'bombe', m: 'Au cœur de la bombe', z: ['taille'] },
-  fourmi: { n: 'Masque de fourmi', de: 'mis', k: 'fourmis', m: 'Premier contact', z: ['tete'] },
-  cafard: { n: 'Antennes de cafard', de: 'mis', k: 'cafard', m: 'Derrière les murs', z: ['tete'] },
-  araignee: { n: 'Costume d\'araignée', de: 'mis', k: 'araignee', m: 'Silence radio', z: ['corps'] },
-  abeille: { n: 'Ailes d\'abeille', de: 'mis', k: 'guepes', m: 'Supériorité aérienne', z: ['dos'] },
-  ver: { n: 'Déguisement de ver de terre', de: 'mis', k: 'ver', m: 'Sous la surface', z: ['corps', 'tete', 'taille', 'dos'] },
-  pattes: { n: 'Jambes d\'araignée', de: 'mis', k: 'invasion', m: 'Dernière ligne', z: ['jambes'] },
-  lune: { n: 'Masque de lune', de: 'mis', k: 'jardin', m: 'La longue nuit', z: ['tete'] }
+  selle: { n: _t('Selle de fourmi'), de: 'cou', k: 'fourmilier', m: _t('Course à dos de fourmi'), z: ['dos'] },
+  sang: { n: _t('Chaussures bactéries'), de: 'cou', k: 'sang', m: _t('Dans le sang'), z: ['pieds'] },
+  terre: { n: _t('Chapeau demi-Terre'), de: 'cou', k: 'geant', m: _t('Le géant'), z: ['tete'] },
+  bombe: { n: _t('Ceinture d\'explosifs'), de: 'cou', k: 'bombe', m: _t('Au cœur de la bombe'), z: ['taille'] },
+  fourmi: { n: _t('Masque de fourmi'), de: 'mis', k: 'fourmis', m: _t('Premier contact'), z: ['tete'] },
+  cafard: { n: _t('Antennes de cafard'), de: 'mis', k: 'cafard', m: _t('Derrière les murs'), z: ['tete'] },
+  araignee: { n: _t('Costume d\'araignée'), de: 'mis', k: 'araignee', m: _t('Silence radio'), z: ['corps'] },
+  abeille: { n: _t('Ailes d\'abeille'), de: 'mis', k: 'guepes', m: _t('Supériorité aérienne'), z: ['dos'] },
+  ver: { n: _t('Déguisement de ver de terre'), de: 'mis', k: 'ver', m: _t('Sous la surface'), z: ['corps', 'tete', 'taille', 'dos'] },
+  pattes: { n: _t('Jambes d\'araignée'), de: 'mis', k: 'invasion', m: _t('Dernière ligne'), z: ['jambes'] },
+  lune: { n: _t('Masque de lune'), de: 'mis', k: 'jardin', m: _t('La longue nuit'), z: ['tete'] }
 };
 export const IDS = Object.keys(ACC), deMission = (de, k) => IDS.find(i => ACC[i].de === de && ACC[i].k === k);
 // 0 : à gagner, 1 : couleur normale, 2 : or aussi. Se lit dans les missions déjà réussies : ce qui a été gagné avant compte.

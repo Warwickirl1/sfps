@@ -1,17 +1,18 @@
 // Skins d'armes et sets : la peinture est projetée de côté, dans le repère de l'arme, par-dessus les matières d'origine.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { WEAPONS, store, pick, rnd } from './core.js'; import { FIGS, okClass } from './classes.js'; import { okAcc, portes } from './accessoires.js';
 
 // ---------- sets : deux armes, un skin pour chacune ----------
 export const KITS = [
-  { n: 'Assaut', g: [0, 2], s: ['origine', 'origine'] },
+  { n: _t('Assaut'), g: [0, 2], s: ['origine', 'origine'] },
   { n: 'Raid', g: [1, 2], s: ['origine', 'origine'] },
-  { n: 'Tireur', g: [3, 1], s: ['origine', 'origine'] },
-  { n: 'Polyvalent', g: [0, 3], s: ['origine', 'origine'] },
-  { n: 'Éclair', g: [8, 9], s: ['origine', 'origine'] },
-  { n: 'Chasseur', g: [10, 11], s: ['origine', 'origine'] },
-  { n: 'Lourd', g: [12, 4], s: ['origine', 'origine'] },
-  { n: 'Artificier', g: [13, 1], s: ['origine', 'origine'] }
+  { n: _t('Tireur'), g: [3, 1], s: ['origine', 'origine'] },
+  { n: _t('Polyvalent'), g: [0, 3], s: ['origine', 'origine'] },
+  { n: _t('Éclair'), g: [8, 9], s: ['origine', 'origine'] },
+  { n: _t('Chasseur'), g: [10, 11], s: ['origine', 'origine'] },
+  { n: _t('Lourd'), g: [12, 4], s: ['origine', 'origine'] },
+  { n: _t('Artificier'), g: [13, 1], s: ['origine', 'origine'] }
 ];
 export const okKit = k => {
   const g = Array.isArray(k?.g) ? k.g.slice(0, 2) : [], s = Array.isArray(k?.s) ? k.s : [];
@@ -64,20 +65,20 @@ function blobs(g, R, cols, n, r0, r1, sx = 1.7) { for (const c of cols) for (let
 
 // r : rugosité, m : métal, e : lumière propre, w : usure des arêtes, per : dessin différent pour chaque arme
 export const SKINS = {
-  origine: { n: 'Origine' },
+  origine: { n: _t('Origine') },
   israel: {
-    n: 'Israël', r: .42, m: 0, w: 1, per: true,
+    n: _t('Israël'), r: .42, m: 0, w: 1, per: true,
     // champ blanc, deux bandes bleues le long du canon, étoile de David sur la carcasse et la crosse
     draw(g, w) { w = ri(w); const B = '#0038b8', [t, b] = BODY[w], h = t - b; fill(g, '#f3f4f2'); band(g, B, t - h * .24, t - h * .07); band(g, B, b + h * .02, b + h * .17); if (w !== 1) band(g, B, -.075, -.055, -.4, -.12); band(g, B, -.125, -.105, .03, .16); for (const [f, y, s] of SPOTS[w]) { g.fillStyle = '#f3f4f2'; g.beginPath(); g.arc(px(f), py(y), s * .62 * S, 0, 7); g.fill(); star(g, f, y, s * .47, B, s * .085); } }
   },
   france: { n: 'France', r: .4, m: 0, w: 1, draw(g) { fill(g, '#f3f4f2'); band(g, '#10309a', -1, 1, F0, -.01); band(g, '#e02436', -1, 1, .155, F1); } },
-  foret: { n: 'Forêt', r: .72, m: 0, w: .8, top: 1, draw(g) { const R = rng(7); fill(g, '#59643a'); blobs(g, R, ['#2f3b22', '#7d7a4c', '#1b2016'], 70, .014, .040); } },
-  neige: { n: 'Neige', r: .66, m: 0, w: .9, top: 1, draw(g) { const R = rng(21); fill(g, '#e4e9ec'); blobs(g, R, ['#aeb9c1', '#7f8c96', '#f7f9fa'], 48, .010, .034); } },
-  tigre: { n: 'Tigre', r: .38, m: 0, w: .7, top: 1, draw(g) { const R = rng(5), l = g.createLinearGradient(0, py(.08), 0, py(-.15)); l.addColorStop(0, '#f07a12'); l.addColorStop(.6, '#f7a534'); l.addColorStop(1, '#fbe3b4'); fill(g, l); g.fillStyle = '#14100c'; for (let f = F0; f < F1; f += .021 + R() * .012) for (const d of [1, -1]) { const x = px(f + R() * .01), y = py(d > 0 ? .09 : -.03 - R() * .1), L = d * (.05 + R() * .06) * S, t = (.004 + R() * .006) * S, k = (R() - .5) * .05 * S; g.beginPath(); g.moveTo(x - t, y); g.quadraticCurveTo(x + k - t * .8, y + L * .5, x + k * .5, y + L); g.quadraticCurveTo(x + k + t * 1.3, y + L * .5, x + t, y); g.fill(); } } },
-  cahier: { n: 'Cahier', r: .55, m: 0, w: .4, draw(g) { const R = rng(3); fill(g, '#fbfaf3'); for (let y = Y0; y < Y1; y += .004) { g.fillStyle = Math.round(y / .004) % 4 ? '#b9c9ea' : '#7f93d6'; g.fillRect(0, py(y), W, Math.round(y / .004) % 4 ? 1.2 : 2.4); } for (let f = F0; f < F1; f += .016) { g.fillStyle = '#9fb0e2'; g.fillRect(px(f), 0, 1.8, H); } g.fillStyle = '#e0445a'; g.fillRect(px(-.112), 0, 5, H); g.fillRect(px(.135), 0, 5, H); g.strokeStyle = '#1c2f9c'; g.lineWidth = 4; g.lineCap = 'round'; for (let i = 0; i < 46; i++) { const x = R() * W, y = py(R() * .22 - .14), r = 9 + R() * 14; g.beginPath(); if (i % 3 === 0) for (let a = 0; a < 19; a += .3) g.lineTo(x + Math.cos(a) * a * r / 19, y + Math.sin(a) * a * r / 19); else if (i % 3 === 1) { for (let k = 0; k <= 5; k++) { const a = -1.571 + k * 2.5133; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } } else for (let k = 0; k < 9; k++) g.lineTo(x + k * 7, y + (k % 2 ? r * .5 : -r * .5)); g.stroke(); } } },
-  or: { n: 'Or', r: .24, m: 1, w: 0, top: 1, draw(g) { fill(g, '#ffc04a'); g.strokeStyle = '#a86a12'; g.lineWidth = 2.6; for (let j = 0; j * 34 < H + 34; j++) for (let i = 0; i * 40 < W + 40; i++) { g.beginPath(); g.arc(i * 40 + (j % 2) * 20, j * 34, 23, .15, Math.PI - .15); g.stroke(); } } },
-  carbone: { n: 'Carbone', r: .3, m: .25, w: 0, top: 1, draw(g) { const c = 14; for (let j = 0; j * c < H; j++) for (let i = 0; i * c < W; i++) { g.fillStyle = ((i + j) >> 1) % 2 ? '#24272b' : '#0c0d0f'; g.fillRect(i * c, j * c, c, c); } for (const y of [.066, .004]) band(g, '#e5202a', y, y + .0035); } },
-  braise: { n: 'Braise', r: .7, m: 0, w: 0, e: 2.6, top: 1, draw(g) { const R = rng(12); fill(g, '#120c0a'); for (const [c, l] of [['#ff2a00', 7], ['#ff7a14', 4], ['#ffe08a', 1.6]]) { const q = rng(12); g.strokeStyle = c; g.lineWidth = l; g.lineCap = g.lineJoin = 'round'; for (let i = 0; i < 95; i++) { let x = q() * W, y = q() * H, a = q() * 6.28; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { a += (q() - .5) * 1.7; x += Math.cos(a) * 24; y += Math.sin(a) * 17; g.lineTo(x, y); } g.stroke(); } } } }
+  foret: { n: _t('Forêt'), r: .72, m: 0, w: .8, top: 1, draw(g) { const R = rng(7); fill(g, '#59643a'); blobs(g, R, ['#2f3b22', '#7d7a4c', '#1b2016'], 70, .014, .040); } },
+  neige: { n: _t('Neige'), r: .66, m: 0, w: .9, top: 1, draw(g) { const R = rng(21); fill(g, '#e4e9ec'); blobs(g, R, ['#aeb9c1', '#7f8c96', '#f7f9fa'], 48, .010, .034); } },
+  tigre: { n: _t('Tigre'), r: .38, m: 0, w: .7, top: 1, draw(g) { const R = rng(5), l = g.createLinearGradient(0, py(.08), 0, py(-.15)); l.addColorStop(0, '#f07a12'); l.addColorStop(.6, '#f7a534'); l.addColorStop(1, '#fbe3b4'); fill(g, l); g.fillStyle = '#14100c'; for (let f = F0; f < F1; f += .021 + R() * .012) for (const d of [1, -1]) { const x = px(f + R() * .01), y = py(d > 0 ? .09 : -.03 - R() * .1), L = d * (.05 + R() * .06) * S, t = (.004 + R() * .006) * S, k = (R() - .5) * .05 * S; g.beginPath(); g.moveTo(x - t, y); g.quadraticCurveTo(x + k - t * .8, y + L * .5, x + k * .5, y + L); g.quadraticCurveTo(x + k + t * 1.3, y + L * .5, x + t, y); g.fill(); } } },
+  cahier: { n: _t('Cahier'), r: .55, m: 0, w: .4, draw(g) { const R = rng(3); fill(g, '#fbfaf3'); for (let y = Y0; y < Y1; y += .004) { g.fillStyle = Math.round(y / .004) % 4 ? '#b9c9ea' : '#7f93d6'; g.fillRect(0, py(y), W, Math.round(y / .004) % 4 ? 1.2 : 2.4); } for (let f = F0; f < F1; f += .016) { g.fillStyle = '#9fb0e2'; g.fillRect(px(f), 0, 1.8, H); } g.fillStyle = '#e0445a'; g.fillRect(px(-.112), 0, 5, H); g.fillRect(px(.135), 0, 5, H); g.strokeStyle = '#1c2f9c'; g.lineWidth = 4; g.lineCap = 'round'; for (let i = 0; i < 46; i++) { const x = R() * W, y = py(R() * .22 - .14), r = 9 + R() * 14; g.beginPath(); if (i % 3 === 0) for (let a = 0; a < 19; a += .3) g.lineTo(x + Math.cos(a) * a * r / 19, y + Math.sin(a) * a * r / 19); else if (i % 3 === 1) { for (let k = 0; k <= 5; k++) { const a = -1.571 + k * 2.5133; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } } else for (let k = 0; k < 9; k++) g.lineTo(x + k * 7, y + (k % 2 ? r * .5 : -r * .5)); g.stroke(); } } },
+  or: { n: _t('Or'), r: .24, m: 1, w: 0, top: 1, draw(g) { fill(g, '#ffc04a'); g.strokeStyle = '#a86a12'; g.lineWidth = 2.6; for (let j = 0; j * 34 < H + 34; j++) for (let i = 0; i * 40 < W + 40; i++) { g.beginPath(); g.arc(i * 40 + (j % 2) * 20, j * 34, 23, .15, Math.PI - .15); g.stroke(); } } },
+  carbone: { n: _t('Carbone'), r: .3, m: .25, w: 0, top: 1, draw(g) { const c = 14; for (let j = 0; j * c < H; j++) for (let i = 0; i * c < W; i++) { g.fillStyle = ((i + j) >> 1) % 2 ? '#24272b' : '#0c0d0f'; g.fillRect(i * c, j * c, c, c); } for (const y of [.066, .004]) band(g, '#e5202a', y, y + .0035); } },
+  braise: { n: _t('Braise'), r: .7, m: 0, w: 0, e: 2.6, top: 1, draw(g) { const R = rng(12); fill(g, '#120c0a'); for (const [c, l] of [['#ff2a00', 7], ['#ff7a14', 4], ['#ffe08a', 1.6]]) { const q = rng(12); g.strokeStyle = c; g.lineWidth = l; g.lineCap = g.lineJoin = 'round'; for (let i = 0; i < 95; i++) { let x = q() * W, y = q() * H, a = q() * 6.28; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { a += (q() - .5) * 1.7; x += Math.cos(a) * 24; y += Math.sin(a) * 17; g.lineTo(x, y); } g.stroke(); } } } }
 };
 
 // réglages gardés dans le navigateur

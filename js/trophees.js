@@ -1,4 +1,5 @@
 // Trophées des missions : une coupe par difficulté, modelée ici et photographiée une seule fois.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { atelier } from './persos.js'; import { store } from './core.js';
 const METAUX = [['bronze', 0x94532c, .32], ['argent', 0x8fa9de, .22], ['or', 0xffb52e, .18]];
@@ -18,6 +19,6 @@ export function coupes(g) {
 // les trois coupes d'une mission : celles qui sont gagnées brillent, les autres restent dans l'ombre. de : 'mis' pour la Survie, 'cou' pour le mode Mission
 export const niveau = (k, de = 'mis') => { const v = store.get(de, {})[k]; return (Array.isArray(v) ? v[0] : v) ?? -1; };
 export function rangee(g, k, noms, neuf = -1, de = 'mis') {
-  const I = coupes(g), m = niveau(k, de), d = document.createElement('div'); d.className = 'tro'; if (!I) return d; d.setAttribute('role', 'img'); d.setAttribute('aria-label', m < 0 ? 'Aucun trophée' : 'Trophées gagnés : ' + noms.slice(0, m + 1).join(', '));
-  I.forEach((s, i) => { const f = document.createElement('figure'), e = document.createElement('img'), c = document.createElement('figcaption'); e.src = s; e.alt = ''; c.textContent = noms[i]; f.className = (i <= m ? 'eu' : '') + (i === neuf ? ' neuf' : ''); f.title = `${noms[i]} : ${i <= m ? 'gagné' : 'à gagner'}`; f.append(e, c); d.append(f); }); return d;
+  const I = coupes(g), m = niveau(k, de), d = document.createElement('div'); d.className = 'tro'; if (!I) return d; d.setAttribute('role', 'img'); d.setAttribute('aria-label', m < 0 ? _t('Aucun trophée') : _t('Trophées gagnés : ') + noms.slice(0, m + 1).join(', '));
+  I.forEach((s, i) => { const f = document.createElement('figure'), e = document.createElement('img'), c = document.createElement('figcaption'); e.src = s; e.alt = ''; c.textContent = noms[i]; f.className = (i <= m ? 'eu' : '') + (i === neuf ? ' neuf' : ''); f.title = _t`${noms[i]} : ${i <= m ? _t('gagné') : _t('à gagner')}`; f.append(e, c); d.append(f); }); return d;
 }

@@ -1,4 +1,5 @@
 // Mode mission, en coopération : vagues d'insectes et boss. L'hôte décide de tout, les autres joueurs affichent.
+import { _t } from './lang.js';
 import { teinte } from './sang.js'; import * as THREE from 'three';
 import { R, WEAPONS, COLORS, BUG, damage, v3, lerp, clamp, damp, rnd, pick, smooth, store, tlog, fwd, UP } from './core.js';
 import { Suivi } from './exploits.js'; import { LONG, sorti } from './ver.js'; import { RIG, Zoo, hitBug, loadBugs } from './bugs.js'; import { sfx } from './sfx.js'; import { touche } from './touches.js'; import { Nuit } from './nuit.js'; import { Epilogue, FINALE } from './cine.js'; import { classe, filme } from './filmdata.js'; import { Boutique, prime } from './boutique.js'; import { BLEU } from './actors.js'; import { Dorees } from './doree.js'; import { ecrit, relit, Horloge, place, ajoute } from './suivi.js';
@@ -7,123 +8,123 @@ export { loadBugs };
 export const especes = k => MISSIONS[k].inf ? ['fourmi', 'cafard', 'araignee', 'guepe'] : [...new Set(MISSIONS[k].waves.flatMap(w => [...(w.boss || []), ...Object.keys(w.o || {})]).map(t => TYPES[t]?.sp).filter(Boolean))];
 // hp : vie, v : vitesse, dmg : dégâts, reach : portée, wind : temps d'armement, cd : pause entre deux attaques, heal : vie rendue, rad / hl : encombrement
 export const TYPES = {
-  ouvriere: { sp: 'fourmi', s: 1, n: 'une fourmi', hp: 58, v: 5.4, dmg: 9, reach: 1.5, wind: .30, cd: .75, heal: 6, rad: .32, hl: .4, ai: 'melee' },
-  soldat: { sp: 'fourmi', s: 1.75, hs: 1.5, c: 0xd8b0a8, n: 'une fourmi soldat', hp: 250, v: 4.7, dmg: 23, reach: 2.3, wind: .46, cd: 1, heal: 18, rad: .5, hl: .8, kb: 5, elite: 1, ai: 'melee' },
-  cracheuse: { sp: 'fourmi', s: 1.75, as: 1.7, rgb: [.42, 4.2, .30], n: 'une cracheuse d\'acide', hp: 95, v: 4.6, dmg: 13, reach: 2.1, wind: .55, cd: 2.3, heal: 10, rad: .5, hl: .7, shot: 'acide', ai: 'tireur' },
-  reine: { sp: 'fourmi', s: 3.7, as: 1.55, al: 1.65, hs: 1.05, n: 'la reine des fourmis', hp: 4200, v: 3.1, dmg: 32, reach: 4.4, wind: .5, cd: 1.2, heal: 100, rad: 1.1, hl: 2.4, kb: 9, boss: 'Reine des fourmis', add: 'ouvriere', shot: 'acide', ai: 'reine' },
-  nymphe: { sp: 'cafard', s: .21, nw: 1, c: 0xffd9b0, n: 'une nymphe de cafard', hp: 88, v: 7.4, dmg: 12, reach: 1.45, wind: .26, cd: .8, heal: 9, rad: .38, hl: .4, fat: 1.25, ai: 'melee' },
-  cafard: { sp: 'cafard', s: 1, n: 'le cafard', hp: 5200, v: 6.2, dmg: 35, reach: 5, wind: .5, cd: 1.5, heal: 100, rad: 1.5, hl: 2.4, kb: 12, boss: 'Mâle dominant', add: 'nymphe', ai: 'cafard' },
-  araigneau: { sp: 'araignee', s: .25, c: 0xffe2c4, n: 'une petite araignée', hp: 66, v: 6.6, dmg: 13, reach: 1.5, wind: .28, cd: 1.1, heal: 8, rad: .34, hl: .2, fat: 1.3, jump: 1, ai: 'melee' },
-  araignee: { sp: 'araignee', s: 1, n: 'l\'araignée-loup', hp: 4700, v: 6.6, dmg: 34, reach: 5.2, wind: .42, cd: 1.3, heal: 100, rad: 1.3, hl: 1.5, kb: 9, boss: 'Araignée-loup', add: 'araigneau', shot: 'toile', ai: 'araignee' },
-  guepe: { sp: 'guepe', s: .62, n: 'une guêpe', hp: 72, v: 7.5, dmg: 15, reach: 1.25, wind: .5, cd: 2.6, heal: 9, rad: .4, hl: .4, fat: 1.25, fly: 1, ai: 'vol' },
-  frelon: { sp: 'guepe', s: 1.9, as: 1.12, al: 1.1, c: 0xffa56a, n: 'la reine des frelons', hp: 4300, v: 9.5, dmg: 38, reach: 2.6, wind: .7, cd: 1.7, heal: 100, rad: 1.1, hl: 1.6, kb: 12, fly: 1, boss: 'Reine des frelons', add: 'guepe', shot: 'dard', ai: 'frelon' },
+  ouvriere: { sp: 'fourmi', s: 1, n: _t('une fourmi'), hp: 58, v: 5.4, dmg: 9, reach: 1.5, wind: .30, cd: .75, heal: 6, rad: .32, hl: .4, ai: 'melee' },
+  soldat: { sp: 'fourmi', s: 1.75, hs: 1.5, c: 0xd8b0a8, n: _t('une fourmi soldat'), hp: 250, v: 4.7, dmg: 23, reach: 2.3, wind: .46, cd: 1, heal: 18, rad: .5, hl: .8, kb: 5, elite: 1, ai: 'melee' },
+  cracheuse: { sp: 'fourmi', s: 1.75, as: 1.7, rgb: [.42, 4.2, .30], n: _t('une cracheuse d\'acide'), hp: 95, v: 4.6, dmg: 13, reach: 2.1, wind: .55, cd: 2.3, heal: 10, rad: .5, hl: .7, shot: 'acide', ai: 'tireur' },
+  reine: { sp: 'fourmi', s: 3.7, as: 1.55, al: 1.65, hs: 1.05, n: _t('la reine des fourmis'), hp: 4200, v: 3.1, dmg: 32, reach: 4.4, wind: .5, cd: 1.2, heal: 100, rad: 1.1, hl: 2.4, kb: 9, boss: _t('Reine des fourmis'), add: 'ouvriere', shot: 'acide', ai: 'reine' },
+  nymphe: { sp: 'cafard', s: .21, nw: 1, c: 0xffd9b0, n: _t('une nymphe de cafard'), hp: 88, v: 7.4, dmg: 12, reach: 1.45, wind: .26, cd: .8, heal: 9, rad: .38, hl: .4, fat: 1.25, ai: 'melee' },
+  cafard: { sp: 'cafard', s: 1, n: _t('le cafard'), hp: 5200, v: 6.2, dmg: 35, reach: 5, wind: .5, cd: 1.5, heal: 100, rad: 1.5, hl: 2.4, kb: 12, boss: _t('Mâle dominant'), add: 'nymphe', ai: 'cafard' },
+  araigneau: { sp: 'araignee', s: .25, c: 0xffe2c4, n: _t('une petite araignée'), hp: 66, v: 6.6, dmg: 13, reach: 1.5, wind: .28, cd: 1.1, heal: 8, rad: .34, hl: .2, fat: 1.3, jump: 1, ai: 'melee' },
+  araignee: { sp: 'araignee', s: 1, n: _t('l\'araignée-loup'), hp: 4700, v: 6.6, dmg: 34, reach: 5.2, wind: .42, cd: 1.3, heal: 100, rad: 1.3, hl: 1.5, kb: 9, boss: _t('Araignée-loup'), add: 'araigneau', shot: 'toile', ai: 'araignee' },
+  guepe: { sp: 'guepe', s: .62, n: _t('une guêpe'), hp: 72, v: 7.5, dmg: 15, reach: 1.25, wind: .5, cd: 2.6, heal: 9, rad: .4, hl: .4, fat: 1.25, fly: 1, ai: 'vol' },
+  frelon: { sp: 'guepe', s: 1.9, as: 1.12, al: 1.1, c: 0xffa56a, n: _t('la reine des frelons'), hp: 4300, v: 9.5, dmg: 38, reach: 2.6, wind: .7, cd: 1.7, heal: 100, rad: 1.1, hl: 1.6, kb: 12, fly: 1, boss: _t('Reine des frelons'), add: 'guepe', shot: 'dard', ai: 'frelon' },
   // ennemis du grand jardin
-  eclair: { sp: 'fourmi', s: .8, c: 0xffd860, n: 'une fourmi éclair', hp: 30, v: 9.6, dmg: 7, reach: 1.35, wind: .2, cd: .7, heal: 5, rad: .28, hl: .32, fat: 1.35, ai: 'melee' },
-  exploseuse: { sp: 'fourmi', s: 1.35, as: 1.75, c: 0xff7038, n: 'une fourmi explosive', hp: 95, v: 6.4, dmg: 34, reach: 2.4, wind: .6, cd: 1, heal: 10, rad: .42, hl: .55, boum: 1, ai: 'melee' },
-  nourrice: { sp: 'fourmi', s: 1.3, as: 1.5, c: 0x9fe8ff, n: 'une nourrice', hp: 190, v: 4.6, dmg: 8, reach: 1.6, wind: .5, cd: 3.2, heal: 20, rad: .42, hl: .5, soin: 1, elite: 1, ai: 'tireur' },
-  blinde: { sp: 'cafard', s: .40, nw: 1, c: 0x86a878, n: 'un cafard blindé', hp: 330, v: 5.2, dmg: 24, reach: 2.4, wind: .42, cd: 1.1, heal: 22, rad: .62, hl: .85, kb: 8, arm: .5, elite: 1, ai: 'melee' },
-  veuve: { sp: 'araignee', s: .48, c: 0x34343c, n: 'une veuve', hp: 260, v: 7, dmg: 20, reach: 2.6, wind: .32, cd: 1.3, heal: 20, rad: .6, hl: .5, jump: 1, shot: 'toile', elite: 1, ai: 'melee' },
-  fantome: { sp: 'araignee', s: .32, c: 0x5c6680, n: 'une araignée fantôme', hp: 72, v: 8.2, dmg: 14, reach: 1.7, wind: .26, cd: 1, heal: 9, rad: .4, hl: .25, fat: 1.25, jump: 1, amb: 1, ai: 'melee' },
-  frelonne: { sp: 'guepe', s: 1.0, c: 0xff9058, n: 'un frelon', hp: 190, v: 8, dmg: 19, reach: 1.6, wind: .55, cd: 2.4, heal: 18, rad: .6, hl: .6, fly: 1, shot: 'dard', elite: 1, ai: 'vol' },
-  capitaine: { sp: 'fourmi', s: 2.7, hs: 1.55, c: 0xc06a58, n: 'la capitaine', hp: 2300, v: 4.6, dmg: 28, reach: 3.5, wind: .45, cd: 1.3, heal: 60, rad: .8, hl: 1.7, kb: 8, boss: 'Capitaine des fourmis', add: 'eclair', shot: 'acide', ai: 'reine' },
-  cuirasse: { sp: 'cafard', s: 1.12, c: 0x7c9a70, n: 'le cafard cuirassé', hp: 3600, v: 5.4, dmg: 36, reach: 5.4, wind: .55, cd: 1.6, heal: 100, rad: 1.65, hl: 2.6, kb: 13, arm: .6, boss: 'Cafard cuirassé', tip: 'Sa carapace arrête les balles : vise la tête', add: 'blinde', sum: .4, ai: 'cafard' },
-  veuvenoire: { sp: 'araignee', s: 1.2, c: 0x2c2c36, n: 'la veuve noire', hp: 4300, v: 7.6, dmg: 36, reach: 6, wind: .4, cd: 1.15, heal: 100, rad: 1.5, hl: 1.7, kb: 10, boss: 'Veuve noire', add: 'fantome', shot: 'toile', ai: 'araignee' },
-  bourreau: { sp: 'guepe', s: 1.65, as: 1.2, al: 1.2, c: 0x6a6070, n: 'le frelon noir', hp: 3300, v: 11, dmg: 34, reach: 2.4, wind: .6, cd: 1.4, heal: 100, rad: 1, hl: 1.4, kb: 11, fly: 1, boss: 'Frelon noir', add: 'guepe', shot: 'dard', ai: 'frelon' },
-  imperatrice: { sp: 'fourmi', s: 5.4, as: 1.7, al: 1.7, hs: 1.1, c: 0xa888d0, n: 'l\'impératrice', hp: 9000, v: 3.4, dmg: 38, reach: 6.2, wind: .55, cd: 1.1, heal: 150, rad: 1.6, hl: 3.4, kb: 12, boss: 'L\'impératrice', tip: 'Elle appelle ses gardes du corps quand elle faiblit', add: ['soldat', 'exploseuse', 'eclair', 'ouvriere'], garde: ['cuirasse', 'veuvenoire'], shot: 'acide', ai: 'reine' },
-  ver: { sp: 'ver', s: 3, n: 'le fouisseur', hp: 5600, v: 9, dmg: 36, reach: LONG * .93, wind: .62, wind2: .85, cd: 1.2, heal: 100, rad: 1.2, hl: .3, kb: 11, boss: 'Le fouisseur', tip: 'Quand la terre se soulève, écarte-toi. Tire quand il est au sol.', add: 'ouvriere', shot: 'boue', ai: 'ver' }
+  eclair: { sp: 'fourmi', s: .8, c: 0xffd860, n: _t('une fourmi éclair'), hp: 30, v: 9.6, dmg: 7, reach: 1.35, wind: .2, cd: .7, heal: 5, rad: .28, hl: .32, fat: 1.35, ai: 'melee' },
+  exploseuse: { sp: 'fourmi', s: 1.35, as: 1.75, c: 0xff7038, n: _t('une fourmi explosive'), hp: 95, v: 6.4, dmg: 34, reach: 2.4, wind: .6, cd: 1, heal: 10, rad: .42, hl: .55, boum: 1, ai: 'melee' },
+  nourrice: { sp: 'fourmi', s: 1.3, as: 1.5, c: 0x9fe8ff, n: _t('une nourrice'), hp: 190, v: 4.6, dmg: 8, reach: 1.6, wind: .5, cd: 3.2, heal: 20, rad: .42, hl: .5, soin: 1, elite: 1, ai: 'tireur' },
+  blinde: { sp: 'cafard', s: .40, nw: 1, c: 0x86a878, n: _t('un cafard blindé'), hp: 330, v: 5.2, dmg: 24, reach: 2.4, wind: .42, cd: 1.1, heal: 22, rad: .62, hl: .85, kb: 8, arm: .5, elite: 1, ai: 'melee' },
+  veuve: { sp: 'araignee', s: .48, c: 0x34343c, n: _t('une veuve'), hp: 260, v: 7, dmg: 20, reach: 2.6, wind: .32, cd: 1.3, heal: 20, rad: .6, hl: .5, jump: 1, shot: 'toile', elite: 1, ai: 'melee' },
+  fantome: { sp: 'araignee', s: .32, c: 0x5c6680, n: _t('une araignée fantôme'), hp: 72, v: 8.2, dmg: 14, reach: 1.7, wind: .26, cd: 1, heal: 9, rad: .4, hl: .25, fat: 1.25, jump: 1, amb: 1, ai: 'melee' },
+  frelonne: { sp: 'guepe', s: 1.0, c: 0xff9058, n: _t('un frelon'), hp: 190, v: 8, dmg: 19, reach: 1.6, wind: .55, cd: 2.4, heal: 18, rad: .6, hl: .6, fly: 1, shot: 'dard', elite: 1, ai: 'vol' },
+  capitaine: { sp: 'fourmi', s: 2.7, hs: 1.55, c: 0xc06a58, n: _t('la capitaine'), hp: 2300, v: 4.6, dmg: 28, reach: 3.5, wind: .45, cd: 1.3, heal: 60, rad: .8, hl: 1.7, kb: 8, boss: _t('Capitaine des fourmis'), add: 'eclair', shot: 'acide', ai: 'reine' },
+  cuirasse: { sp: 'cafard', s: 1.12, c: 0x7c9a70, n: _t('le cafard cuirassé'), hp: 3600, v: 5.4, dmg: 36, reach: 5.4, wind: .55, cd: 1.6, heal: 100, rad: 1.65, hl: 2.6, kb: 13, arm: .6, boss: _t('Cafard cuirassé'), tip: _t('Sa carapace arrête les balles : vise la tête'), add: 'blinde', sum: .4, ai: 'cafard' },
+  veuvenoire: { sp: 'araignee', s: 1.2, c: 0x2c2c36, n: _t('la veuve noire'), hp: 4300, v: 7.6, dmg: 36, reach: 6, wind: .4, cd: 1.15, heal: 100, rad: 1.5, hl: 1.7, kb: 10, boss: _t('Veuve noire'), add: 'fantome', shot: 'toile', ai: 'araignee' },
+  bourreau: { sp: 'guepe', s: 1.65, as: 1.2, al: 1.2, c: 0x6a6070, n: _t('le frelon noir'), hp: 3300, v: 11, dmg: 34, reach: 2.4, wind: .6, cd: 1.4, heal: 100, rad: 1, hl: 1.4, kb: 11, fly: 1, boss: _t('Frelon noir'), add: 'guepe', shot: 'dard', ai: 'frelon' },
+  imperatrice: { sp: 'fourmi', s: 5.4, as: 1.7, al: 1.7, hs: 1.1, c: 0xa888d0, n: _t('l\'impératrice'), hp: 9000, v: 3.4, dmg: 38, reach: 6.2, wind: .55, cd: 1.1, heal: 150, rad: 1.6, hl: 3.4, kb: 12, boss: _t('L\'impératrice'), tip: _t('Elle appelle ses gardes du corps quand elle faiblit'), add: ['soldat', 'exploseuse', 'eclair', 'ouvriere'], garde: ['cuirasse', 'veuvenoire'], shot: 'acide', ai: 'reine' },
+  ver: { sp: 'ver', s: 3, n: _t('le fouisseur'), hp: 5600, v: 9, dmg: 36, reach: LONG * .93, wind: .62, wind2: .85, cd: 1.2, heal: 100, rad: 1.2, hl: .3, kb: 11, boss: _t('Le fouisseur'), tip: _t('Quand la terre se soulève, écarte-toi. Tire quand il est au sol.'), add: 'ouvriere', shot: 'boue', ai: 'ver' }
 };
-const ZONES = ['Le campement', 'La forêt d\'herbe', 'Le ruisseau', 'Le potager', 'La fourmilière'];
+const ZONES = [_t('Le campement'), _t('La forêt d\'herbe'), _t('Le ruisseau'), _t('Le potager'), _t('La fourmilière')];
 export const MISSIONS = {
-  fourmis: { n: 'Premier contact', ar: 'pot', d: 'Onze pays évacués le même jour. Trouver la reine, rapporter une preuve. Huit vagues.', waves: [
-    { o: { ouvriere: 16 }, t: 'Les éclaireuses' },
-    { o: { ouvriere: 18, cracheuse: 5 }, t: 'Tirs d\'acide' },
-    { o: { ouvriere: 20, soldat: 5 }, t: 'Les soldats' },
-    { o: { cracheuse: 12, ouvriere: 12 }, t: 'Barrage d\'acide' },
-    { o: { ouvriere: 36 }, t: 'Assaut massif' },
-    { o: { soldat: 12, cracheuse: 6 }, t: 'La garde royale' },
-    { o: { ouvriere: 30, cracheuse: 8, soldat: 8 }, t: 'La colonie entière' },
-    { boss: ['reine'], o: { ouvriere: 10, soldat: 3 }, t: 'La reine' }
+  fourmis: { n: _t('Premier contact'), ar: 'pot', d: _t('Onze pays évacués le même jour. Trouver la reine, rapporter une preuve. Huit vagues.'), waves: [
+    { o: { ouvriere: 16 }, t: _t('Les éclaireuses') },
+    { o: { ouvriere: 18, cracheuse: 5 }, t: _t('Tirs d\'acide') },
+    { o: { ouvriere: 20, soldat: 5 }, t: _t('Les soldats') },
+    { o: { cracheuse: 12, ouvriere: 12 }, t: _t('Barrage d\'acide') },
+    { o: { ouvriere: 36 }, t: _t('Assaut massif') },
+    { o: { soldat: 12, cracheuse: 6 }, t: _t('La garde royale') },
+    { o: { ouvriere: 30, cracheuse: 8, soldat: 8 }, t: _t('La colonie entière') },
+    { boss: ['reine'], o: { ouvriere: 10, soldat: 3 }, t: _t('La reine') }
   ] },
-  cafard: { n: 'Derrière les murs', ar: 'cuisine', d: 'Un élevage parmi quarante-sept. Abattre le mâle. Six vagues.', waves: [
-    { o: { nymphe: 14 }, t: 'Les nymphes' },
-    { o: { nymphe: 20, ouvriere: 9 }, t: 'Mouvement dans les murs' },
-    { o: { ouvriere: 22, cracheuse: 6 }, t: 'Les fourmis suivent' },
-    { o: { nymphe: 30 }, t: 'Elles remontent des pieds de table' },
-    { o: { nymphe: 22, soldat: 6 }, t: 'L\'avant-garde' },
-    { boss: ['cafard'], o: { nymphe: 7 }, t: 'Le mâle dominant' }
+  cafard: { n: _t('Derrière les murs'), ar: 'cuisine', d: _t('Un élevage parmi quarante-sept. Abattre le mâle. Six vagues.'), waves: [
+    { o: { nymphe: 14 }, t: _t('Les nymphes') },
+    { o: { nymphe: 20, ouvriere: 9 }, t: _t('Mouvement dans les murs') },
+    { o: { ouvriere: 22, cracheuse: 6 }, t: _t('Les fourmis suivent') },
+    { o: { nymphe: 30 }, t: _t('Elles remontent des pieds de table') },
+    { o: { nymphe: 22, soldat: 6 }, t: _t('L\'avant-garde') },
+    { boss: ['cafard'], o: { nymphe: 7 }, t: _t('Le mâle dominant') }
   ] },
-  araignee: { n: 'Silence radio', ar: 'bureau', d: 'L\'équipe Deux a trouvé un émetteur. Elle ne répond plus. Six vagues.', waves: [
-    { o: { araigneau: 13 }, t: 'La portée' },
-    { o: { araigneau: 18, ouvriere: 8 }, t: 'Elles sautent' },
-    { o: { araigneau: 16, cracheuse: 7 }, t: 'Encerclés' },
-    { o: { araigneau: 32 }, t: 'Le nid' },
-    { o: { araigneau: 20, nymphe: 14 }, t: 'Aucune issue' },
-    { boss: ['araignee'], o: { araigneau: 7 }, t: 'La mère' }
+  araignee: { n: _t('Silence radio'), ar: 'bureau', d: _t('L\'équipe Deux a trouvé un émetteur. Elle ne répond plus. Six vagues.'), waves: [
+    { o: { araigneau: 13 }, t: _t('La portée') },
+    { o: { araigneau: 18, ouvriere: 8 }, t: _t('Elles sautent') },
+    { o: { araigneau: 16, cracheuse: 7 }, t: _t('Encerclés') },
+    { o: { araigneau: 32 }, t: _t('Le nid') },
+    { o: { araigneau: 20, nymphe: 14 }, t: _t('Aucune issue') },
+    { boss: ['araignee'], o: { araigneau: 7 }, t: _t('La mère') }
   ] },
-  guepes: { n: 'Supériorité aérienne', ar: 'assiette', d: 'Plus aucun avion ne vole. Rouvrir le ciel. Six vagues.', waves: [
-    { o: { guepe: 9 }, t: 'Les éclaireuses' },
-    { o: { guepe: 11, nymphe: 9 }, t: 'Air et sol' },
-    { o: { guepe: 18 }, t: 'L\'essaim' },
-    { o: { nymphe: 16, ouvriere: 16, guepe: 6 }, t: 'Assaut au sol' },
-    { o: { guepe: 26 }, t: 'Attaque générale' },
-    { boss: ['frelon'], o: { guepe: 6 }, t: 'La reine' }
+  guepes: { n: _t('Supériorité aérienne'), ar: 'assiette', d: _t('Plus aucun avion ne vole. Rouvrir le ciel. Six vagues.'), waves: [
+    { o: { guepe: 9 }, t: _t('Les éclaireuses') },
+    { o: { guepe: 11, nymphe: 9 }, t: _t('Air et sol') },
+    { o: { guepe: 18 }, t: _t('L\'essaim') },
+    { o: { nymphe: 16, ouvriere: 16, guepe: 6 }, t: _t('Assaut au sol') },
+    { o: { guepe: 26 }, t: _t('Attaque générale') },
+    { boss: ['frelon'], o: { guepe: 6 }, t: _t('La reine') }
   ] },
-  ver: { n: 'Sous la surface', ar: 'pot', d: 'Quarante-sept séismes, à la même minute. L\'un est sous nos pieds. Sept vagues.', waves: [
-    { o: { ouvriere: 14, nymphe: 5 }, t: 'Premières secousses' },
-    { o: { nymphe: 20 }, t: 'Elles remontent' },
-    { o: { ouvriere: 18, cracheuse: 7 }, t: 'L\'entrée des galeries' },
-    { o: { araigneau: 14, nymphe: 14 }, t: 'Exode' },
-    { o: { soldat: 9, ouvriere: 16 }, t: 'Secousses' },
-    { o: { ouvriere: 22, nymphe: 14, araigneau: 8 }, t: 'Elles fuient' },
-    { boss: ['ver'], o: { ouvriere: 8 }, t: 'Contact sous nos pieds' }
+  ver: { n: _t('Sous la surface'), ar: 'pot', d: _t('Quarante-sept séismes, à la même minute. L\'un est sous nos pieds. Sept vagues.'), waves: [
+    { o: { ouvriere: 14, nymphe: 5 }, t: _t('Premières secousses') },
+    { o: { nymphe: 20 }, t: _t('Elles remontent') },
+    { o: { ouvriere: 18, cracheuse: 7 }, t: _t('L\'entrée des galeries') },
+    { o: { araigneau: 14, nymphe: 14 }, t: _t('Exode') },
+    { o: { soldat: 9, ouvriere: 16 }, t: _t('Secousses') },
+    { o: { ouvriere: 22, nymphe: 14, araigneau: 8 }, t: _t('Elles fuient') },
+    { boss: ['ver'], o: { ouvriere: 8 }, t: _t('Contact sous nos pieds') }
   ] },
-  invasion: { n: 'Dernière ligne', ar: 'bureau', d: 'Tenir une heure, le temps de copier leurs fichiers. Dix vagues, quatre chefs.', waves: [
-    { o: { ouvriere: 16, araigneau: 7 }, t: 'Première ligne' },
-    { o: { nymphe: 15, guepe: 8 }, t: 'Sur tous les côtés' },
-    { o: { cracheuse: 9, ouvriere: 18 }, t: 'Sous l\'acide' },
-    { boss: ['reine'], o: { cracheuse: 5, soldat: 3 }, t: 'La reine des fourmis' },
-    { o: { soldat: 9, guepe: 9, araigneau: 10 }, t: 'Les élites' },
-    { o: { guepe: 22, nymphe: 8 }, t: 'La nuée' },
-    { boss: ['cafard'], o: { nymphe: 6 }, t: 'Le mâle dominant' },
-    { o: { ouvriere: 26, nymphe: 14, araigneau: 14 }, t: 'Elles n\'arrêtent plus' },
-    { o: { soldat: 12, cracheuse: 10, guepe: 12 }, t: 'Dernier rempart' },
-    { boss: ['cafard', 'araignee'], o: { nymphe: 4, araigneau: 4 }, t: 'Deux signatures' }
+  invasion: { n: _t('Dernière ligne'), ar: 'bureau', d: _t('Tenir une heure, le temps de copier leurs fichiers. Dix vagues, quatre chefs.'), waves: [
+    { o: { ouvriere: 16, araigneau: 7 }, t: _t('Première ligne') },
+    { o: { nymphe: 15, guepe: 8 }, t: _t('Sur tous les côtés') },
+    { o: { cracheuse: 9, ouvriere: 18 }, t: _t('Sous l\'acide') },
+    { boss: ['reine'], o: { cracheuse: 5, soldat: 3 }, t: _t('La reine des fourmis') },
+    { o: { soldat: 9, guepe: 9, araigneau: 10 }, t: _t('Les élites') },
+    { o: { guepe: 22, nymphe: 8 }, t: _t('La nuée') },
+    { boss: ['cafard'], o: { nymphe: 6 }, t: _t('Le mâle dominant') },
+    { o: { ouvriere: 26, nymphe: 14, araigneau: 14 }, t: _t('Elles n\'arrêtent plus') },
+    { o: { soldat: 12, cracheuse: 10, guepe: 12 }, t: _t('Dernier rempart') },
+    { boss: ['cafard', 'araignee'], o: { nymphe: 4, araigneau: 4 }, t: _t('Deux signatures') }
   ] },
-  jardin: { n: 'La longue nuit', ar: 'jardin', d: 'Vingt vagues dans le noir complet, à la lampe torche. À jouer au casque.', waves: [
-    { z: 0, n: 0, o: { ouvriere: 14 }, t: 'Contact au campement' },
-    { z: 0, n: 0, o: { ouvriere: 12, guepe: 6, eclair: 7 }, t: 'Elles testent la ligne' },
-    { z: 0, n: .08, o: { exploseuse: 6, ouvriere: 12, eclair: 6 }, t: 'Les rouges explosent : tiens-les à distance' },
-    { z: 0, n: .15, boss: ['capitaine'], o: { ouvriere: 10, eclair: 6 }, t: 'La capitaine' },
-    { z: 1, n: .3, o: { araigneau: 20, nymphe: 6, cracheuse: 3 }, t: 'Embuscade' },
-    { z: 1, n: .38, o: { fantome: 14, araigneau: 8, veuve: 2 }, t: 'Surveille tes arrières' },
-    { z: 1, n: .45, o: { veuve: 5, nymphe: 14, nourrice: 2, exploseuse: 4 }, t: 'Les veuves chassent' },
-    { z: 1, n: .52, boss: ['araignee'], o: { araigneau: 8, fantome: 4 }, t: 'Araignée-loup' },
-    { z: 2, n: .56, o: { cracheuse: 10, guepe: 10, nourrice: 2 }, t: 'Tenir les ponts' },
-    { z: 2, n: .6, boss: ['cuirasse'], o: { nymphe: 10, blinde: 3 }, t: 'Le blindé' },
-    { z: 2, n: .64, o: { frelonne: 6, guepe: 12, exploseuse: 6 }, t: 'Menace aérienne' },
-    { z: 2, n: .7, boss: ['frelon', 'cafard'], bh: .7, o: { guepe: 4, nymphe: 5 }, t: 'Sur deux fronts' },
-    { z: 3, n: .78, o: { soldat: 8, ouvriere: 18, exploseuse: 6, nourrice: 2 }, t: 'Le potager est perdu' },
-    { z: 3, n: .84, boss: ['ver'], o: { nymphe: 8, blinde: 2 }, t: 'Secousses' },
-    { z: 3, n: .92, o: { fantome: 18, veuve: 6, eclair: 12 }, t: 'Plus aucune lumière' },
-    { z: 3, n: 1, boss: ['veuvenoire', 'bourreau'], bh: .75, o: { fantome: 8 }, t: 'Deux signatures' },
-    { z: 4, n: 1, o: { soldat: 12, cracheuse: 8, ouvriere: 20, blinde: 5 }, t: 'Aux portes de la fourmilière' },
-    { z: 4, n: 1, boss: ['reine', 'capitaine', 'capitaine'], bh: .65, o: { soldat: 5, cracheuse: 5 }, t: 'La garde de l\'impératrice' },
-    { z: 4, n: 1, o: { ouvriere: 14, eclair: 10, exploseuse: 6, soldat: 6, veuve: 4, blinde: 4, fantome: 8, frelonne: 4, nourrice: 2 }, t: 'Tout ce qui reste' },
-    { z: 4, n: 1, boss: ['imperatrice'], o: { soldat: 6, exploseuse: 4, eclair: 8 }, t: 'L\'impératrice' }
+  jardin: { n: _t('La longue nuit'), ar: 'jardin', d: _t('Vingt vagues dans le noir complet, à la lampe torche. À jouer au casque.'), waves: [
+    { z: 0, n: 0, o: { ouvriere: 14 }, t: _t('Contact au campement') },
+    { z: 0, n: 0, o: { ouvriere: 12, guepe: 6, eclair: 7 }, t: _t('Elles testent la ligne') },
+    { z: 0, n: .08, o: { exploseuse: 6, ouvriere: 12, eclair: 6 }, t: _t('Les rouges explosent : tiens-les à distance') },
+    { z: 0, n: .15, boss: ['capitaine'], o: { ouvriere: 10, eclair: 6 }, t: _t('La capitaine') },
+    { z: 1, n: .3, o: { araigneau: 20, nymphe: 6, cracheuse: 3 }, t: _t('Embuscade') },
+    { z: 1, n: .38, o: { fantome: 14, araigneau: 8, veuve: 2 }, t: _t('Surveille tes arrières') },
+    { z: 1, n: .45, o: { veuve: 5, nymphe: 14, nourrice: 2, exploseuse: 4 }, t: _t('Les veuves chassent') },
+    { z: 1, n: .52, boss: ['araignee'], o: { araigneau: 8, fantome: 4 }, t: _t('Araignée-loup') },
+    { z: 2, n: .56, o: { cracheuse: 10, guepe: 10, nourrice: 2 }, t: _t('Tenir les ponts') },
+    { z: 2, n: .6, boss: ['cuirasse'], o: { nymphe: 10, blinde: 3 }, t: _t('Le blindé') },
+    { z: 2, n: .64, o: { frelonne: 6, guepe: 12, exploseuse: 6 }, t: _t('Menace aérienne') },
+    { z: 2, n: .7, boss: ['frelon', 'cafard'], bh: .7, o: { guepe: 4, nymphe: 5 }, t: _t('Sur deux fronts') },
+    { z: 3, n: .78, o: { soldat: 8, ouvriere: 18, exploseuse: 6, nourrice: 2 }, t: _t('Le potager est perdu') },
+    { z: 3, n: .84, boss: ['ver'], o: { nymphe: 8, blinde: 2 }, t: _t('Secousses') },
+    { z: 3, n: .92, o: { fantome: 18, veuve: 6, eclair: 12 }, t: _t('Plus aucune lumière') },
+    { z: 3, n: 1, boss: ['veuvenoire', 'bourreau'], bh: .75, o: { fantome: 8 }, t: _t('Deux signatures') },
+    { z: 4, n: 1, o: { soldat: 12, cracheuse: 8, ouvriere: 20, blinde: 5 }, t: _t('Aux portes de la fourmilière') },
+    { z: 4, n: 1, boss: ['reine', 'capitaine', 'capitaine'], bh: .65, o: { soldat: 5, cracheuse: 5 }, t: _t('La garde de l\'impératrice') },
+    { z: 4, n: 1, o: { ouvriere: 14, eclair: 10, exploseuse: 6, soldat: 6, veuve: 4, blinde: 4, fantome: 8, frelonne: 4, nourrice: 2 }, t: _t('Tout ce qui reste') },
+    { z: 4, n: 1, boss: ['imperatrice'], o: { soldat: 6, exploseuse: 4, eclair: 8 }, t: _t('L\'impératrice') }
   ] }
 };
 // mode infini : les vagues sont tirées au sort, les mêmes chez tous les joueurs (m.g), de plus en plus dures ; un chef toutes les cinq vagues
-const INFINI = (ar, ou) => ({ n: 'Mode infini', ar, inf: 1, d: `Des vagues sans fin ${ou}, un chef toutes les cinq vagues. Toutes les trois vagues, une créature dorée se cache parmi les autres : abats-la pour t\'améliorer.`, waves: [] });
-Object.assign(MISSIONS, { infini: INFINI('cuisine', 'sur la table de la cuisine'), infini_jouets: INFINI('jouets', 'sur le tapis de jeu') });
+const INFINI = (ar, ou) => ({ n: _t('Mode infini'), ar, inf: 1, d: _t`Des vagues sans fin ${ou}, un chef toutes les cinq vagues. Toutes les trois vagues, une créature dorée se cache parmi les autres : abats-la pour t\'améliorer.`, waves: [] });
+Object.assign(MISSIONS, { infini: INFINI('cuisine', _t('sur la table de la cuisine')), infini_jouets: INFINI('jouets', _t('sur le tapis de jeu')) });
 export const cleInf = k => k === 'infini' ? 'inf' : 'inf_' + MISSIONS[k].ar;   // record de chaque carte, à part
-const RENFORTS = [['ouvriere', 0, 1, 'Les ouvrières'], ['nymphe', 1, 1.2, 'Les nymphes arrivent'], ['araigneau', 2, 1.2, 'Les petites araignées'], ['cracheuse', 3, 2, 'Les cracheuses d\'acide'], ['eclair', 5, .8, 'Les fourmis éclair'], ['guepe', 6, 1.6, 'Les guêpes'], ['soldat', 7, 3, 'Les fourmis soldats'], ['exploseuse', 8, 2, 'Les rouges explosent'], ['fantome', 10, 1.6, 'Surveille tes arrières'], ['nourrice', 11, 5, 'Les nourrices soignent les autres'], ['blinde', 12, 4, 'Les cafards blindés'], ['veuve', 13, 3.5, 'Les veuves'], ['frelonne', 15, 3.5, 'Les frelons']], CHEFS = ['reine', 'cafard', 'araignee', 'frelon', 'capitaine', 'cuirasse', 'veuvenoire', 'bourreau'];
+const RENFORTS = [['ouvriere', 0, 1, _t('Les ouvrières')], ['nymphe', 1, 1.2, _t('Les nymphes arrivent')], ['araigneau', 2, 1.2, _t('Les petites araignées')], ['cracheuse', 3, 2, _t('Les cracheuses d\'acide')], ['eclair', 5, .8, _t('Les fourmis éclair')], ['guepe', 6, 1.6, _t('Les guêpes')], ['soldat', 7, 3, _t('Les fourmis soldats')], ['exploseuse', 8, 2, _t('Les rouges explosent')], ['fantome', 10, 1.6, _t('Surveille tes arrières')], ['nourrice', 11, 5, _t('Les nourrices soignent les autres')], ['blinde', 12, 4, _t('Les cafards blindés')], ['veuve', 13, 3.5, _t('Les veuves')], ['frelonne', 15, 3.5, _t('Les frelons')]], CHEFS = ['reine', 'cafard', 'araignee', 'frelon', 'capitaine', 'cuirasse', 'veuvenoire', 'bourreau'];
 const vagues = new Map(); function genere(i, g) {
   const cle = g + '.' + i; if (vagues.has(cle)) return vagues.get(cle); let a = (g + i * 7919) | 0; const h = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const L = RENFORTS.filter(r => r[1] <= i), neuf = L.find(r => r[1] === i), S = neuf ? [neuf] : [], n = Math.min(L.length, 1 + (i > 0) + (i > 5) + (i > 10)); while (S.length < n) { const r = L[Math.floor(h() * L.length)]; if (!S.includes(r)) S.push(r); }
   const c = (i + 1) % 5 ? null : (i + 1) / 5 - 1, B = Math.min(14 + i * 3, 90) * (c === null ? 1 : .35), P = S.map(() => .5 + h()), T = P.reduce((x, y) => x + y), w = { o: {}, t: neuf ? neuf[3] : '' }; S.forEach((r, k) => w.o[r[0]] = clamp(Math.round(B * P[k] / T / r[2]), 1, r[0] === 'nourrice' ? 3 : 60));
   if (c !== null) { w.boss = [CHEFS[c % 8]]; if (c >= 4) { w.boss.push(CHEFS[(c + 3) % 8]); w.bh = .7; } } vagues.set(cle, w); return w;
 }
-export const LEVELS = ['Normal', 'Difficile', 'Impossible'];
+export const LEVELS = ['Normal', _t('Difficile'), 'Impossible'];
 const DIF = [{ hp: .75, dmg: .6, n: .8, heal: .6, tok: 2, cd: 1.3 }, { hp: 1, dmg: .9, n: 1, heal: .5, tok: 3, cd: 1 }, { hp: 1.3, dmg: 1.3, n: 1.3, heal: .35, tok: 5, cd: .78 }], REV = 3, REVR = 3, VIER = 30, IMM = 3;
 const ST = ['walk', 'bite', 'spit', 'wind', 'charge', 'rear', 'slam', 'fly', 'dive', 'leap', 'stun', 'roar', 'under', 'emerge', 'plonge'], CAP = 60, PAS = 1 / 20, r2 = x => Math.round(x * 100) / 100, r3 = x => Math.round(x * 1000) / 1000, $ = i => document.getElementById(i);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -433,7 +434,7 @@ export class Mission {
   // ---------- chez tout le monde ----------
   apply(m) {
     const g = this.g, fx = g.fx, my = g.my, H = g.ui; this.exp.lit(m); if (ECO.has(m.t)) { this.eco.apply(m); return; } if (m.t === 'mq' || m.t === 'ma') { this.dor?.apply(m); return; }
-    if (m.t === 'bn') { const [id, ty, p, q, hp, max, dor] = m.b || [], P = vec(p); if (!TYPES[ty] || !P || this.bugs.has(id)) return; const b = new Bug(id, ty, P, new THREE.Quaternion(...q)); b.hp = hp; b.max = max; b.dor = dor === 1; if (ty === 'ver') b.st = 'under'; this.bugs.set(id, b); if (b.T.boss) { H.msg(b.T.boss, b.T.tip || 'Tir à la tête et quand il est sonné : plus de dégâts', true); setTimeout(() => g.phase === 'play' && H.msg(), b.T.tip ? 4600 : 3200); sfx.play('b_boss', -5); sfx.at('b_roar', P, 4, 14); g.shake(1); this.hud(); } else if (b.dor) this.dor?.arrive(b); else if (!b.T.fly) fx.a.emit(6, P, UP, DUST); }
+    if (m.t === 'bn') { const [id, ty, p, q, hp, max, dor] = m.b || [], P = vec(p); if (!TYPES[ty] || !P || this.bugs.has(id)) return; const b = new Bug(id, ty, P, new THREE.Quaternion(...q)); b.hp = hp; b.max = max; b.dor = dor === 1; if (ty === 'ver') b.st = 'under'; this.bugs.set(id, b); if (b.T.boss) { H.msg(b.T.boss, b.T.tip || _t('Tir à la tête et quand il est sonné : plus de dégâts'), true); setTimeout(() => g.phase === 'play' && H.msg(), b.T.tip ? 4600 : 3200); sfx.play('b_boss', -5); sfx.at('b_roar', P, 4, 14); g.shake(1); this.hud(); } else if (b.dor) this.dor?.arrive(b); else if (!b.T.fly) fx.a.emit(6, P, UP, DUST); }
     else if (m.t === 'bs') { if (this.host || !Number.isFinite(m.k)) return; this.hor.recu(m.k, performance.now()); for (const s of relit(m.b)) { const b = this.bugs.get(s.id); if (b) ajoute(b, { p: s.p, q: s.q, saut: s.saut, st: ST[s.st] || 'walk' }, m.k, this.hor.t); } }
     else if (m.t === 'mr') { for (const i of m.i || []) { const b = this.bugs.get(i); if (b) b.rg = 1; } }
     else if (m.t === 'bh') { const b = this.bugs.get(m.id); if (!b) return; b.hp = m.hp; b.fl = 1; if (m.by >= 0) b.rg = 0; this.touch(b, m, false); }
@@ -446,14 +447,14 @@ export class Mission {
     else if (m.t === 'bx') { const p = this.proj.get(m.id); if (p) this.splat(p, null); }
     else if (m.t === 'br') { const p = vec(m.p); if (!p) return; const q = new THREE.Mesh(this.wg, this.wm.clone()); q.position.copy(p); g.scene.add(q); this.waves.push({ p, R: +m.r || 5, sp: +m.v || 12, c: .6, d: m.d, by: m.by, m: q, hit: new Set() }); fx.a.emit(26, p.clone().add(v3(0, .2, 0)), v3(0, .35, 0), DUST); sfx.at('b_slam', p, m.d ? 2 : -3, 9); if (my?.alive) g.shake(clamp(1.6 - my.p.distanceTo(p) / 14, 0, 1.2)); }
     else if (m.t === 'mw') { this.eco.ferme(); if (!m.late) this.dor?.manche(); this.wv = m.w; if (Number.isInteger(m.g)) this.graine = m.g; const w = this.vague(m.w); this.nuit?.vague(m.w, this.nv, !!w?.boss); this.tot = this.left = m.n; this.state = 'fight'; const zp = this.w.cfg.camps?.[w?.z]; if (zp) { this.z = w.z; this.zone = v3(...zp); } if (w && !m.late && !w.boss) { H.msg(this.titre(m.w), w.t || '', true); setTimeout(() => g.phase === 'play' && H.msg(), 2200); sfx.play('b_wave', -9); } this.hud(); }
-    else if (m.t === 'mz') { const p = this.w.cfg.camps?.[m.z]; if (!p) return; this.z = m.z; this.zone = v3(...p); this.state = 'marche'; H.msg(ZONES[m.z], 'Avancez jusqu\'au repère', true); setTimeout(() => g.phase === 'play' && H.msg(), 2800); sfx.play('b_wave', -12); this.hud(); }
-    else if (m.t === 'mp') { H.msg('Vague repoussée', my && !my.alive ? 'Tu reviens en jeu' : `${touche('shop')} : ouvrir la boutique`, true); setTimeout(() => g.phase === 'play' && H.msg(), 2600); sfx.play('win', -15); this.nuit?.repos(); this.state = 'pause'; this.pt = (this.pt0 = performance.now()) + clamp(+m.s || 0, 0, 60) * 1000; this.lastS = 0; this.hud(); }
+    else if (m.t === 'mz') { const p = this.w.cfg.camps?.[m.z]; if (!p) return; this.z = m.z; this.zone = v3(...p); this.state = 'marche'; H.msg(ZONES[m.z], _t('Avancez jusqu\'au repère'), true); setTimeout(() => g.phase === 'play' && H.msg(), 2800); sfx.play('b_wave', -12); this.hud(); }
+    else if (m.t === 'mp') { H.msg(_t('Vague repoussée'), my && !my.alive ? _t('Tu reviens en jeu') : _t`${touche('shop')} : ouvrir la boutique`, true); setTimeout(() => g.phase === 'play' && H.msg(), 2600); sfx.play('win', -15); this.nuit?.repos(); this.state = 'pause'; this.pt = (this.pt0 = performance.now()) + clamp(+m.s || 0, 0, 60) * 1000; this.lastS = 0; this.hud(); }
     else if (m.t === 'ml') { this.left = m.l; this.hud(); } else if (m.t === 'mi') { const p = vec(m.p), f = g.fighters.get(m.id); if (!p || !f) return; this.graves.get(m.id)?.m.removeFromParent(); const q = this.stele(f); q.position.copy(p); g.scene.add(q); this.graves.set(m.id, { p, m: q }); }
     else if (m.t === 'me') this.over(m);
   }
   over(m) {
     this.gagne = m.ok; this.dor?.qui.clear(); if (this.dor?.ouvert) { this.dor.ouvert = false; this.g.ui.screen(null); } if (m.ok) this.nuit?.aube();     const g = this.g; g.phase = 'end'; g.frozen = true; const ep = m.ok && g.my?.model && !g.epi; if (ep) g.epi = new (filme(this.key) ? classe(this.key, true) : Epilogue)(g); if (ep) g.votes([], this.players().map(f => f.id).filter(i => i < 100)); g.ui.fin(ep ? (filme(this.key)?.finale ?? FINALE) * 1000 : 1600); const t = `${Math.floor(m.s / 60)} min ${String(m.s % 60).padStart(2, '0')}`, k = (m.k || []).map(([i, n]) => `${g.fighters.get(i)?.name || 'Joueur'} ${n}`).join(', '); this.neuf = false; if (this.M.inf) { const d = store.get(cleInf(this.key), {}), n = Math.max(0, m.w); this.neuf = n > (d[this.lvl] || 0); if (this.neuf) { d[this.lvl] = n; store.set(cleInf(this.key), d); } } if (m.ok) { const d = store.get('mis', {}); this.neuf = (d[this.key] ?? -1) < this.lvl; d[this.key] = Math.max(d[this.key] ?? -1, this.lvl); store.set('mis', d); }
-    g.ui.msg(this.M.inf ? 'Fin de la partie' : m.ok ? 'Mission réussie' : 'Mission échouée', `${this.M.inf ? `${m.w} vague${m.w > 1 ? 's' : ''} repoussée${m.w > 1 ? 's' : ''} en ${t}, niveau ${LEVELS[this.lvl]}. ${this.neuf ? 'Nouveau record !' : `Record : ${store.get(cleInf(this.key), {})[this.lvl] || 0}.`}` : m.ok ? `En ${t}, niveau ${LEVELS[this.lvl]}.` : `${this.titre(m.w)}, après ${t}.`} Éliminations : ${k}.`, true); if (!m.ok || !filme(this.key)) sfx.play(m.ok ? 'win' : 'lose', -9); this.hud(); tlog('MISSION', m.ok ? 'REUSSIE' : 'ECHOUEE', this.key, 'niveau ' + this.lvl, 'vague ' + (m.w + 1), t, k);
+    g.ui.msg(this.M.inf ? _t('Fin de la partie') : m.ok ? _t('Mission réussie') : _t('Mission échouée'), _t`${this.M.inf ? _t`${m.w} vague${m.w > 1 ? 's' : ''} repoussée${m.w > 1 ? 's' : ''} en ${t}, niveau ${LEVELS[this.lvl]}. ${this.neuf ? _t('Nouveau record !') : _t`Record : ${store.get(cleInf(this.key), {})[this.lvl] || 0}.`}` : m.ok ? _t`En ${t}, niveau ${LEVELS[this.lvl]}.` : _t`${this.titre(m.w)}, après ${t}.`} Éliminations : ${k}.`, true); if (!m.ok || !filme(this.key)) sfx.play(m.ok ? 'win' : 'lose', -9); this.hud(); tlog('MISSION', m.ok ? 'REUSSIE' : 'ECHOUEE', this.key, 'niveau ' + this.lvl, 'vague ' + (m.w + 1), t, k);
   }
   touch(b, m, dead) {
     const g = this.g, my = g.my, mine = my && m.by === my.id, at = mine && g.hitP && performance.now() - g.hitT < 400 ? g.hitP.clone() : b.c, fx = g.fx; fx.a.emit(dead ? 22 : 7, at, v3(0, .4, 0), { ...LYMPH, c: teinte(b).p }); fx.a.emit(dead ? 14 : 3, at, v3(0, .5, 0), SHELL); const o = vec(m.d) || at.clone().sub(b.p).setY(.3).normalize(); if (!dead) fx.sang.touche(b, at, o); else if (b.T.sp !== 'ver') fx.sang.mort(b, at, o, WEAPONS[m.w], m.k === 'head', +m.a || 0, this.w);
@@ -494,12 +495,12 @@ export class Mission {
   terre(b, dt) { const fx = this.g.fx, p = b.p; if (b.st !== b.vt) { b.vt = b.st; if (b.st === 'emerge' || b.st === 'plonge') { fx.a.emit(60, p.clone().add(v3(0, .5, 0)), v3(0, 1.4, 0), { ...BOUE, s0: .22, s1: .1, life: 1.2, v0: 3, v1: 11 }); fx.a.emit(20, p, v3(0, .5, 0), DUST); sfx.at('b_slam', p, 2, 12); if (this.g.my?.alive) this.g.shake(clamp(1.8 - this.g.my.p.distanceTo(p) / 12, 0, 1.3)); } } if (b.st === 'under' || b.st === 'wind') { if (rnd() < dt * 50) fx.a.emit(b.st === 'wind' ? 3 : 1, p.clone().add(v3(rnd(-1, 1), .4, rnd(-1, 1))), v3(0, 1, 0), { ...BOUE, v1: 5 }); if ((b.vr = (b.vr || 0) - dt) <= 0) { b.vr = .22; sfx.at('b_step', p, 0, 9, .2); } } }
   // repère d'un joueur tombé : son casque sur un cercle à sa couleur
   stele(f) { const g = new THREE.Group(), c = new THREE.Color(COLORS[f.slot]), r = new THREE.Mesh(new THREE.RingGeometry(REVR - .14, REVR, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .8, depthWrite: false })), m = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x2ee06a, emissiveIntensity: .9, roughness: .3 }), a = new THREE.Mesh(new THREE.BoxGeometry(.24, .8, .2), m), b = new THREE.Mesh(new THREE.BoxGeometry(.8, .24, .2), m); r.position.y = .06; a.position.y = b.position.y = 1.5; const q = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 60, 6, 1, true).translate(0, 30, 0), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .3, depthWrite: false })); g.add(r, a, b, q); g.traverse(o => o.layers.enable(3)); return g; }
-  soin(dt) { const my = this.g.my; $('hud').classList.toggle('imm', !!my?.alive && my.imu > performance.now()); const u = this.revU, id = my ? this.near3(my) : null; for (const q of this.graves.values()) q.m.rotation.y += dt * 1.6; u.hidden = id === null || this.state !== 'fight'; if (u.hidden) { this.rt = 0; return; } if (id !== this.rid) { this.rid = id; this.rt = 0; } this.rt = (this.rt || 0) + dt; u.firstChild.textContent = `Reste dans le cercle : tu réanimes ${this.g.fighters.get(id)?.name || ''}`; u.lastChild.firstChild.style.width = clamp(this.rt / REV, 0, 1) * 100 + '%'; }
+  soin(dt) { const my = this.g.my; $('hud').classList.toggle('imm', !!my?.alive && my.imu > performance.now()); const u = this.revU, id = my ? this.near3(my) : null; for (const q of this.graves.values()) q.m.rotation.y += dt * 1.6; u.hidden = id === null || this.state !== 'fight'; if (u.hidden) { this.rt = 0; return; } if (id !== this.rid) { this.rid = id; this.rt = 0; } this.rt = (this.rt || 0) + dt; u.firstChild.textContent = _t`Reste dans le cercle : tu réanimes ${this.g.fighters.get(id)?.name || ''}`; u.lastChild.firstChild.style.width = clamp(this.rt / REV, 0, 1) * 100 + '%'; }
   voice(b, dt) { const me = this.g.my; if (!me || (b.vo = (b.vo ?? rnd(2)) - dt) > 0) return; const d = me.vis.distanceTo(b.p), T = b.T; if (T.fly) { b.vo = .32; if (d < 30) sfx.at('b_buzz', b.p, T.boss ? 0 : -9, 3.5, b.st === 'charge' || b.st === 'wind' ? .02 : .07); return; } if (b.speed() > 1 && d < 20) { b.vo = T.boss ? .16 : .24; sfx.at('b_step', b.p, T.boss ? -4 : -15, T.boss ? 7 : 3, .2); if (rnd() < .05) sfx.at('b_chit', b.p, T.boss ? 0 : -12, 5, .15); } else b.vo = .3; if (b.st !== b.vs) { b.vs = b.st; if (b.st === 'roar') sfx.at('b_roar', b.p, 3, 12); else if (b.st === 'wind' || b.st === 'rear') sfx.at('b_hiss', b.p, 0, 9); } }
 
   // ---------- affichage ----------
-  titre(i) { return `Vague ${i + 1}` + (this.M.inf ? '' : ` sur ${this.nv}`); }
-  hud() { const [t, b, m] = $('mi').children, w = this.vague(Math.max(this.wv, 0)); const nx = []; if (this.state === 'pause' && this.pt && this.g.phase === 'play') { const d = el('div', 'next'); d.append(el('kbd', '', touche('shop')), el('span', '', 'Boutique'), el('span', '', 'Prochaine vague dans'), el('em', '', this.repit())); nx.push(d); } t.replaceChildren(el('b', '', this.M.n), el('span', '', this.wv < 0 ? 'Prépare-toi' : this.state === 'marche' ? 'En route' : this.titre(this.wv)), el('span', '', this.state === 'fight' && !w.boss ? `${this.left} ennemi${this.left > 1 ? 's' : ''}` : ''), ...nx); const B = [...this.bugs.values()].filter(b => b.T.boss); b.replaceChildren(...B.map(x => { const d = el('div'); d.append(el('span', '', x.T.boss), el('div')); d.lastChild.append(el('i')); d.dataset.i = x.id; return d; })); this.bars(); }
+  titre(i) { return _t`Vague ${i + 1}` + (this.M.inf ? '' : _t` sur ${this.nv}`); }
+  hud() { const [t, b, m] = $('mi').children, w = this.vague(Math.max(this.wv, 0)); const nx = []; if (this.state === 'pause' && this.pt && this.g.phase === 'play') { const d = el('div', 'next'); d.append(el('kbd', '', touche('shop')), el('span', '', _t('Boutique')), el('span', '', _t('Prochaine vague dans')), el('em', '', this.repit())); nx.push(d); } t.replaceChildren(el('b', '', this.M.n), el('span', '', this.wv < 0 ? _t('Prépare-toi') : this.state === 'marche' ? _t('En route') : this.titre(this.wv)), el('span', '', this.state === 'fight' && !w.boss ? _t`${this.left} ennemi${this.left > 1 ? 's' : ''}` : ''), ...nx); const B = [...this.bugs.values()].filter(b => b.T.boss); b.replaceChildren(...B.map(x => { const d = el('div'); d.append(el('span', '', x.T.boss), el('div')); d.lastChild.append(el('i')); d.dataset.i = x.id; return d; })); this.bars(); }
   // temps restant avant la vague suivante, compté chez chaque joueur
   // chez l'hôte, c'est le vrai temps du jeu : le jeu en pause arrête aussi le compteur
   repit() { return Math.max(0, Math.ceil(this.host ? this.t : (this.pt - performance.now()) / 1000)); }

@@ -1,14 +1,15 @@
 // Cinématique d'ouverture de la course à dos de fourmi : la forêt paisible, les fourmis qui se figent, puis le fourmilier. Jouée dans la vraie forêt de la course.
 // Temps des plans, répliques et bande-son : js/ouverturedata.js, écrit par outils/course/film/son.py. 1 unité = 5 mm.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { v3, clamp, lerp, smooth, damp, rnd, fwd, wrap } from './core.js'; import * as F from './foret.js'; import { sfx } from './sfx.js'; import { OUV } from './ouverturedata.js';
-const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }, QUI = { r: ['Radio', ''], c: ['Cavalier', 'morel'] }, eul = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
+const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }, QUI = { r: ['Radio', ''], c: [_t('Cavalier'), 'morel'] }, eul = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
 const NOMS = Object.keys(OUV.plans), POUSSE = { c: [.20, .15, .10, .5], s0: .5, s1: 2.6, life: 1.1, v0: 2, v1: 7, g: -5, sp: 1.6 };
 export const DUREE = OUV.duree, prepare = () => sfx.film(OUV.son);
 export class Ouverture {
   constructor(co, reste = DUREE) {
     this.co = co; this.t0 = performance.now() - (DUREE - reste) * 1000; this.u = 0; this.bs = sfx.piste(OUV.son); this.muet = sfx.muet; sfx.muet = true; this.fait = new Set(); this.nom = ''; this.lg = null;
-    const I = $('intro'); I.textContent = ''; this.noir = el('u', 'noir'); this.noir.style.opacity = 1; this.ti = el('h1', 'ti', 'Course à dos de fourmi'); this.st = el('q', 'st'); this.da = el('q', 'da'); this.da.append(el('b', '', 'La forêt'), el('span', '', 'À 25 mètres du nid')); I.append(this.da, el('u', 'bande'), this.noir, this.ti, this.st); I.classList.add('cine', 'parle'); $('hud').classList.add('ent');
+    const I = $('intro'); I.textContent = ''; this.noir = el('u', 'noir'); this.noir.style.opacity = 1; this.ti = el('h1', 'ti', _t('Course à dos de fourmi')); this.st = el('q', 'st'); this.da = el('q', 'da'); this.da.append(el('b', '', _t('La forêt')), el('span', '', _t('À 25 mètres du nid'))); I.append(this.da, el('u', 'bande'), this.noir, this.ti, this.st); I.classList.add('cine', 'parle'); $('hud').classList.add('ent');
     this.Z = co.vie.fou.map((q, i) => ({ b: q.b, i, s: 0, x: 0, v: 0, a: 0, y: null }));
   }
   // une seule fois par repère
@@ -29,7 +30,7 @@ export class Ouverture {
     const saute = (s, x, n) => { for (let j = 0; j < n; j++) { const S = s + rnd(-9, 9), X = x + rnd(-9, 9); co.fx.a.emit(2, F.point(S, X, F.sol(S, X) + .1), v3(0, 1, 0), POUSSE); } }; for (const [r, n] of [['b1', 10], ['b2', 20]]) this.une(r, R[r], () => { saute(72, 0, n); co.vie.tombe(F.point(66, 0, 0), n / 2); for (const z of this.Z) z.h = .8 + rnd(.6); }); this.une('pose', R.pose + .03, () => { saute(-8, -3, 34); co.vie.tombe(F.point(-30, 0, 0), 12); });
     this.texte(u); this.noir.style.opacity = 1 - smooth(P.foret - .55, P.foret + .7, u); this.ti.style.opacity = smooth(.15, .5, u) * (1 - smooth(P.foret - .1, P.foret + .45, u)); this.da.style.opacity = smooth(P.foret + .9, P.foret + 1.5, u) * (1 - smooth(P.fourmi - .7, P.fourmi - .1, u));
   }
-  texte(u) { const q = OUV.dit.find(q => u >= q.t - .05 && u < q.t + q.d + .4); if (q !== this.qd) { this.qd = q; if (q) { const [n, c] = QUI[q.q]; this.st.textContent = ''; this.st.append(el('b', c, n), q.x); } } this.st.style.opacity = q ? 1 : 0; }
+  texte(u) { const q = OUV.dit.find(q => u >= q.t - .05 && u < q.t + q.d + .4); if (q !== this.qd) { this.qd = q; if (q) { const [n, c] = QUI[q.q]; this.st.textContent = ''; this.st.append(el('b', c, n), _t(q.x)); } } this.st.style.opacity = q ? 1 : 0; }
   // les autres fourmis au début de chaque plan
   place(pl) {
     for (const z of this.Z) { const i = z.i; z.y = null; z.h = 0; z.a = 0; z.b.st = 'marche'; z.b.look = undefined; z.v = 0; z.vis = true;

@@ -1,4 +1,5 @@
 // Kill cam des modes PVP : chaque navigateur garde les six dernières secondes, puis les rejoue avec les yeux de celui qui t'a eu.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { WEAPONS, v3, lerp, clamp, wrap, rnd, tlog } from './core.js';
 import { Fighter } from './fighter.js'; import { Soldier, ViewModel } from './actors.js'; import { sfx } from './sfx.js';
@@ -26,7 +27,7 @@ export class Rejeu {
     this.n = n; this.ep = ep; this.dv = ep + de; this.td = (k ? k.t : T) + ep + .03; this.tau = t0; this.fin = this.td + APRES; this.by = by.id; this.v = v; this.mo = { dir, part }; this.ev = this.E.filter(e => e.t + (e.id === by.id ? ep : 0) >= t0); this.D = new Map(); this.morts = [];
     for (const f of g.fighters.values()) { const s = this.trouve(f); if (!s) continue; const d = Object.create(Fighter.prototype); Object.assign(d, { g, id: f.id, slot: f.slot, name: f.name, team: f.team, kit: f.kit, bo: f.bo, cl: f.cl, deaths: f.deaths, fige: f.fige, kind: f === by ? 'local' : 'remote', vis: v3(), p: v3(), v: v3(), rx: 0, ry: 0, sm: 0, cd: 0, alive: true, ax: 0, ay: 0 }); d.w = s.w; d.model = new Soldier(d, g.scene); this.D.set(f.id, d); }
     const me = this.me = this.D.get(by.id); if (!me) { this.vide(); return; } if (!this.view) this.view = new ViewModel(me); const V = this.view, o = g.view.scene; V.f = me; V.body(me.cl); V.rig.setKit(me.kit); V.rig.setW(me.w); V.reset(); V.scene.environment = o.environment; V.scene.environmentIntensity = o.environmentIntensity; V.sun.color.copy(g.view.sun.color); V.lit = g.view.lit; this.py = undefined;
-    this.on = true; this.vit = 1; sfx.muet = true; const K = $('kcam'); K.hidden = false; K.querySelector('b').textContent = by.name; K.querySelector('i').textContent = (WEAPONS[w]?.n || '') + (part === 'head' ? ', tir à la tête' : ''); tlog('KILLCAM', by.name, 'recalage', ep.toFixed(2), de.toFixed(2)); this.joue(0);
+    this.on = true; this.vit = 1; sfx.muet = true; const K = $('kcam'); K.hidden = false; K.querySelector('b').textContent = by.name; K.querySelector('i').textContent = (WEAPONS[w]?.n || '') + (part === 'head' ? _t(', tir à la tête') : ''); tlog('KILLCAM', by.name, 'recalage', ep.toFixed(2), de.toFixed(2)); this.joue(0);
   }
   trouve(f) { for (let t = this.tau; t < this.fin; t += .2) { const s = this.etat(f.id, t); if (s) return s[0]; } return null; }
   joue(dt) {

@@ -1,5 +1,6 @@
 // Entrée en scène : un vrai soldat entre dans une cabine, devient une figurine à taille humaine, rétrécit, puis un hélicoptère jouet le dépose sur la map.
 // Tout suit l'horloge du compte à rebours (g.cd) : la scène est la même au même moment chez tous les joueurs.
+import { _t, VIRG } from './lang.js';
 import * as THREE from 'three';
 import { R, COLORS, v3, lerp, clamp, smooth, rnd, rad, key } from './core.js';
 import { colis, tex } from './world.js'; import { mobile } from './ombres.js'; import { sfx } from './sfx.js'; import { COUPE } from './plastique.js'; import { Prologue, moderne, CINE } from './cine.js'; import { classe, filme } from './filmdata.js'; import { Lumiere, voile, solide } from './labo.js';
@@ -23,7 +24,7 @@ function ecran() {
   if (Ec.m) return Ec.m; const c = Ec.c = document.createElement('canvas'); c.width = 512; c.height = 364; Ec.x = c.getContext('2d'); Ec.tx = new THREE.CanvasTexture(c); Ec.tx.colorSpace = THREE.SRGBColorSpace; Ec.tx.anisotropy = 4; Ec.m = new THREE.MeshBasicMaterial({ map: Ec.tx, fog: false, color: new THREE.Color(1.55, 1.7, 1.8) }); dessine(0); return Ec.m;
 }
 export function dessine(t, al) {
-  const x = Ec.x, now = performance.now() / 1000; if (!x || now - Ec.n < .1) return; Ec.n = now; const C = '#7fd8f2', D = '#1f5d74', con = smooth(T.tr0, T.tr1, t), red = clamp((t - T.rai) / (T.fin - T.rai), 0, 1), etat = t < T.ferme ? 'En attente' : t < T.tr1 ? 'Conversion' : t < T.rai ? 'Matière stable' : t < T.fin ? 'Réduction' : 'Terminé', ok = !al && (t >= T.fin || t >= T.tr1 && t < T.rai);
+  const x = Ec.x, now = performance.now() / 1000; if (!x || now - Ec.n < .1) return; Ec.n = now; const C = '#7fd8f2', D = '#1f5d74', con = smooth(T.tr0, T.tr1, t), red = clamp((t - T.rai) / (T.fin - T.rai), 0, 1), etat = t < T.ferme ? _t('En attente') : t < T.tr1 ? _t('Conversion') : t < T.rai ? _t('Matière stable') : t < T.fin ? _t('Réduction') : _t('Terminé'), ok = !al && (t >= T.fin || t >= T.tr1 && t < T.rai);
   x.fillStyle = '#04141d'; x.fillRect(0, 0, 512, 364); x.strokeStyle = '#0b2b39'; x.lineWidth = 1; x.beginPath(); for (let i = 0; i <= 512; i += 32) { x.moveTo(i, 52); x.lineTo(i, 364); } for (let i = 52; i <= 364; i += 26) { x.moveTo(0, i); x.lineTo(512, i); } x.stroke();
   x.fillStyle = '#0d3444'; x.fillRect(0, 0, 512, 46); x.fillStyle = C; x.font = '700 24px sans-serif'; x.fillText('Section 9', 16, 32); x.textAlign = 'right'; x.fillStyle = ok ? '#8df0a8' : t < T.ferme ? C : '#ffcf6b'; if (al) x.fillStyle = al.ok ? '#8df0a8' : '#ff6a55'; x.fillText(al ? al.etat : etat, 496, 32); x.textAlign = 'left';
   // le sujet : la conversion monte des pieds à la tête, puis la silhouette rapetisse
@@ -31,7 +32,7 @@ export function dessine(t, al) {
   sil(); x.fillStyle = D; x.fill(); x.save(); sil(); x.clip(); x.fillStyle = '#6fe08a'; const h = 268 * k * con; x.fillRect(0, 340 - h, 190, h); x.restore(); sil(); x.strokeStyle = C; x.lineWidth = 2; x.stroke(); if (con > 0 && con < 1) { x.fillStyle = '#ffcf6b'; x.fillRect(14, 338 - h, 160, 3); }
   // pouls : plat une fois la chair remplacée
   x.strokeStyle = con > .95 ? '#6fe08a' : C; x.lineWidth = 3; x.beginPath(); for (let i = 0; i <= 290; i += 4) { const u = ((i / 290 * 2.6 - now * 1.1) % 1 + 1) % 1, y = (u < .08 ? -.18 * Math.sin(u / .08 * Math.PI) : u > .16 && u < .2 ? .25 : u >= .2 && u < .25 ? -1 : u >= .25 && u < .29 ? .4 : u > .42 && u < .56 ? -.25 * Math.sin((u - .42) / .14 * Math.PI) : 0) * (1 - con); x.lineTo(202 + i, 122 + y * 46); } x.stroke();
-  x.fillStyle = C; x.font = '20px sans-serif'; const L = [['Taille', al ? al.taille : red >= 1 ? '9 mm' : red > 0 ? Math.round(1800 * Math.pow(.005, red)) + ' mm' : '1,80 m'], ['Polymère', Math.round(con * 100) + ' %'], ['Champ', al ? al.champ : t < T.tr0 - .2 ? 'coupé' : (3.1 + .06 * Math.sin(now * 5)).toFixed(2).replace('.', ',') + ' T']]; L.forEach(([a, b], i) => { const y = 206 + i * 36; x.fillStyle = '#5aa9c2'; x.fillText(a, 204, y); x.fillStyle = '#d8f4fd'; x.textAlign = 'right'; x.fillText(b, 492, y); x.textAlign = 'left'; x.fillStyle = D; x.fillRect(204, y + 9, 288, 2); });
+  x.fillStyle = C; x.font = '20px sans-serif'; const L = [[_t('Taille'), al ? al.taille : red >= 1 ? '9 mm' : red > 0 ? Math.round(1800 * Math.pow(.005, red)) + ' mm' : _t('1,80 m')], [_t('Polymère'), Math.round(con * 100) + _t(' %')], [_t('Champ'), al ? al.champ : t < T.tr0 - .2 ? _t('coupé') : (3.1 + .06 * Math.sin(now * 5)).toFixed(2).replace('.', VIRG) + ' T']]; L.forEach(([a, b], i) => { const y = 206 + i * 36; x.fillStyle = '#5aa9c2'; x.fillText(a, 204, y); x.fillStyle = '#d8f4fd'; x.textAlign = 'right'; x.fillText(b, 492, y); x.textAlign = 'left'; x.fillStyle = D; x.fillRect(204, y + 9, 288, 2); });
   for (let i = 0; i < 24; i++) { const v = .25 + .75 * Math.abs(Math.sin(i * 1.7 + now * (1 + i % 3 * .6))) * (t < T.tr0 ? .35 : 1); x.fillStyle = v > .85 ? '#ffcf6b' : '#3aa3c4'; x.fillRect(204 + i * 12, 346 - v * 44, 8, v * 44); }
   Ec.tx.needsUpdate = true;
 }
@@ -115,7 +116,7 @@ export class Intro {
     this.une('p', T.ferme, () => sfx.play('porte', -7)); this.une('q', T.tr0 - .1, () => sfx.play('scan', -7)); this.une('m', T.rai - .1, () => sfx.play('machine', -6)); this.une('h', T.macro - .1, () => sfx.play('helico', -9)); this.une('l', T.sol, () => sfx.play('land', -10)); this.une('s', T.saut, () => sfx.play('jump2', -12));
     if (this.t >= INTRO) { this.end(true); return; }
     // 1. le faisceau monte et change la chair en plastique ; 2. la figurine rétrécit
-    const y0 = this.L[0].c.y, dit = this.pro || t < T.tr0 - .3 ? '' : t < T.tr1 + .7 ? 'Conversion de la matière' : t < T.rai - .3 ? '' : t < T.fin + .2 ? 'Réduction : 1,80 m vers 9 mm' : ''; COUPE.value = t < T.tr0 ? -1e6 : t < T.tr1 ? r.localToWorld(v3(0, y0, 0)).y : 1e6; if (this.et.textContent !== dit) this.et.textContent = dit; this.et.style.opacity = dit ? 1 : 0;
+    const y0 = this.L[0].c.y, dit = this.pro || t < T.tr0 - .3 ? '' : t < T.tr1 + .7 ? _t('Conversion de la matière') : t < T.rai - .3 ? '' : t < T.fin + .2 ? _t('Réduction : 1,80 m vers 9 mm') : ''; COUPE.value = t < T.tr0 ? -1e6 : t < T.tr1 ? r.localToWorld(v3(0, y0, 0)).y : 1e6; if (this.et.textContent !== dit) this.et.textContent = dit; this.et.style.opacity = dit ? 1 : 0;
     this.L.forEach((o, i) => {
       const f = o.f, m = f.model; if (!m) return; const w = t + o.e, c = o.c; o.h.tick(dt); if (lab) c?.tick(w); let big = 1, yaw = 0; const vis = v3(), vel = v3();
       if (lab) {

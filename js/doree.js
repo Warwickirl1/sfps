@@ -1,44 +1,45 @@
 // Mode infini : toutes les trois vagues, une des créatures, prise au hasard, est dorée. Quand elle tombe, chaque joueur garde une amélioration parmi trois tirées au sort. L'hôte décide, les autres affichent.
+import { _t, VIRG } from './lang.js';
 import * as THREE from 'three';
 import { WEAPONS, v3, rnd, pick, clamp, damp, lerp, UP, tlog } from './core.js'; import { RAYON } from './boutique.js'; import { touche } from './touches.js'; import { MOBILE } from './ombres.js'; import { Fighter } from './fighter.js'; import { TYPES } from './mission.js'; import { tex } from './world.js'; import { sfx } from './sfx.js';
 const DESC = v3(0, -1, 0), $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const TOUS = 3;   // une créature dorée toutes les trois vagues
 export const DUREE = 5;   // la vie supplémentaire dure cinq vagues
 const DELAI = 15, SOUFFLE = 3, ARMES = Object.keys(RAYON).length;   // secondes pour choisir en ligne, puis à l'abri après le choix
-const n2 = x => (Math.round(x * 100) / 100).toString().replace('.', ',');
+const n2 = x => (Math.round(x * 100) / 100).toString().replace('.', VIRG);
 // ange gardien, niveau n : manches d'attente et vie rendue
 const SEUIL = 20, ANGES = 5, ANGE = n => [Math.max(6 - n, 1), Math.round(30 * 1.1 ** (n - 1))];
 // chaque arme portée, avec son temps de rechargement actuel puis le prochain
-const temps = f => f.kit.g.filter(i => WEAPONS[i] && !WEAPONS[i].melee).map(i => { const t = WEAPONS[i].rl, n = f.bo.r || 0; return `${WEAPONS[i].n} : ${n2(t * Fighter.recharge(n))} s, puis ${n2(t * Fighter.recharge(n + 1))} s`; }).join('\n');
-const n1 = x => (Math.round(x * 10) / 10).toString().replace('.', ','), arme = f => f.W.melee ? f.kit.g.find(i => !WEAPONS[i].melee) ?? 4 : f.w;
+const temps = f => f.kit.g.filter(i => WEAPONS[i] && !WEAPONS[i].melee).map(i => { const t = WEAPONS[i].rl, n = f.bo.r || 0; return _t`${WEAPONS[i].n} : ${n2(t * Fighter.recharge(n))} s, puis ${n2(t * Fighter.recharge(n + 1))} s`; }).join('\n');
+const n1 = x => (Math.round(x * 10) / 10).toString().replace('.', VIRG), arme = f => f.W.melee ? f.kit.g.find(i => !WEAPONS[i].melee) ?? 4 : f.w;
 // lettre : [titre, phrase pour le joueur f, dessin]
 export const AM = {
-  v: ['+10 % de vitesse', (f, m, n = 1) => `En tout : +${10 * ((f.bo.v || 0) + n)} % de ta vitesse de base`, '<path d="M8 12l12 12L8 36M22 12l12 12-12 12"/><path d="M38 12v24" opacity=".45"/>'],
-  d: ['+10 % de dégâts', (f, m, n = 1) => `En tout : +${10 * ((f.bo.d || 0) + n)} % des dégâts de base`, '<path d="M17 40V20c0-7 3-12 7-15 4 3 7 8 7 15v20zM17 32h14M17 21h14"/>'],
-  h: ['+10 % de vie', (f, m, n = 1) => `${f.pv()} points de vie, puis ${f.pv(n)}`, '<path d="M24 40C10 30 6 23 6 17a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z"/>'],
-  c: ['+10 % de munitions par chargeur', (f, m, n = 1) => { const i = arme(f); return `${WEAPONS[i].n} : ${f.mag(i)} balle${f.mag(i) > 1 ? 's' : ''}, puis ${f.mag(i, n)}`; }, '<path d="M15 6h16l3 34H18zM17 14h14M17 22h15M18 30h15"/>'],
-  l: ['+2 % de vol de vie', (f, m, n = 1) => `${2 * ((f.bo.l || 0) + n)} % des dégâts que tu fais te rendent de la vie`, '<path d="M24 5c8 11 13 17 13 25a13 13 0 0 1-26 0c0-8 5-14 13-25z"/><path d="M24 23v14M17 30h14"/>'],
-  s: ['+1 emplacement d\'arme', f => `Tu portes ${2 + (f.bo.s || 0)} armes, puis ${3 + (f.bo.s || 0)}. À remplir à la boutique.`, '<path d="M6 12h36v24H6zM24 18v12M18 24h12"/>'],
-  t: ['+10 % de cadence de tir', (f, m, n = 1) => { const W = WEAPONS[arme(f)], c = f.bo.t || 0, q = x => Math.round(W.rpm * (1 + .1 * x)); return `${W.n} : ${q(c)} coups par minute, puis ${q(c + n)}`; }, '<path d="M8 40V22c0-5 2-9 5-12 3 3 5 7 5 12v18zM30 14h12M30 24h12M30 34h12M8 33h10"/>'],
-  g: ['Ange gardien', () => `Sous ${SEUIL} points de vie, il t'en rend ${ANGE(1)[1]}. Il revient ${ANGE(1)[0]} manches plus tard.`, '<ellipse cx="24" cy="7" rx="9" ry="3"/><path d="M24 15l14 5v8c0 8-6 13-14 16-8-3-14-8-14-16v-8zM24 23v12M18 29h12"/>'],
-  r: ['Rechargement 40 % plus court', f => temps(f), '<path d="M39 24a15 15 0 1 1-5-11M35 4v10H25"/>'],
-  e: ['+1 vie', (f, m) => `Elle te relève sur place, jusqu'à la vague ${m.wv + DUREE + 1}`, '<path d="M18 6h12v12h12v12H30v12H18V30H6V18h12z"/>'],
-  j: ['Super saut', f => `Des ressorts sous les pieds : ton deuxième saut monte ${haut(f, 1)} fois plus haut et te porte où tu vas`, '<path d="M14 6h20M14 42h20M15 10l18 5-18 6 18 6-18 6 18 5"/>'],
-  w: ['Dash', f => `Appuie deux fois très vite sur ${touche('av')} pour foncer. Délai : ${n1(Fighter.DELAI[1])} s`, '<path d="M22 10l14 14-14 14M10 10l14 14-14 14"/><path d="M4 17h7M2 24h12M4 31h7" opacity=".45"/>']
+  v: [_t('+10 % de vitesse'), (f, m, n = 1) => _t`En tout : +${10 * ((f.bo.v || 0) + n)} % de ta vitesse de base`, '<path d="M8 12l12 12L8 36M22 12l12 12-12 12"/><path d="M38 12v24" opacity=".45"/>'],
+  d: [_t('+10 % de dégâts'), (f, m, n = 1) => _t`En tout : +${10 * ((f.bo.d || 0) + n)} % des dégâts de base`, '<path d="M17 40V20c0-7 3-12 7-15 4 3 7 8 7 15v20zM17 32h14M17 21h14"/>'],
+  h: [_t('+10 % de vie'), (f, m, n = 1) => _t`${f.pv()} points de vie, puis ${f.pv(n)}`, '<path d="M24 40C10 30 6 23 6 17a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 6-4 13-18 23z"/>'],
+  c: [_t('+10 % de munitions par chargeur'), (f, m, n = 1) => { const i = arme(f); return _t`${WEAPONS[i].n} : ${f.mag(i)} balle${f.mag(i) > 1 ? 's' : ''}, puis ${f.mag(i, n)}`; }, '<path d="M15 6h16l3 34H18zM17 14h14M17 22h15M18 30h15"/>'],
+  l: [_t('+2 % de vol de vie'), (f, m, n = 1) => _t`${2 * ((f.bo.l || 0) + n)} % des dégâts que tu fais te rendent de la vie`, '<path d="M24 5c8 11 13 17 13 25a13 13 0 0 1-26 0c0-8 5-14 13-25z"/><path d="M24 23v14M17 30h14"/>'],
+  s: [_t('+1 emplacement d\'arme'), f => _t`Tu portes ${2 + (f.bo.s || 0)} armes, puis ${3 + (f.bo.s || 0)}. À remplir à la boutique.`, '<path d="M6 12h36v24H6zM24 18v12M18 24h12"/>'],
+  t: [_t('+10 % de cadence de tir'), (f, m, n = 1) => { const W = WEAPONS[arme(f)], c = f.bo.t || 0, q = x => Math.round(W.rpm * (1 + .1 * x)); return _t`${W.n} : ${q(c)} coups par minute, puis ${q(c + n)}`; }, '<path d="M8 40V22c0-5 2-9 5-12 3 3 5 7 5 12v18zM30 14h12M30 24h12M30 34h12M8 33h10"/>'],
+  g: [_t('Ange gardien'), () => _t`Sous ${SEUIL} points de vie, il t'en rend ${ANGE(1)[1]}. Il revient ${ANGE(1)[0]} manches plus tard.`, '<ellipse cx="24" cy="7" rx="9" ry="3"/><path d="M24 15l14 5v8c0 8-6 13-14 16-8-3-14-8-14-16v-8zM24 23v12M18 29h12"/>'],
+  r: [_t('Rechargement 40 % plus court'), f => temps(f), '<path d="M39 24a15 15 0 1 1-5-11M35 4v10H25"/>'],
+  e: [_t('+1 vie'), (f, m) => _t`Elle te relève sur place, jusqu'à la vague ${m.wv + DUREE + 1}`, '<path d="M18 6h12v12h12v12H30v12H18V30H6V18h12z"/>'],
+  j: [_t('Super saut'), f => _t`Des ressorts sous les pieds : ton deuxième saut monte ${haut(f, 1)} fois plus haut et te porte où tu vas`, '<path d="M14 6h20M14 42h20M15 10l18 5-18 6 18 6-18 6 18 5"/>'],
+  w: ['Dash', f => _t`Appuie deux fois très vite sur ${touche('av')} pour foncer. Délai : ${n1(Fighter.DELAI[1])} s`, '<path d="M22 10l14 14-14 14M10 10l14 14-14 14"/><path d="M4 17h7M2 24h12M4 31h7" opacity=".45"/>']
 };
 const haut = (f, n) => 1 + 2 * n, MAXI = 4, NIV = new Set('jwrgx');   // niveau maximal du dash, en attente (w) comme en distance (x) ; ceux-là se prennent une fois, puis montent d'un niveau à la fois
 // améliorer ce qu'on a déjà, carte « a » + lettre : un pourcentage compte double, le saut et le dash montent d'un niveau, la vie en réserve dure plus longtemps
 const PLUS = {
-  v: 'Vitesse améliorée', d: 'Dégâts améliorés', h: 'Vie améliorée', c: 'Chargeur amélioré', t: 'Cadence améliorée', l: 'Vol de vie amélioré',
-  r: ['Rechargement encore 20 % plus court', f => temps(f)],
-  g: ['Ange gardien amélioré', f => { const [a, b] = ANGE(f.bo.g), [c, d] = ANGE(f.bo.g + 1); return `Attente : ${a} manches, puis ${c}\nVie rendue : ${b}, puis ${d}`; }],
-  e: ['Vie supplémentaire prolongée', f => `Gardée jusqu'à la vague ${Math.min(...f.vies) + 1}, puis ${Math.min(...f.vies) + 1 + DUREE}`],
-  j: ['Super saut amélioré', f => `${haut(f, f.bo.j)} fois plus haut qu'un saut normal, puis ${haut(f, f.bo.j + 1)} fois`],
-  x: ['Dash plus long', f => `Distance : ${8 + 2 * (f.bo.x || 0)} pas, puis ${10 + 2 * (f.bo.x || 0)}`],
-  w: ['Dash plus fréquent', f => `Délai : ${n1(Fighter.DELAI[f.bo.w])} s, puis ${n1(Fighter.DELAI[f.bo.w + 1])} s`]
+  v: _t('Vitesse améliorée'), d: _t('Dégâts améliorés'), h: _t('Vie améliorée'), c: _t('Chargeur amélioré'), t: _t('Cadence améliorée'), l: _t('Vol de vie amélioré'),
+  r: [_t('Rechargement encore 20 % plus court'), f => temps(f)],
+  g: [_t('Ange gardien amélioré'), f => { const [a, b] = ANGE(f.bo.g), [c, d] = ANGE(f.bo.g + 1); return _t`Attente : ${a} manches, puis ${c}\nVie rendue : ${b}, puis ${d}`; }],
+  e: [_t('Vie supplémentaire prolongée'), f => _t`Gardée jusqu'à la vague ${Math.min(...f.vies) + 1}, puis ${Math.min(...f.vies) + 1 + DUREE}`],
+  j: [_t('Super saut amélioré'), f => _t`${haut(f, f.bo.j)} fois plus haut qu'un saut normal, puis ${haut(f, f.bo.j + 1)} fois`],
+  x: [_t('Dash plus long'), f => _t`Distance : ${8 + 2 * (f.bo.x || 0)} pas, puis ${10 + 2 * (f.bo.x || 0)}`],
+  w: [_t('Dash plus fréquent'), f => _t`Délai : ${n1(Fighter.DELAI[f.bo.w])} s, puis ${n1(Fighter.DELAI[f.bo.w + 1])} s`]
 };
-const carte = k => { if (typeof k !== 'string') return null; if (Object.hasOwn(AM, k)) return AM[k]; const x = k[1]; if (k.length !== 2 || k[0] !== 'a' || !Object.hasOwn(PLUS, x)) return null; const p = PLUS[x], d = `<g transform="translate(0 9) scale(.8)">${AM[x === 'x' ? 'w' : x][2]}</g><path d="M41 3v12M35 9h12"/>`; return Array.isArray(p) ? [p[0], p[1], d] : [p, (f, m) => 'Compte double. ' + AM[x][1](f, m, 2), d]; };
-const COURT = { v: 'Vitesse', d: 'Dégâts', h: 'Vie', c: 'Chargeur', t: 'Cadence', l: 'Vol de vie' }, trace = k => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${carte(k)[2]}</svg>`, svg = k => { const d = el('i'); d.innerHTML = trace(k); return d; };
+const carte = k => { if (typeof k !== 'string') return null; if (Object.hasOwn(AM, k)) return AM[k]; const x = k[1]; if (k.length !== 2 || k[0] !== 'a' || !Object.hasOwn(PLUS, x)) return null; const p = PLUS[x], d = `<g transform="translate(0 9) scale(.8)">${AM[x === 'x' ? 'w' : x][2]}</g><path d="M41 3v12M35 9h12"/>`; return Array.isArray(p) ? [p[0], p[1], d] : [p, (f, m) => _t('Compte double. ') + AM[x][1](f, m, 2), d]; };
+const COURT = { v: _t('Vitesse'), d: _t('Dégâts'), h: _t('Vie'), c: _t('Chargeur'), t: _t('Cadence'), l: _t('Vol de vie') }, trace = k => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${carte(k)[2]}</svg>`, svg = k => { const d = el('i'); d.innerHTML = trace(k); return d; };
 const ECLAT = { c: [7, 4.1, .8, 1], s0: .13, s1: .02, life: 1.1, v0: .4, v1: 1.6, g: .8, sp: 2 }, GERBE = { c: [8, 4.6, .9, 1], s0: .30, s1: .04, life: 1.3, v0: 4, v1: 12, g: -7, sp: 1.6 };
 
 export class Dorees {
@@ -63,7 +64,7 @@ export class Dorees {
   // à la place du jeu, à chaque image de l'arrêt
   arret(dt) {
     if (this.m.host) this.hostTick(dt); for (const id of this.qui) if (!this.g.fighters.has(id)) this.qui.delete(id); if (this.ouvert) this.temps(); this.reprend();
-    const L = [...this.qui].filter(id => id !== this.g.my?.id).map(id => this.g.fighters.get(id).name), t = this.gel && !this.ouvert && L.length ? `Partie en pause : ${L.join(', ')} ${L.length > 1 ? 'choisissent' : 'choisit'} une amélioration` : ''; if (this.at.textContent !== t) this.at.textContent = t; this.at.hidden = !t;
+    const L = [...this.qui].filter(id => id !== this.g.my?.id).map(id => this.g.fighters.get(id).name), t = this.gel && !this.ouvert && L.length ? _t`Partie en pause : ${L.join(', ')} ${L.length > 1 ? _t('choisissent') : _t('choisit')} une amélioration` : ''; if (this.at.textContent !== t) this.at.textContent = t; this.at.hidden = !t;
   }
   // tout le monde a choisi : on repart, à l'abri un instant, et le compteur des invités rattrape l'arrêt
   reprend() { if (this.gel || !this.tg) return; const n = performance.now(); if (!this.m.host && this.m.pt) this.m.pt += n - Math.max(this.tg, this.m.pt0 || 0); this.tg = 0; this.at.hidden = true; this.at.textContent = ''; for (const f of this.m.players()) if (f.kind !== 'bot') f.imu = f.imc = n + SOUFFLE * 1000; }
@@ -112,9 +113,9 @@ export class Dorees {
     if (m.t === 'mq') { if (this.m.state === 'end') return; this.tg ||= now; for (const [id, c] of m.l || []) { const f = g.fighters.get(id); if (!f || !Array.isArray(c)) continue; this.qui.add(id); if (g.lob?.code) f.imu = now + (+m.s || DELAI) * 1000; if (f === my) this.ouvre(c.filter(carte), +m.s || DELAI); } return; }
     if (carte(m.a)) this.qui.delete(m.id); const f = g.fighters.get(m.id); if (!f || !m.b || !Array.isArray(m.v)) return; const p0 = f.pv(), g0 = f.bo.g || 0; f.bo = {}; for (const k of [...Object.keys(AM), 'x']) if (Number.isInteger(m.b[k]) && m.b[k] > 0) f.bo[k] = Math.min(m.b[k], 999); f.vies = m.v.filter(Number.isInteger); if (f.alive) f.hp = Math.min(f.hp + Math.max(f.pv() - p0, 0), f.max);
     if (f.bo.g) f.gct = ANGE(f.bo.g)[0]; if (Number.isFinite(m.gc)) f.gcd = m.gc; else if (g0 && f.bo.g > g0) f.gcd = Math.max((f.gcd || 0) - (f.bo.g - g0), 0);
-    if (m.a === 'ange' && m.hp > 0) { f.hp = m.hp; const p = f.vis.clone().add(v3(0, .9, 0)); if (f === my) { sfx.play('b_heal', -6); sfx.play('doree', -14); g.ui.msg('Ange gardien', `Il te rend ${ANGE(f.bo.g)[1]} points de vie`, true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 2000); } else { g.fx.b.emit(40, p, v3(0, .8, 0), GERBE); sfx.at('b_heal', f.vis, -2, 6); } g.fx.ring(p, 2.4, 3, true, .5); }
+    if (m.a === 'ange' && m.hp > 0) { f.hp = m.hp; const p = f.vis.clone().add(v3(0, .9, 0)); if (f === my) { sfx.play('b_heal', -6); sfx.play('doree', -14); g.ui.msg(_t('Ange gardien'), _t`Il te rend ${ANGE(f.bo.g)[1]} points de vie`, true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 2000); } else { g.fx.b.emit(40, p, v3(0, .8, 0), GERBE); sfx.at('b_heal', f.vis, -2, 6); } g.fx.ring(p, 2.4, 3, true, .5); }
     if (carte(m.a) && f.kind !== 'bot') f.imu = f.imc = now + SOUFFLE * 1000;
-    if (f === my) { if (m.a === 'x') { g.ui.msg('Vie utilisée', 'Ta vie supplémentaire t\'a relevé', true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 2400); sfx.play('win', -14); } else if (carte(m.a)) { if (this.ouvert) this.ferme(); sfx.play('b_heal', -8); if (m.a === 'j' || m.a === 'w') { f.dcd = 0; g.ui.msg(AM[m.a][0], m.a === 'j' ? `Saute, puis appuie encore sur ${touche('saut')} en l'air` : `Appuie deux fois très vite sur ${touche('av')}`, true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 3600); } } this.liste(); g.armed(); } this.reprend();
+    if (f === my) { if (m.a === 'x') { g.ui.msg(_t('Vie utilisée'), _t('Ta vie supplémentaire t\'a relevé'), true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 2400); sfx.play('win', -14); } else if (carte(m.a)) { if (this.ouvert) this.ferme(); sfx.play('b_heal', -8); if (m.a === 'j' || m.a === 'w') { f.dcd = 0; g.ui.msg(AM[m.a][0], m.a === 'j' ? _t`Saute, puis appuie encore sur ${touche('saut')} en l'air` : _t`Appuie deux fois très vite sur ${touche('av')}`, true); setTimeout(() => g.phase === 'play' && !this.ouvert && g.ui.msg(), 3600); } } this.liste(); g.armed(); } this.reprend();
   }
   // elle entre en scène sans annonce ni barre de vie, juste un tintement ; puis elle tombe
   arrive() { sfx.play('doree', -6); }
@@ -126,14 +127,14 @@ export class Dorees {
   }
   // ---------- l'écran ----------
   ouvre(c, s) { if (c.length < 3 || this.ouvert) return; const g = this.g, n = performance.now(); this.ouvert = true; this.c0 = c; this.t0 = n; this.fin = n + s * 1000; g.keys.clear(); g.ui.msg(); $('choixg').replaceChildren(...c.map((k, i) => { const b = el('button'); b.append(svg(k), el('b', '', carte(k)[0]), el('span', '', carte(k)[1](g.my, this.m)), el('kbd', '', i + 1)); b.dataset.k = k; b.onclick = () => this.choisit(k); return b; })); this.temps(); g.ui.screen('choix'); document.exitPointerLock?.(); if (!this.ec) addEventListener('keydown', this.ec = e => { if (!this.ouvert) return; e.stopImmediatePropagation(); const i = /^(?:Digit|Numpad)([123])$/.exec(e.code); if (i && !e.repeat) this.choisit(this.c0[i[1] - 1]); }, true); }
-  temps() { const t = this.g.lob?.code ? `Choix au hasard dans ${Math.max(0, Math.ceil((this.fin - performance.now()) / 1000))} s. La partie est en pause.` : 'La partie est en pause.', q = $('choixt'); if (q.textContent !== t) q.textContent = t; }
+  temps() { const t = this.g.lob?.code ? _t`Choix au hasard dans ${Math.max(0, Math.ceil((this.fin - performance.now()) / 1000))} s. La partie est en pause.` : _t('La partie est en pause.'), q = $('choixt'); if (q.textContent !== t) q.textContent = t; }
   // un clic de tir encore en cours ne doit pas choisir à la place du joueur
   choisit(k) { if (!this.ouvert || performance.now() - this.t0 < 700) return; this.ferme(true); if (this.g.isHost) this.prend(this.g.my, k); else this.g.net.to(0, { t: 'am', k }); }
   ferme(clic) { if (!this.ouvert) return; this.ouvert = false; this.g.ui.screen(null); this.g.ui.lock(clic); }
   // ce qu'on a déjà gagné
   liste() {
     const f = this.g.my, b = f.bo, L = []; const un = (k, t) => { const d = el('span'); d.append(svg(k), t); L.push(d); };
-    for (const k in COURT) if (b[k]) un(k, `${COURT[k]} ${k === 'l' ? '' : '+'}${(k === 'l' ? 2 : 10) * b[k]} %`); if (b.r) un('r', `Recharge -${Math.round(100 * (1 - Fighter.recharge(b.r)))} %`); if (b.s) un('s', `${2 + b.s} armes`); for (const v of f.vies) un('e', `1 vie, jusqu'à la vague ${v + 1}`); this.u.replaceChildren(...L); this.capacites();
+    for (const k in COURT) if (b[k]) un(k, `${COURT[k]} ${k === 'l' ? '' : '+'}${(k === 'l' ? 2 : 10) * b[k]} %`); if (b.r) un('r', _t`Recharge -${Math.round(100 * (1 - Fighter.recharge(b.r)))} %`); if (b.s) un('s', _t`${2 + b.s} armes`); for (const v of f.vies) un('e', _t`1 vie, jusqu'à la vague ${v + 1}`); this.u.replaceChildren(...L); this.capacites();
   }
   // capacités à droite de la barre de vie : l'icône s'assombrit quand la capacité a servi, puis se redécouvre en tournant
   capacites() {

@@ -1,5 +1,6 @@
 // La fin de la mission du géant : quand le tueur va toucher le sol, on se met dessous, on martèle Espace pour accumuler de la force, puis on le renvoie dans l'espace.
 // L'hôte compte les appuis de tout le monde. Moins le tueur a de vie, plus chaque appui donne de force et moins elle retombe. Tout est à vitesse normale, sans secousse.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { v3, clamp, lerp, smooth, damp, rnd } from './core.js'; import { RT } from './terre.js'; import { sfx } from './sfx.js'; import { Cratere } from './cratere.js'; import { touche } from './touches.js';
 const Y = v3(0, 1, 0), A = v3(), B = v3(), Q = new THREE.Quaternion(), QI = new THREE.Quaternion(), QR = new THREE.Quaternion();
@@ -18,7 +19,7 @@ export class Poussee {
     this.co = co; this.b = b; this.e = 1; this.F = this.Fv = 0; this.x = 0; this.t = 0; this.imp = 0; this.n = 0; this.net = 0; this.H = b.r * .93 + MAINS;
     // où et quand il arrive à hauteur de mains
     const r = RT + this.H, d = b.dir, k = b.p0.dot(d), q = k * k - b.p0.lengthSq() + r * r; this.tc = q > 0 ? (-k - Math.sqrt(q)) / b.vv : 1e9; this.u = b.p0.clone().addScaledVector(b.v, this.tc).normalize();
-    const h = this.h = document.createElement('div'); h.className = 'po'; h.innerHTML = '<b></b><div class="jf"><i></i></div><kbd></kbd><span></span>'; h.children[2].textContent = touche('saut'); co.h.append(h); this.mk = document.createElement('div'); this.mk.className = 'sous'; co.h.append(this.mk); co.parle('a13'); co.dit('Mets-toi dessous !', 'Il va toucher le sol. Va sous l\'astéroïde pour l\'arrêter à mains nues', 4.5); sfx.play('geant_alerte', -8);
+    const h = this.h = document.createElement('div'); h.className = 'po'; h.innerHTML = '<b></b><div class="jf"><i></i></div><kbd></kbd><span></span>'; h.children[2].textContent = touche('saut'); co.h.append(h); this.mk = document.createElement('div'); this.mk.className = 'sous'; co.h.append(this.mk); co.parle('a13'); co.dit(_t('Mets-toi dessous !'), _t('Il va toucher le sol. Va sous l\'astéroïde pour l\'arrêter à mains nues'), 4.5); sfx.play('geant_alerte', -8);
   }
   reste() { return this.tc - this.b.t; }
   loin(p) { return this.co.haut(p, A).angleTo(this.u) * RT; }
@@ -48,7 +49,7 @@ export class Poussee {
       const h = this.L - .10 + MAINS - .62 * plie - so; b.qr.identity().slerp(this.qf, smooth(0, CHOC, t)); b.p0.copy(this.u).multiplyScalar(RT + lerp(this.H, h, smooth(0, CHOC, t)));
       // braises et poussière aspirées vers le haut, de plus en plus fort
       const f = co.ci.f; if (rnd() < dt * (10 + 55 * this.Fv)) { const a = rnd(6.28), r = rnd(.6, 4.5); f.ajoute({ k: 0, p: v3(Math.cos(a) * r, RT + .1, Math.sin(a) * r).applyQuaternion(C.q), v: v3(-Math.cos(a) * .6, rnd(2, 5 + 6 * this.Fv), -Math.sin(a) * .6).applyQuaternion(C.q), fr: .5, s0: rnd(.018, .045), s1: .01, L: rnd(.3, .9), d: rnd(.7, 1.5), al: 0, i: 1.2 }); } f.pose(1, b.p.clone().addScaledVector(this.u, -this.L * .86), 1 + 1.6 * this.Fv + .8 * this.iv, null, 0, [3, 1.7, .7], .10 + .22 * this.Fv + .10 * this.iv, 0, 0, 0);
-      const e = this.h.children; e[0].textContent = this.P.includes(co.moi) ? 'Martèle pour le renvoyer' : `${this.P[0]?.f.name || 'Ton équipier'} le retient`; e[1].firstChild.style.transform = `scaleX(${this.Fv.toFixed(3)})`; e[2].style.visibility = this.P.includes(co.moi) ? '' : 'hidden'; e[2].style.transform = `scale(${(1 + .16 * this.bat + .05 * Math.sin(this.t * 14)).toFixed(3)})`; e[3].textContent = `${Math.ceil((1 - this.x) * DUREE)} s`; e[3].style.color = this.x > .65 ? '#ff6a4a' : ''; return;
+      const e = this.h.children; e[0].textContent = this.P.includes(co.moi) ? _t('Martèle pour le renvoyer') : _t`${this.P[0]?.f.name || _t('Ton équipier')} le retient`; e[1].firstChild.style.transform = `scaleX(${this.Fv.toFixed(3)})`; e[2].style.visibility = this.P.includes(co.moi) ? '' : 'hidden'; e[2].style.transform = `scale(${(1 + .16 * this.bat + .05 * Math.sin(this.t * 14)).toFixed(3)})`; e[3].textContent = `${Math.ceil((1 - this.x) * DUREE)} s`; e[3].style.color = this.x > .65 ? '#ff6a4a' : ''; return;
     }
     // raté : le rocher retombe sur les bras du soldat et touche le sol
     if (this.e === 4) { if (!this.P) return; const t = this.t; for (const p of this.P) { p.h = -(this.so || 0) - .5 * Math.min(t / .5, 1) ** 2; p.f.crouch = Math.min(t / .45, 1); p.f.eye = 1.64 - .9 * p.f.crouch; if (t > .5 && p.f.model) p.f.model.g.visible = false; } if (b.tenu) { b.p0.copy(this.u).multiplyScalar(RT + lerp(this.y0, this.L * .2, Math.min(t / .55, 1) ** 2)); if (t > .55) { b.v.copy(this.u).multiplyScalar(-b.vv); b.dir.copy(this.u).negate(); b.p0.addScaledVector(b.v, -b.t); b.tenu = false; } } return; }
@@ -85,7 +86,7 @@ export class Poussee {
   }
   // le repère au sol pendant la consigne
   hud(c) {
-    if (this.e !== 1) return; const M = this.co.moi, d = this.loin(M), ok = d < PRES * .7, W = innerWidth, H = innerHeight; A.copy(this.u).multiplyScalar(RT + .6).project(c); let x = A.x, y = A.y; const z = A.z > 1; if (z) { x = -x; y = -Math.abs(y) - 1; } const m = Math.max(Math.abs(x) / .86, Math.abs(y) / .70); if (m > 1) { x /= m; y /= m; } this.mk.style.opacity = 1; this.mk.style.transform = `translate(${(x + 1) / 2 * W}px,${(1 - y) / 2 * H}px) translate(-50%,-50%)`; const t = Math.max(Math.ceil(this.reste()), 0), s = ok ? `Reste là, ${t} s` : `Ici, ${Math.round(d * 27.8)} km, ${t} s`; if (s !== this.ms) { this.ms = s; this.mk.textContent = s; this.mk.classList.toggle('ok', ok); }
+    if (this.e !== 1) return; const M = this.co.moi, d = this.loin(M), ok = d < PRES * .7, W = innerWidth, H = innerHeight; A.copy(this.u).multiplyScalar(RT + .6).project(c); let x = A.x, y = A.y; const z = A.z > 1; if (z) { x = -x; y = -Math.abs(y) - 1; } const m = Math.max(Math.abs(x) / .86, Math.abs(y) / .70); if (m > 1) { x /= m; y /= m; } this.mk.style.opacity = 1; this.mk.style.transform = `translate(${(x + 1) / 2 * W}px,${(1 - y) / 2 * H}px) translate(-50%,-50%)`; const t = Math.max(Math.ceil(this.reste()), 0), s = ok ? _t`Reste là, ${t} s` : _t`Ici, ${Math.round(d * 27.8)} km, ${t} s`; if (s !== this.ms) { this.ms = s; this.mk.textContent = s; this.mk.classList.toggle('ok', ok); }
   }
   // cercle de lumière là où il va tomber
   sol(dt) { if (this.e !== 1) return; const f = this.co.ci.f, p = this.u.clone().multiplyScalar(RT + .62); f.pose(1, p, 6.5, null, 0, [2.6, 1.3, .35], .55 + .25 * Math.sin(this.t * 7), 0, 0, 0); if ((this.on = (this.on || 0) - dt) < 0) { this.on = .8; f.ajoute({ k: 4, p, s0: 11, s1: 2, d: .8, c: [2, 1.1, .4], al: .6 }); } }

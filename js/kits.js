@@ -1,4 +1,5 @@
 // Écran « Armes et skins » : quatre sets de deux armes, un skin par arme, et l'arme choisie qui tourne à l'écran.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { WEAPONS, lerp, damp, v3 } from './core.js';
 import { GunRig, armes, armesPretes } from './actors.js'; import { SKINS, peaux, kits, saveKits, art } from './skins.js';
@@ -18,13 +19,13 @@ let ong = 'a'; export const onglet = o => { if (o) { ong = o; $('kperso').hidden
 export function showKits() {
   const K = kits.list[kits.cur], w = K.g[slot], put = (id, a) => { const i = [...$(id).children].indexOf(document.activeElement); $(id).replaceChildren(...a); if (i >= 0) $(id).children[i]?.focus(); }, done = () => { saveKits(); showKits(); };
   put('ksets', kits.list.map((k, i) => btn(i === kits.cur, () => { kits.cur = i; done(); }, k.n)));
-  put('kslots', K.g.map((g, i) => btn(i === slot, () => { slot = i; showKits(); }, tx('small', i ? 'Arme secondaire' : 'Arme principale'), tx('span', WEAPONS[g].n), tx('small', SKINS[K.s[i]].n))));
-  $('kt1').textContent = slot ? 'Changer l\'arme secondaire' : 'Changer l\'arme principale';
+  put('kslots', K.g.map((g, i) => btn(i === slot, () => { slot = i; showKits(); }, tx('small', i ? _t('Arme secondaire') : _t('Arme principale')), tx('span', WEAPONS[g].n), tx('small', SKINS[K.s[i]].n))));
+  $('kt1').textContent = slot ? _t('Changer l\'arme secondaire') : _t('Changer l\'arme principale');
   // prendre l'arme de l'autre emplacement échange les deux
   put('kguns', WEAPONS.map((a, i) => btn(i === w, () => { if (i === w) return; if (K.g[1 - slot] === i) { K.g.reverse(); K.s.reverse(); } else { K.g[slot] = i; } done(); }, a.n)));
-  $('kt2').textContent = `Skin : ${WEAPONS[w].n}`;
+  $('kt2').textContent = _t`Skin : ${WEAPONS[w].n}`;
   put('kskins', (WEAPONS[w].toy ? ['origine'] : Object.keys(SKINS)).map(id => btn(K.s[slot] === id, () => { K.s[slot] = id; peaux[w] = id; done(); }, swatch(id, w), tx('span', SKINS[id].n))));
-  $('kinfo').textContent = G.my ? 'Ton nouveau set sera en main à ta prochaine apparition.' : '';
+  $('kinfo').textContent = G.my ? _t('Ton nouveau set sera en main à ta prochaine apparition.') : '';
   if (pv) { pv.rig.setKit(K); pv.rig.setW(w); }
 }
 export function initKits(g) { G = g; $('ongp').onclick = () => onglet('p'); $('onga').onclick = () => onglet('a'); $('ongx').onclick = () => onglet('x'); const c = $('c'); c.addEventListener('pointerdown', e => { if (!$('kits').hidden && ong === 'a') drag = e.clientX; }); addEventListener('pointermove', e => { if (drag !== null && pv) { pv.a += (e.clientX - drag) * .01; pv.hold = 2.5; drag = e.clientX; } }); addEventListener('pointerup', () => drag = null); }

@@ -1,5 +1,6 @@
 // Cinématique « Au cœur de la bombe » : l'engin sous l'hôpital, la fissure, puis le saut dedans. Même monde que la mission : la première pièce se trouve vraiment sous la fissure.
 // Temps des plans, répliques et bande-son : js/cinebombedata.js, écrit par outils/bombe/son.py.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { v3, clamp, lerp, smooth, rnd, R } from './core.js'; import { sfx } from './sfx.js'; import { faisceau } from './decor.js'; import { pos, Lot, bloc, cyl, tour, boule, tore, tuyau, helice, GAINES, alea } from './bombeformes.js'; import { FISSURE } from './bombesalles.js'; import { BOMBE } from './cinebombedata.js';
 const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }, P = BOMBE.plans, NOMS = Object.keys(P), mix = (a, b, k) => a.map((x, i) => lerp(x, b[i], k));
@@ -49,14 +50,14 @@ export class Dehors {
 export class Descente {
   constructor(co, reste = DUREE, essai) {
     this.co = co; this.d = co.dehors; this.t0 = performance.now() - (DUREE - reste) * 1000; this.u = 0; this.d.g.visible = true; this.L = [...co.P.values()].sort((a, b) => (b === co.moi) - (a === co.moi)); for (const p of this.L) p.f.model?.ghost(false); const c = co.cle.shadow.camera; this.c0 = [c.near, c.far]; if (essai) return; this.bs = sfx.piste(BOMBE.son); this.muet = sfx.muet; sfx.muet = true;
-    const I = $('intro'); I.textContent = ''; this.noir = el('u', 'noir'); this.noir.style.opacity = 1; this.ti = el('h1', 'ti', 'Au cœur de la bombe'); this.st = el('q', 'st'); this.da = el('q', 'da'); this.da.append(el('b', '', 'Hôpital central'), el('span', '', 'Troisième sous-sol, 4 h 47')); I.append(this.da, el('u', 'bande'), this.noir, this.ti, this.st); I.classList.add('cine', 'parle'); $('hud').classList.add('ent');
+    const I = $('intro'); I.textContent = ''; this.noir = el('u', 'noir'); this.noir.style.opacity = 1; this.ti = el('h1', 'ti', _t('Au cœur de la bombe')); this.st = el('q', 'st'); this.da = el('q', 'da'); this.da.append(el('b', '', _t('Hôpital central')), el('span', '', _t('Troisième sous-sol, 4 h 47'))); I.append(this.da, el('u', 'bande'), this.noir, this.ti, this.st); I.classList.add('cine', 'parle'); $('hud').classList.add('ent');
   }
   get w() { return this.u - P[this.nom]; }
   plan() { const i = Math.max(NOMS.findLastIndex(n => this.u >= P[n]), 0), b = NOMS[i + 1] ? P[NOMS[i + 1]] : DUREE; this.nom = NOMS[i]; this.k = clamp((this.u - P[this.nom]) / (b - P[this.nom]), 0, 1); this.gros = this.nom === 'sous' || this.nom === 'coque'; this.loin = this.gros ? 2600 : 1400; this.pres = this.gros ? 4 : .09; }
   tick(dt) {
     const u = this.u = Math.min((performance.now() - this.t0) / 1000, DUREE); this.pose(dt); this.bs?.cale(u); this.texte(u); const f = (a, b, c) => smooth(a, b, u) * (1 - smooth(c - .4, c, u)), co2 = t => 1 - Math.min(Math.abs(u - t) / .10, 1); this.noir.style.opacity = Math.max(1 - smooth(.1, 1.3, u), co2(P.fissure), smooth(P.fin + .35, P.fin + .95, u)); this.ti.style.opacity = f(P.fin + .8, P.fin + 1.25, DUREE); this.da.style.opacity = f(.9, 1.6, 5);
   }
-  texte(u) { const q = BOMBE.dit.find(q => u >= q.t - .05 && u < q.t + q.d + .35); if (q !== this.qd) { this.qd = q; if (q) { this.st.textContent = ''; this.st.append(el('b', q.q, { aubry: 'Aubry', vasseur: 'Vasseur' }[q.q]), q.x); } } this.st.style.opacity = q ? 1 : 0; }
+  texte(u) { const q = BOMBE.dit.find(q => u >= q.t - .05 && u < q.t + q.d + .35); if (q !== this.qd) { this.qd = q; if (q) { this.st.textContent = ''; this.st.append(el('b', q.q, { aubry: 'Aubry', vasseur: 'Vasseur' }[q.q]), _t(q.x)); } } this.st.style.opacity = q ? 1 : 0; }
   // les soldats arrivent au bord, regardent, puis sautent l'un après l'autre
   pose() {
     this.plan(); const u = this.u, J = P.fin - .62; this.L.forEach((p, i) => { const f = p.f, k = i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) : 0, x = k * .95, zb = -1.75 + Math.abs(k) * .35, t = u - P.soldats, tj = u - J - i * .16; let y = 0, z = lerp(4.6, zb, clamp(t / 1.95, 0, 1)), v = t > 0 && t < 1.95 ? -3.3 : 0; f.grounded = true; if (tj > -.45) { const e = tj + .45; if (tj < 0) { z = zb - .85 * (e / .45) ** 1.5; v = -4.2; } else { z = zb - .85 - tj * 4.4; if (z < -5) z = -5 - Math.min(tj, .2) * .1; y = 4.6 * tj - 13 * tj * tj; v = -3; f.grounded = false; } } p.p.set(x * (tj > 0 ? Math.max(1 - tj * 2.4, .1) : 1), t < 0 ? -60 : haut(x) + y, z); p.v.set(0, 0, v); p.sol = f.grounded; f.vis.copy(p.p); f.p.copy(p.p); f.v.copy(p.v); f.yaw = 0; f.pitch = tj > -.45 ? -.2 : -.55 * smooth(1.9, 2.8, t); f.crouch = 0; f.sprint = 0; f.eye = R.EYE; f.reg = [0, t > 2 ? .22 * Math.sin(t * .9 + i) : 0]; });

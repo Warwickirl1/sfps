@@ -1,7 +1,8 @@
 // Les épreuves de la bombe : lettres à la suite, aiguille à arrêter, levier à tirer, fiche à garder droite, ressort à relâcher, et les étincelles à esquiver au milieu.
+import { _t } from './lang.js';
 import { v3, clamp, lerp, smooth, rnd, toward } from './core.js'; import { action, touche } from './touches.js'; import { sfx } from './sfx.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, NS = 'http://www.w3.org/2000/svg', svg = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
-const TIENS = { suite: 'Appuie sur les lettres, vite', juste: 'Arrête l\'aiguille dans le vert', force: 'Appuie sans t\'arrêter', stable: 'Garde la fiche au milieu', lache: 'Maintiens, puis relâche dans le vert' }, ESQ = { ga: ['Penche-toi à gauche', '←'], dr: ['Penche-toi à droite', '→'], re: ['Baisse-toi', '↓'] };
+const TIENS = { suite: _t('Appuie sur les lettres, vite'), juste: _t('Arrête l\'aiguille dans le vert'), force: _t('Appuie sans t\'arrêter'), stable: _t('Garde la fiche au milieu'), lache: _t('Maintiens, puis relâche dans le vert') }, ESQ = { ga: [_t('Penche-toi à gauche'), '←'], dr: [_t('Penche-toi à droite'), '→'], re: [_t('Baisse-toi'), '↓'] };
 export const CSS = `#qte{position:absolute;left:0;right:0;bottom:13%;text-align:center;text-shadow:0 1px 6px #000d}#qte .aide{font-size:18px;font-weight:600;margin-bottom:14px}#qte .pas{font-size:14px;font-weight:500;opacity:.8;margin-top:12px;font-variant-numeric:tabular-nums}
 #qte .rang{display:flex;justify-content:center;align-items:center;gap:12px;height:112px}#qte .t{width:52px;height:52px;border-radius:10px;background:#11161acc;border:2px solid #ffffff38;font-size:24px;font-weight:700;line-height:48px;color:#fff;opacity:.55;flex:none}#qte .t.fait{opacity:.28;border-color:#5fe08a;color:#5fe08a}#qte .t.la{position:relative;width:88px;height:88px;border-radius:14px;font-size:46px;line-height:84px;opacity:1;background:#f3f1ea;color:#14181b;border-color:#fff;text-shadow:none;box-shadow:0 4px 24px #000a}#qte .t.la svg{position:absolute;left:-14px;top:-14px;overflow:visible}#qte .t.ok{animation:qok .16s}@keyframes qok{50%{transform:scale(1.16);background:#7df0a5}}
 #qte .t.es{background:#ff5a2e;border-color:#ffd2b8;color:#fff;box-shadow:0 0 42px #ff5a2ecc}#qte .t.file{border-color:#ff7a4a;color:#ff9a70}#qte.err{animation:qer .24s}#qte.err .t.la{background:#ff3b24;color:#fff}@keyframes qer{0%,100%{opacity:1}40%{opacity:.35}}
@@ -14,7 +15,7 @@ export class Qte {
   constructor(m, p) { this.m = m; this.p = p; this.lvl = m.lvl; this.i = 0; this.w = [1.35, 1, .82][m.lvl]; this.v = [.82, 1, 1.18][m.lvl]; this.h = el('div'); this.h.id = 'qte'; document.getElementById('hud').append(this.h); this.er = 0; this.x = 0; this.phase(); }
   get L() { return this.p.L; }
   phase() {
-    const q = this.q = this.L[this.i], h = this.h; h.textContent = ''; h.className = ''; h.append(this.aide = el('div', 'aide', TIENS[q.t])); this.tm = 0; this.att = .35; const t = this['d_' + q.t](q); if (this.L.length > 1) h.append(el('div', 'pas', `Étape ${this.i + 1} sur ${this.L.length}`)); return t;
+    const q = this.q = this.L[this.i], h = this.h; h.textContent = ''; h.className = ''; h.append(this.aide = el('div', 'aide', TIENS[q.t])); this.tm = 0; this.att = .35; const t = this['d_' + q.t](q); if (this.L.length > 1) h.append(el('div', 'pas', _t`Étape ${this.i + 1} sur ${this.L.length}`)); return t;
   }
   // avancement du boîtier entier
   va(k) { this.p.k = clamp((this.i + clamp(k, 0, 1)) / this.L.length, 0, 1); }
@@ -28,7 +29,7 @@ export class Qte {
   }
   peint() {
     const L = this.S, n = this.n, ra = this.ra; ra.textContent = ''; for (let i = Math.max(0, n - 2); i < Math.min(L.length, n + 4); i++) { const s = L[i], d = el('div', 't', s.es ? '!' : s.c); if (i < n) d.classList.add('fait'); else if (s.es) d.classList.add('file'); if (i === n) { d.classList.add('la'); if (s.es) { d.classList.add('es'); d.textContent = touche(s.es); } const g = svg('svg', { width: 112, height: 112, viewBox: '0 0 112 112' }), c = this.ar = svg('rect', { x: 4, y: 4, width: 104, height: 104, rx: 22, fill: 'none', stroke: s.es ? '#ffb08a' : '#ffcf4a', 'stroke-width': 6, pathLength: 1, 'stroke-dasharray': 1 }); g.append(c); d.append(g); } ra.append(d); }
-    const s = L[n]; if (!s) return; this.tm = this.T = (this.q.w * (s.es ? 1.0 : 1)) * this.w; this.aide.textContent = s.es ? `${ESQ[s.es][1]} ${ESQ[s.es][0]} !` : TIENS.suite; this.aide.style.color = s.es ? '#ff9a6a' : ''; if (s.es) this.m.lanceEtincelle(s.es, this.T);
+    const s = L[n]; if (!s) return; this.tm = this.T = (this.q.w * (s.es ? 1.0 : 1)) * this.w; this.aide.textContent = s.es ? _t`${ESQ[s.es][1]} ${ESQ[s.es][0]} !` : TIENS.suite; this.aide.style.color = s.es ? '#ff9a6a' : ''; if (s.es) this.m.lanceEtincelle(s.es, this.T);
   }
   juste1() { this.n++; sfx.play('bombe_touche', -9, .06); this.va(this.n / this.S.length); if (this.n >= this.S.length) this.gagne(); else this.peint(); }
   k_suite(e, l) { const s = this.S[this.n], a = action(e.code); if (s.es) { if (a === s.es || s.es === 're' && a === 'acc') { this.m.esquive(s.es, this.tm); this.juste1(); } else if (['ga', 'dr', 're', 'acc'].includes(a)) this.touche1(); return; } if (l.length !== 1 || !/[A-Z]/.test(l)) return; if (l === s.c) this.juste1(); else if (!['ga', 'dr', 'av', 're', 'acc'].includes(a)) this.recule(); }

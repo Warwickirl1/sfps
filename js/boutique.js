@@ -1,4 +1,5 @@
 // Mode survie : argent gagné par bête tuée, boutique entre les vagues, munitions limitées lâchées par les bêtes. L'hôte tient les comptes.
+import { _t } from './lang.js';
 import * as THREE from 'three';
 import { WEAPONS, v3, clamp, rnd, damp, lerp, tlog } from './core.js'; import { mobile } from './ombres.js'; import { tex } from './world.js';
 import { fuse, bx, cy, PLAST } from './classes.js'; import { GunRig } from './actors.js'; import { atelier } from './persos.js'; import { sfx } from './sfx.js'; import { touche } from './touches.js';
@@ -6,8 +7,8 @@ const $ = i => document.getElementById(i), el = (t, c, x) => { const e = documen
 export const DEPART = [4, 7];   // pistolet et cure-dent
 // arme : [réserve maximale, balles par boîte ramassée, prix, description]
 export const RAYON = {
-  4: [90, 15, 0, 'L\'arme de départ'], 5: [42, 7, 250, 'Six coups qui comptent'], 1: [216, 32, 350, 'Très rapide, de près'], 9: [28, 5, 300, 'Énorme à bout portant'], 2: [36, 6, 400, 'La valeur sûre de près'], 0: [180, 26, 700, 'Bon partout'], 10: [48, 7, 700, 'Précis et puissant'],
-  11: [22, 4, 750, 'Un carreau suffit'], 8: [162, 24, 850, 'Trois balles d\'un coup'], 3: [25, 4, 900, 'Pour toucher de loin'], 6: [300, 50, 1300, 'Longue rafale'], 12: [600, 95, 1800, 'Arrose tout devant toi'], 13: [18, 3, 2000, 'Fait tout sauter']
+  4: [90, 15, 0, _t('L\'arme de départ')], 5: [42, 7, 250, _t('Six coups qui comptent')], 1: [216, 32, 350, _t('Très rapide, de près')], 9: [28, 5, 300, _t('Énorme à bout portant')], 2: [36, 6, 400, _t('La valeur sûre de près')], 0: [180, 26, 700, _t('Bon partout')], 10: [48, 7, 700, _t('Précis et puissant')],
+  11: [22, 4, 750, _t('Un carreau suffit')], 8: [162, 24, 850, _t('Trois balles d\'un coup')], 3: [25, 4, 900, _t('Pour toucher de loin')], 6: [300, 50, 1300, _t('Longue rafale')], 12: [600, 95, 1800, _t('Arrose tout devant toi')], 13: [18, 3, 2000, _t('Fait tout sauter')]
 };
 const SOIN = 100, DEG = [500, 800, 1200, 1700, 2300], VIE = 45, PORTEE = 1.7;
 export const prime = T => T.boss ? 200 + Math.round(T.hp * .04 / 10) * 10 : Math.max(10, Math.round((8 + T.hp * .13) / 5) * 5);
@@ -66,7 +67,7 @@ export class Boutique {
   }
   ote(id) { this.b.get(id)?.o.removeFromParent(); this.b.delete(id); }
   gain(n) { if (!n) return; const i = this.or.lastChild; i.textContent = `+${n} ${this.sous}`; i.classList.remove('on'); void i.offsetWidth; i.classList.add('on'); }
-  tick(dt) { for (const [, q] of this.b) { q.t += dt; const s = Math.min(q.t / .3, 1), y = Math.max(0, 1 - q.t * 2.2); q.o.position.y = q.p.y + .10 + Math.sin(q.t * 2.4) * .06 + (s < 1 ? Math.sin(s * Math.PI) * .8 : 0) * (1 + y); q.o.rotation.y = q.t * 1.5; q.o.scale.setScalar(s * (q.t > VIE - 6 && Math.sin(q.t * 14) > .3 ? .75 : 1)); } const f = this.g.my; if (f && this.vu !== f.or) { const v = this.vu; this.vu = f.or; this.or.firstChild.textContent = `${f.or || 0} ${this.sous}`; if (f.or > v) this.gain(f.or - v); if (this.ouvert) this.dessine(); } if (this.ouvert) { const p = this.m.state === 'pause' || this.m.st === 'freeze', s = p ? this.m.repit?.() ?? Math.max(0, Math.ceil((this.m.pt - performance.now()) / 1000)) : 0; $('shopt').textContent = p ? `Ferme dans ${s} s` : 'Ouverte jusqu\'à la prochaine zone'; } }
+  tick(dt) { for (const [, q] of this.b) { q.t += dt; const s = Math.min(q.t / .3, 1), y = Math.max(0, 1 - q.t * 2.2); q.o.position.y = q.p.y + .10 + Math.sin(q.t * 2.4) * .06 + (s < 1 ? Math.sin(s * Math.PI) * .8 : 0) * (1 + y); q.o.rotation.y = q.t * 1.5; q.o.scale.setScalar(s * (q.t > VIE - 6 && Math.sin(q.t * 14) > .3 ? .75 : 1)); } const f = this.g.my; if (f && this.vu !== f.or) { const v = this.vu; this.vu = f.or; this.or.firstChild.textContent = `${f.or || 0} ${this.sous}`; if (f.or > v) this.gain(f.or - v); if (this.ouvert) this.dessine(); } if (this.ouvert) { const p = this.m.state === 'pause' || this.m.st === 'freeze', s = p ? this.m.repit?.() ?? Math.max(0, Math.ceil((this.m.pt - performance.now()) / 1000)) : 0; $('shopt').textContent = p ? _t`Ferme dans ${s} s` : _t('Ouverte jusqu\'à la prochaine zone'); } }
   // ---------- l'écran ----------
   bascule() { if (this.ouvert) this.ferme(true); else this.ouvre(); }
   ouvre() { if (!this.permis() || !['play', 'co'].includes(this.g.phase) || this.ouvert) return; this.ouvert = true; vig ||= photos(this.g); this.dessine(); this.g.ui.screen('shop'); document.exitPointerLock?.(); sfx.play('caisse', -10); }
@@ -75,11 +76,11 @@ export class Boutique {
   dessine() {
     if (!this.ouvert) return; const f = this.g.my, foc = document.activeElement?.dataset?.a; $('shopor').textContent = `${f.or} ${this.sous}`;
     const carte = (a, img, n, d, p, etat) => { const b = el('button'), ok = p <= f.or && !etat; b.dataset.a = a; b.disabled = !ok; if (etat) b.classList.add('a'); if (img) { const i = el('img'); i.src = img; i.alt = ''; b.append(i); } b.append(el('b', '', n), el('span', '', d), el('em', '', etat || `${p} ${this.sous}`)); b.onclick = () => this.demande(a); return b; };
-    $('shopg').replaceChildren(...Object.keys(RAYON).map(Number).sort((a, b) => this.tarif(a) - this.tarif(b)).filter(i => i !== 4).map(i => carte(i, vig[i], WEAPONS[i].n, RAYON[i][3], this.tarif(i), f.g3.includes(i) ? 'À toi' : '')));
+    $('shopg').replaceChildren(...Object.keys(RAYON).map(Number).sort((a, b) => this.tarif(a) - this.tarif(b)).filter(i => i !== 4).map(i => carte(i, vig[i], WEAPONS[i].n, RAYON[i][3], this.tarif(i), f.g3.includes(i) ? _t('À toi') : '')));
     $('shopx').replaceChildren(...this.extra(f, carte));
-    const g = f.g3.filter(i => i !== 7); const N = this.places(f), NB = ['', '', 'deux', 'trois', 'quatre', 'cinq', 'six'][N] || N; $('shopi').textContent = g.length < N ? `Tu peux porter ${NB} armes, plus le cure-dent.` : `${N === 2 ? 'Deux' : N} armes au maximum : la prochaine remplace ${WEAPONS[this.moins(g)].n}.`; if (foc) document.querySelector(`#shop [data-a="${foc}"]`)?.focus();
+    const g = f.g3.filter(i => i !== 7); const N = this.places(f), NB = ['', '', _t('deux'), _t('trois'), _t('quatre'), _t('cinq'), _t('six')][N] || N; $('shopi').textContent = g.length < N ? _t`Tu peux porter ${NB} armes, plus le cure-dent.` : _t`${N === 2 ? _t('Deux') : N} armes au maximum : la prochaine remplace ${WEAPONS[this.moins(g)].n}.`; if (foc) document.querySelector(`#shop [data-a="${foc}"]`)?.focus();
   }
-  extra(f, carte) { return [carte('mun', 0, 'Munitions', 'Remplit toutes tes armes', this.plein(f), this.manque(f) < .02 ? 'Plein' : ''), carte('soin', 0, 'Soin', 'Toute ta vie', SOIN, !f.alive || f.hp >= f.max ? 'Pas besoin' : ''), carte('deg', 0, 'Balles renforcées', `Dégâts +15 %, niveau ${f.deg} sur ${DEG.length}`, DEG[f.deg] ?? 0, f.deg >= DEG.length ? 'Au maximum' : '')]; }
+  extra(f, carte) { return [carte('mun', 0, _t('Munitions'), _t('Remplit toutes tes armes'), this.plein(f), this.manque(f) < .02 ? _t('Plein') : ''), carte('soin', 0, _t('Soin'), _t('Toute ta vie'), SOIN, !f.alive || f.hp >= f.max ? _t('Pas besoin') : ''), carte('deg', 0, _t('Balles renforcées'), _t`Dégâts +15 %, niveau ${f.deg} sur ${DEG.length}`, DEG[f.deg] ?? 0, f.deg >= DEG.length ? _t('Au maximum') : '')]; }
   remove() { if (this.ouvert) { this.ouvert = false; this.g.ui.screen(null); } for (const id of [...this.b.keys()]) this.ote(id); this.hal.dispose(); this.or.remove(); }
 }
 // Recherche et destruction : on achète au début de chaque manche. Une arme gardée jusqu'au bout reste au joueur, une arme perdue est perdue.
@@ -99,7 +100,7 @@ export class Armurerie extends Boutique {
 // Mission « Dans le sang » : ouverte à tout moment, munitions sans limite, bouteille d'oxygène à agrandir.
 export const BOUTEILLE = [350, 800];
 export class Officine extends Boutique {
-  get sous() { return 'golds'; }
+  get sous() { return _t('golds'); }
   kit(f, base) { if (!f.g3) { f.g3 = [...DEPART]; f.or = 350; f.deg = 0; f.air = 0; } return this.porte(f, base); }
   secours() {}
   permis() { return this.m.state === 'libre'; }
@@ -108,8 +109,8 @@ export class Officine extends Boutique {
   prix(f, a) { return a === 'air' ? BOUTEILLE[f.air || 0] ?? Infinity : a === 'mun' ? Infinity : super.prix(f, a); }
   achat(f, a) { if (a !== 'air') { super.achat(f, a); return; } const p = f && this.permis() ? this.prix(f, a) : Infinity; if (!(p <= f?.or)) return; f.or -= p; f.air = (f.air || 0) + 1; this.m.send(this.etat(f, a)); }
   apply(m) { const f = this.g.fighters.get(m.id); if (m.t === 'mb' && f) f.air = clamp(+m.r || 0, 0, BOUTEILLE.length); super.apply(m); }
-  tick(dt) { super.tick(dt); if (this.ouvert) $('shopt').textContent = this.g.lob?.code ? 'Les bactéries continuent' : 'Partie en pause'; }
-  extra(f, carte) { const L = super.extra(f, carte).slice(1), n = f.air || 0; return [...L, carte('air', 0, 'Grande bouteille', `Oxygène +40 %, niveau ${n} sur ${BOUTEILLE.length}`, BOUTEILLE[n] ?? 0, n >= BOUTEILLE.length ? 'Au maximum' : '')]; }
+  tick(dt) { super.tick(dt); if (this.ouvert) $('shopt').textContent = this.g.lob?.code ? _t('Les bactéries continuent') : _t('Partie en pause'); }
+  extra(f, carte) { const L = super.extra(f, carte).slice(1), n = f.air || 0; return [...L, carte('air', 0, _t('Grande bouteille'), _t`Oxygène +40 %, niveau ${n} sur ${BOUTEILLE.length}`, BOUTEILLE[n] ?? 0, n >= BOUTEILLE.length ? _t('Au maximum') : '')]; }
 }
 // une image de chaque arme, prise une seule fois
 function photos(g) { const A = atelier(g, 560, 210), rig = new GunRig(true, 0), out = {}; A.sc.add(rig); A.sc.environmentIntensity = 1.5; for (const h of [rig.hl, rig.hr]) h.visible = false; for (const i of Object.keys(RAYON).map(Number)) { rig.setW(i); rig.glass.visible = false; const len = rig.sets[i].muzzle.z, c = v3(0, -.01, (len + .28) / 2), w = Math.max(.62, Math.abs(len) + .30); A.cam.fov = 20; A.cam.updateProjectionMatrix(); A.cam.position.copy(c).add(v3(w / 2 / Math.tan(.176) / A.cam.aspect * 1.07, w * .22, -w * .30)); A.cam.lookAt(c); out[i] = A.photo(); } A.fin(); return out; }
