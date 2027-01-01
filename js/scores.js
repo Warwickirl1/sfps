@@ -1,5 +1,5 @@
 // Tableau des scores (touche Tab) : l'hôte compte tout, puis envoie les mêmes chiffres à chacun.
-import { _t, LANG } from './lang.js';
+import { _t, LANG, deux } from './lang.js';
 import * as THREE from 'three';
 import { WEAPONS, COLORS, ARENAS, clamp } from './core.js'; import { held } from './touches.js'; import { MISSIONS } from './mission.js'; import { COURSES } from './missions.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, nb = n => Math.round(n).toLocaleString(LANG);
@@ -40,7 +40,7 @@ export class Scores {
     const G = this.G, on = libre && held(G.keys, 'tab') && !G.intro && !G.epi && !G.co?.film && G.fighters.size > 0; if (this.box.hidden === on) { this.box.hidden = !on; this.vu = -1; } if (!on) return;
     const c = this.v + ' ' + [...G.fighters.keys()]; if (this.vu !== c) { this.vu = c; this.dessine(); }
   }
-  colonnes() { const e = this.G.co?.unite ?? .005, D = [_t('Distance'), s => longueur(s.m * e), s => s.m], t = this.G.co?.sansArme; return t === 'objet' ? [[_t('Boîtiers'), s => nb(s.o), s => s.o], D] : t ? [D] : [['Kills', s => nb(s.k)], [_t('Dégâts'), s => nb(s.d)], D, [_t('Balles tirées'), s => nb(s.t)], [_t('Précision'), s => s.t ? Math.round(precision(s) * 100) + _t(' %') : '–'], ['Score', s => nb(note(s)), note]]; }
+  colonnes() { const e = this.G.co?.unite ?? .005, D = [_t('Distance'), s => longueur(s.m * e), s => s.m], t = this.G.co?.sansArme; return t === 'objet' ? [[_t('Boîtiers'), s => nb(s.o), s => s.o], D] : t ? [D] : [['Kills', s => nb(s.k)], [_t('Dégâts'), s => nb(s.d)], D, [_t('Balles tirées'), s => nb(s.t)], [deux('Précision', 'Précision des tirs'), s => s.t ? Math.round(precision(s) * 100) + _t(' %') : '–'], ['Score', s => nb(note(s)), note]]; }
   dessine() {
     const G = this.G, C = this.colonnes(), arme = !G.co?.sansArme, cle = arme ? note : C[0][2], F = [...G.fighters.values()].map(f => [f, this.L.get(f.id) || zero()]).sort((a, b) => cle(b[1]) - cle(a[1]) || b[1].k - a[1].k || b[1].d - a[1].d || a[0].id - b[0].id);
     const T = el('table'), h = el('tr'), tete = el('thead'), corps = el('tbody'); h.append(el('th', 'r', ''), el('th', 'j', _t('Joueur')), ...C.map(([n]) => el('th', '', n))); tete.append(h); F.forEach(([f, s], i) => { const r = el('tr', f === G.my ? 'moi' : ''), j = el('td', 'j'), p = el('i'); p.style.background = COLORS[f.slot]; j.append(p, el('span', '', f.name)); r.append(el('td', 'r', i + 1), j, ...C.map(c => el('td', '', c[1](s)))); corps.append(r); }); T.append(tete, corps);

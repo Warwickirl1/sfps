@@ -4,18 +4,20 @@
 // Ajouter une langue : js/xx.js sur le modèle de en.js, une ligne dans LANGUES ici et dans index.html. Contrôle : outils/langue/controle.py
 export const LANGUES = { fr: 'Français', en: 'English' };
 export const LANG = Object.hasOwn(LANGUES, window.LANGUE) ? window.LANGUE : 'fr';
-const D = LANG === 'fr' ? null : (await import(`./${LANG}.js`)).default, CLE = new WeakMap();
+const DIC = LANG === 'fr' ? null : (await import(`./${LANG}.js`).catch(() => ({}))).default, CLE = new WeakMap();
 // {0} : valeur ; {0|life|lives} : mot choisi selon que la valeur est 1 ou non
 const pose = (s, a) => s.replace(/\{(\d)(?:\|([^|}]*)\|([^}]*))?\}/g, (_, i, un, des) => un === undefined ? a[i] : +a[i] === 1 ? un : des);
 export function _t(s, ...a) {
-  if (typeof s === 'string') return D?.[s] ?? s;
-  if (!D) { let r = s[0]; for (let i = 0; i < a.length; i++) r += a[i] + s[i + 1]; return r; }
-  let k = CLE.get(s); if (k === undefined) CLE.set(s, k = s.reduce((r, x, i) => `${r}{${i - 1}}${x}`)); return pose(D[k] ?? k, a);
+  if (typeof s === 'string') return DIC?.[s] ?? s;
+  if (!DIC) { let r = s[0]; for (let i = 0; i < a.length; i++) r += a[i] + s[i + 1]; return r; }
+  let k = CLE.get(s); if (k === undefined) CLE.set(s, k = s.reduce((r, x, i) => `${r}{${i - 1}}${x}`)); return pose(DIC[k] ?? k, a);
 }
+// mot français qui a deux sens : la seconde clé, propre à ce sens, sert aux autres langues
+export const deux = (fr, cle) => DIC?.[cle] ?? fr;
 // signe des décimales
 export const VIRG = LANG === 'fr' ? ',' : '.';
 // textes écrits dans index.html
-if (D) { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n; n = w.nextNode();) { const k = n.data.trim(); if (k && D[k]) n.data = n.data.replace(k, () => D[k]); } for (const e of document.querySelectorAll('[aria-label],[placeholder],[title]')) for (const a of ['aria-label', 'placeholder', 'title']) { const k = e.getAttribute(a); if (k && D[k]) e.setAttribute(a, D[k]); } }
+if (DIC) { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n; n = w.nextNode();) { const k = n.data.trim(); if (k && DIC[k]) n.data = n.data.replace(k, () => DIC[k]); } for (const e of document.querySelectorAll('[aria-label],[placeholder],[title]')) for (const a of ['aria-label', 'placeholder', 'title']) { const k = e.getAttribute(a); if (k && DIC[k]) e.setAttribute(a, DIC[k]); } }
 // réglage : la page se recharge dans la nouvelle langue ; pendant une partie, elle attend le retour au menu
 let voulue = LANG;
 export const langueChangee = () => voulue !== LANG;
